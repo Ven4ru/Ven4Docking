@@ -113,7 +113,7 @@ Ven4Docking превращает старый телефон на Android в п�
 
 ## Семейство Ven4verse
 
-Ven4Docking — часть семейства Ven4verse: [ven4tools.ru](https://ven4tools.ru).
+Ven4Docking — часть семейства [Ven4verse](https://ven4tools.ru/ven4verse.html).
 
 ---
 
@@ -217,4 +217,4 @@ That's the panel's night mode (23:00–07:00 by default). Hours and brightness a
 
 ### The Ven4verse family
 
-Ven4Docking is part of the Ven4verse family: [ven4tools.ru](https://ven4tools.ru).
+Ven4Docking is part of the [Ven4verse](https://ven4tools.ru/ven4verse.html) family.

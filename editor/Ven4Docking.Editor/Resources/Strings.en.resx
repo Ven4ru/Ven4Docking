@@ -267,7 +267,7 @@ Download?</value></data>
   <data name="Charge_Text" xml:space="preserve"><value>The panel is on charge around the clock. To keep the battery from swelling, hold the charge near 80 %:</value></data>
   <data name="Done_Text" xml:space="preserve"><value>The phone is ready. Screens and blocks are set up in «Screens» — changes reach the panel by themselves after Save.</value></data>
   <data name="Ven4verse_Line" xml:space="preserve"><value>Ven4Docking is part of the Ven4verse family.</value></data>
-  <data name="Ven4verse_Link" xml:space="preserve"><value>Ven4verse family — ven4tools.ru</value></data>
+  <data name="Ven4verse_Link" xml:space="preserve"><value>Ven4verse family — ven4tools.ru/ven4verse.html</value></data>
 
   <data name="Apps_Subtitle" xml:space="preserve"><value>What the panel may launch. Drag to reorder.</value></data>
   <data name="Apps_FromStart" xml:space="preserve"><value>From the Start menu</value></data>

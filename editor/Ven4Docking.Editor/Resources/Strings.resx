@@ -273,7 +273,7 @@ https://dl.google.com/android/repository/platform-tools-latest-windows.zip
   <data name="Charge_Text" xml:space="preserve"><value>Панель круглосуточно на зарядке. Чтобы аккумулятор не вздувался, держите заряд около 80 %:</value></data>
   <data name="Done_Text" xml:space="preserve"><value>Телефон готов. Экраны и блоки настраиваются в разделе «Экраны» — изменения приходят на панель сами после «Сохранить».</value></data>
   <data name="Ven4verse_Line" xml:space="preserve"><value>Ven4Docking — часть семейства Ven4verse.</value></data>
-  <data name="Ven4verse_Link" xml:space="preserve"><value>Семейство Ven4verse — ven4tools.ru</value></data>
+  <data name="Ven4verse_Link" xml:space="preserve"><value>Семейство Ven4verse — ven4tools.ru/ven4verse.html</value></data>
 
   <!-- apps -->
   <data name="Apps_Subtitle" xml:space="preserve"><value>Что можно запускать с панели. Порядок — перетаскиванием.</value></data>

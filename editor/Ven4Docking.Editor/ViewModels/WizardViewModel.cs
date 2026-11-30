@@ -51,7 +51,7 @@ public sealed partial class SetupRow : ObservableObject
 public sealed partial class WizardViewModel : ObservableObject
 {
     public const int StepCount = 7;
-    public const string Ven4verseUrl = "https://ven4tools.ru";
+    public const string Ven4verseUrl = "https://ven4tools.ru/ven4verse.html";
 
     private readonly EditorSession _session;
     private readonly Action _close;
