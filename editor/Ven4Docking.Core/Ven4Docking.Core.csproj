@@ -11,4 +11,7 @@
     <Using Remove="System.Drawing" />
     <InternalsVisibleTo Include="Ven4Docking.Core.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Gallery\*.v4dock" LogicalName="Gallery.%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

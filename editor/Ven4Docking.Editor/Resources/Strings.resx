@@ -71,9 +71,6 @@
   <data name="Block_media" xml:space="preserve"><value>Медиа</value></data>
   <data name="Block_servers" xml:space="preserve"><value>Серверы</value></data>
   <data name="Block_phone" xml:space="preserve"><value>Телефон</value></data>
-  <data name="Template_classic" xml:space="preserve"><value>Классика</value></data>
-  <data name="Template_pc-monitor" xml:space="preserve"><value>Монитор ПК</value></data>
-  <data name="Template_apps-only" xml:space="preserve"><value>Только приложения</value></data>
 
   <!-- screens -->
   <data name="Screens_Title" xml:space="preserve"><value>Экраны</value></data>
@@ -83,7 +80,6 @@
   <data name="Screens_Delete" xml:space="preserve"><value>Удалить экран</value></data>
   <data name="Screens_Max" xml:space="preserve"><value>Экранов не может быть больше 10.</value></data>
   <data name="Screens_NewName" xml:space="preserve"><value>Экран {0}</value></data>
-  <data name="Screens_Templates" xml:space="preserve"><value>Шаблон (заменит все экраны):</value></data>
   <data name="Screens_Palette" xml:space="preserve"><value>Блоки</value></data>
   <data name="Screens_PaletteHint" xml:space="preserve"><value>Перетащите блок на сетку или нажмите на него дважды.</value></data>
   <data name="Screens_PaletteItemHint" xml:space="preserve"><value>Перетащите на сетку</value></data>
@@ -103,8 +99,6 @@
   <data name="Props_W" xml:space="preserve"><value>Ш</value></data>
   <data name="Props_H" xml:space="preserve"><value>В</value></data>
   <data name="Props_Delete" xml:space="preserve"><value>Удалить блок</value></data>
-  <data name="Opts_ClockWeather" xml:space="preserve"><value>Показывать погоду</value></data>
-  <data name="Opts_Clock24" xml:space="preserve"><value>24-часовой формат</value></data>
   <data name="Opts_Apps" xml:space="preserve"><value>Какие приложения (порядок — как в разделе «Приложения»)</value></data>
   <data name="Opts_Servers" xml:space="preserve"><value>Какие серверы</value></data>
   <data name="Opts_Sources" xml:space="preserve"><value>Какие источники</value></data>
@@ -420,7 +414,6 @@ https://dl.google.com/android/repository/platform-tools-latest-windows.zip
   <data name="Power_shutdown" xml:space="preserve"><value>Выключение</value></data>
   <data name="Opts_PowerButtons" xml:space="preserve"><value>Какие кнопки (срабатывают после удержания 2 с)</value></data>
   <data name="Opts_Actions" xml:space="preserve"><value>Какие действия (из раздела «Кнопки»)</value></data>
-  <data name="Opts_Show" xml:space="preserve"><value>Что показывать</value></data>
   <data name="Opts_mixer_output" xml:space="preserve"><value>Устройство вывода</value></data>
   <data name="Opts_mixer_mic" xml:space="preserve"><value>Микрофон</value></data>
   <data name="Opts_mixer_apps" xml:space="preserve"><value>Громкость программ</value></data>
@@ -429,7 +422,6 @@ https://dl.google.com/android/repository/platform-tools-latest-windows.zip
   <data name="Opts_obs_scenes" xml:space="preserve"><value>Сцены</value></data>
   <data name="Opts_obs_audio" xml:space="preserve"><value>Источники звука</value></data>
   <data name="Opts_obs_stats" xml:space="preserve"><value>Потерянные кадры и битрейт</value></data>
-  <data name="Opts_NotifyMax" xml:space="preserve"><value>Сколько уведомлений</value></data>
   <data name="Opts_PowerHint" xml:space="preserve"><value>Перезагрузка и выключение начинаются через 10 с — на панели будет «Отмена».</value></data>
   <data name="Opts_KeysHint" xml:space="preserve"><value>Действия настраиваются в разделе «Кнопки».</value></data>
   <data name="Opts_ObsHint" xml:space="preserve"><value>Адрес и пароль OBS — в «Настройки» → «OBS».</value></data>
@@ -567,4 +559,295 @@ https://dl.google.com/android/repository/platform-tools-latest-windows.zip
   <data name="Settings_WolBadMac" xml:space="preserve"><value>MAC-адрес — шесть пар шестнадцатеричных цифр, например AA:BB:CC:DD:EE:FF.</value></data>
   <data name="Settings_WolBadBroadcast" xml:space="preserve"><value>Широковещательный адрес — IPv4, например 192.168.1.255.</value></data>
   <data name="Settings_WolBios" xml:space="preserve"><value>Включение должно быть разрешено и в BIOS/UEFI — пункт обычно называется «Wake on LAN», «Power On By PCI-E» или похоже. По Wi-Fi ПК обычно не включается — нужен кабель.</value></data>
+
+  <data name="Section_Alerts" xml:space="preserve"><value>Тревоги</value></data>
+  <data name="Section_Integrations" xml:space="preserve"><value>Интеграции</value></data>
+  <data name="Agent_TooOld12" xml:space="preserve"><value>Агент этого не умеет — обновите Ven4Docking до 1.2.</value></data>
+  <data name="SaveError_Auto" xml:space="preserve"><value>Не сохранено: проверьте правила автоматики.</value></data>
+  <data name="SaveError_Config" xml:space="preserve"><value>Не сохранено: раздел «{0}» — {1}</value></data>
+  <data name="Issue_Auto" xml:space="preserve"><value>Автоматика: проверьте правила {0}</value></data>
+  <data name="Block_status" xml:space="preserve"><value>Состояние</value></data>
+  <data name="Block_system" xml:space="preserve"><value>Система</value></data>
+  <data name="Block_alerts" xml:space="preserve"><value>Тревоги</value></data>
+  <data name="Block_call" xml:space="preserve"><value>Звонок</value></data>
+  <data name="Block_venchik" xml:space="preserve"><value>Венчик</value></data>
+  <data name="Block_timer" xml:space="preserve"><value>Таймер</value></data>
+  <data name="Block_guest" xml:space="preserve"><value>Гость</value></data>
+  <data name="Block_calendar" xml:space="preserve"><value>Календарь</value></data>
+  <data name="Block_github" xml:space="preserve"><value>GitHub</value></data>
+  <data name="Block_youtube" xml:space="preserve"><value>YouTube</value></data>
+  <data name="Block_game" xml:space="preserve"><value>Игра</value></data>
+  <data name="Block_qr" xml:space="preserve"><value>QR-код</value></data>
+  <data name="Opts_clock_weather" xml:space="preserve"><value>Показывать погоду</value></data>
+  <data name="Opts_clock_h24" xml:space="preserve"><value>24-часовой формат</value></data>
+  <data name="Opts_cpu_style" xml:space="preserve"><value>Вид</value></data>
+  <data name="Opts_cpu_cores" xml:space="preserve"><value>Показывать ядра</value></data>
+  <data name="Opts_gpu_style" xml:space="preserve"><value>Вид</value></data>
+  <data name="Opts_ram_style" xml:space="preserve"><value>Вид</value></data>
+  <data name="Opts_ram_top" xml:space="preserve"><value>Топ-3 программ по памяти</value></data>
+  <data name="Opts_ram_minFree" xml:space="preserve"><value>Красным, если свободно меньше, ГБ (0 — нет)</value></data>
+  <data name="Opts_disks_showFree" xml:space="preserve"><value>Сколько свободно вместо процентов</value></data>
+  <data name="Opts_disks_minFree" xml:space="preserve"><value>Красным, если на диске меньше, ГБ (0 — нет)</value></data>
+  <data name="Opts_disks_disks" xml:space="preserve"><value>Диски, по одному в строке (пусто — все)</value></data>
+  <data name="Opts_media_cover" xml:space="preserve"><value>Обложка и размытый фон</value></data>
+  <data name="Opts_phone_hotTemp" xml:space="preserve"><value>Красным от температуры, °C</value></data>
+  <data name="Opts_notify_max" xml:space="preserve"><value>Сколько уведомлений</value></data>
+  <data name="Opts_status_ids" xml:space="preserve"><value>Какие id показывать, по одному в строке (пусто — все)</value></data>
+  <data name="Opts_alerts_max" xml:space="preserve"><value>Сколько тревог</value></data>
+  <data name="Opts_call_mic" xml:space="preserve"><value>Кнопка микрофона</value></data>
+  <data name="Opts_call_output" xml:space="preserve"><value>Устройство вывода</value></data>
+  <data name="Opts_venchik_caption" xml:space="preserve"><value>Подпись</value></data>
+  <data name="Opts_timer_mode" xml:space="preserve"><value>Режим</value></data>
+  <data name="Opts_timer_minutes" xml:space="preserve"><value>Минуты (работа)</value></data>
+  <data name="Opts_timer_break" xml:space="preserve"><value>Перерыв, мин (помодоро)</value></data>
+  <data name="Opts_calendar_days" xml:space="preserve"><value>На сколько дней вперёд (1–14)</value></data>
+  <data name="Opts_calendar_max" xml:space="preserve"><value>Сколько событий</value></data>
+  <data name="Opts_github_repos" xml:space="preserve"><value>Репозитории «владелец/имя», до 5, по одному в строке</value></data>
+  <data name="Opts_youtube_channel" xml:space="preserve"><value>Канал: UC… (24 знака)</value></data>
+  <data name="Opts_qr_text" xml:space="preserve"><value>Постоянная надпись (пусто — присланная ссылка)</value></data>
+  <data name="Opts_style_big" xml:space="preserve"><value>Крупные числа</value></data>
+  <data name="Opts_style_ring" xml:space="preserve"><value>Кольцо</value></data>
+  <data name="Opts_mode_timer" xml:space="preserve"><value>Таймер</value></data>
+  <data name="Opts_mode_pomodoro" xml:space="preserve"><value>Помодоро</value></data>
+  <data name="Opts_mode_stopwatch" xml:space="preserve"><value>Секундомер</value></data>
+  <data name="Opts_BadNumber" xml:space="preserve"><value>Число от {0} до {1}.</value></data>
+  <data name="Opts_BadText" xml:space="preserve"><value>Не подходит: неверный вид или слишком длинно.</value></data>
+  <data name="Opts_BadLine" xml:space="preserve"><value>Не подходит: {0}</value></data>
+  <data name="Opts_TooManyLines" xml:space="preserve"><value>Не больше {0} строк.</value></data>
+  <data name="Opts_StatusHint" xml:space="preserve"><value>Файлы состояния и их id — в разделе «Интеграции».</value></data>
+  <data name="Opts_StatusNow" xml:space="preserve"><value>Сейчас есть: {0}. Файлы — в разделе «Интеграции».</value></data>
+  <data name="Opts_AlertsHint" xml:space="preserve"><value>Правила — в разделе «Тревоги».</value></data>
+  <data name="Opts_CallHint" xml:space="preserve"><value>Звонок узнаётся по занятому микрофону. Лишние программы — в разделе «Интеграции».</value></data>
+  <data name="Opts_TimerHint" xml:space="preserve"><value>Таймер живёт на телефоне и переживает перестройку панели.</value></data>
+  <data name="Opts_GuestHint" xml:space="preserve"><value>Касание включает режим гостя, удержание 2 с выключает. Что прятать — в «Телефоны».</value></data>
+  <data name="Opts_CalendarHint" xml:space="preserve"><value>Ссылки на календари — в разделе «Интеграции».</value></data>
+  <data name="Opts_GithubHint" xml:space="preserve"><value>Последний выпуск и последняя сборка открытых репозиториев, раз в 15 минут.</value></data>
+  <data name="Opts_YoutubeHint" xml:space="preserve"><value>Последний ролик канала, раз в 30 минут. Id канала — на странице канала: «Поделиться» → «Скопировать идентификатор».</value></data>
+  <data name="Opts_GameHint" xml:space="preserve"><value>Список игр — в разделе «Интеграции».</value></data>
+  <data name="Opts_QrHint" xml:space="preserve"><value>Ссылку на время можно прислать из раздела «Интеграции».</value></data>
+  <data name="Auto_TitleCount" xml:space="preserve"><value>Автоматика: {0}</value></data>
+  <data name="Auto_Hint" xml:space="preserve"><value>Когда условие выполняется, панель сама показывает экран. Порядок — важность: действует первое выполненное.</value></data>
+  <data name="Auto_Add" xml:space="preserve"><value>Добавить правило</value></data>
+  <data name="Auto_Max" xml:space="preserve"><value>Правил не может быть больше {0}.</value></data>
+  <data name="Auto_Enabled" xml:space="preserve"><value>Включено</value></data>
+  <data name="Auto_When" xml:space="preserve"><value>Когда</value></data>
+  <data name="Auto_Screen" xml:space="preserve"><value>Показать экран</value></data>
+  <data name="Auto_NoScreen" xml:space="preserve"><value>— экрана нет —</value></data>
+  <data name="Auto_ExeHint" xml:space="preserve"><value>Имя программы, например obs64.exe</value></data>
+  <data name="Auto_From" xml:space="preserve"><value>С (ЧЧ:ММ)</value></data>
+  <data name="Auto_To" xml:space="preserve"><value>До (ЧЧ:ММ); раньше начала — через полночь</value></data>
+  <data name="AutoKind_process" xml:space="preserve"><value>Программа</value></data>
+  <data name="AutoKind_time" xml:space="preserve"><value>Время</value></data>
+  <data name="AutoKind_call" xml:space="preserve"><value>Идёт звонок</value></data>
+  <data name="AutoKind_game" xml:space="preserve"><value>Игра</value></data>
+  <data name="AutoKind_alert" xml:space="preserve"><value>Есть тревога</value></data>
+  <data name="AutoLevel_warn" xml:space="preserve"><value>любая</value></data>
+  <data name="AutoLevel_bad" xml:space="preserve"><value>только важная</value></data>
+  <data name="AutoIssue_badId" xml:space="preserve"><value>Неверный id правила.</value></data>
+  <data name="AutoIssue_duplicateId" xml:space="preserve"><value>Такой id уже есть.</value></data>
+  <data name="AutoIssue_tooMany" xml:space="preserve"><value>Правил не больше 20.</value></data>
+  <data name="AutoIssue_badScreen" xml:space="preserve"><value>Выберите экран.</value></data>
+  <data name="AutoIssue_badKind" xml:space="preserve"><value>Неизвестное условие.</value></data>
+  <data name="AutoIssue_badExe" xml:space="preserve"><value>Введите имя программы без пути.</value></data>
+  <data name="AutoIssue_badTime" xml:space="preserve"><value>Время — ЧЧ:ММ, начало и конец разные.</value></data>
+  <data name="AutoIssue_badDays" xml:space="preserve"><value>Отметьте хотя бы один день.</value></data>
+  <data name="AutoIssue_badLevel" xml:space="preserve"><value>Выберите уровень.</value></data>
+  <data name="Day_1" xml:space="preserve"><value>Пн</value></data>
+  <data name="Day_2" xml:space="preserve"><value>Вт</value></data>
+  <data name="Day_3" xml:space="preserve"><value>Ср</value></data>
+  <data name="Day_4" xml:space="preserve"><value>Чт</value></data>
+  <data name="Day_5" xml:space="preserve"><value>Пт</value></data>
+  <data name="Day_6" xml:space="preserve"><value>Сб</value></data>
+  <data name="Day_7" xml:space="preserve"><value>Вс</value></data>
+  <data name="Gallery_Open" xml:space="preserve"><value>Галерея…</value></data>
+  <data name="Gallery_OpenHint" xml:space="preserve"><value>Готовые раскладки с предпросмотром</value></data>
+  <data name="Gallery_Title" xml:space="preserve"><value>Галерея</value></data>
+  <data name="Gallery_Subtitle" xml:space="preserve"><value>Выберите раскладку. Применение заменит все экраны и автоматику; это можно отменить.</value></data>
+  <data name="Gallery_Apply" xml:space="preserve"><value>Применить</value></data>
+  <data name="Gallery_ApplyHint" xml:space="preserve"><value>Заменит все экраны этого телефона. Можно отменить.</value></data>
+  <data name="Gallery_Cancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="Gallery_Prev" xml:space="preserve"><value>Предыдущий экран</value></data>
+  <data name="Gallery_Next" xml:space="preserve"><value>Следующий экран</value></data>
+  <data name="Gallery_Screen" xml:space="preserve"><value>Экран {0} из {1} · {2}: {3}</value></data>
+  <data name="Gallery_Auto" xml:space="preserve"><value>Правил автоматики в раскладке: {0}. Они только переключают экраны.</value></data>
+  <data name="Gallery_Theme" xml:space="preserve"><value>Также включить тему «{0}» на этом телефоне</value></data>
+  <data name="Gallery_Applied" xml:space="preserve"><value>Раскладка «{0}» применена. Не забудьте сохранить; «Отменить» вернёт прежнюю.</value></data>
+  <data name="Gallery_classic" xml:space="preserve"><value>Классика</value></data>
+  <data name="Gallery_pc-monitor" xml:space="preserve"><value>Монитор ПК</value></data>
+  <data name="Gallery_apps-only" xml:space="preserve"><value>Только приложения</value></data>
+  <data name="Gallery_workday" xml:space="preserve"><value>Рабочий день</value></data>
+  <data name="Gallery_streamer" xml:space="preserve"><value>Стример</value></data>
+  <data name="Gallery_game" xml:space="preserve"><value>Игровая</value></data>
+  <data name="Gallery_living-room" xml:space="preserve"><value>Гостиная</value></data>
+  <data name="GalleryHint_classic" xml:space="preserve"><value>Часы, нагрузка, приложения и музыка; серверы — на втором экране.</value></data>
+  <data name="GalleryHint_pc-monitor" xml:space="preserve"><value>Кольца процессора и видеокарты, память, диски, сеть и экран здоровья.</value></data>
+  <data name="GalleryHint_apps-only" xml:space="preserve"><value>Крупные кнопки запуска на весь экран.</value></data>
+  <data name="GalleryHint_workday" xml:space="preserve"><value>Календарь, помодоро и уведомления; при звонке — свой экран.</value></data>
+  <data name="GalleryHint_streamer" xml:space="preserve"><value>OBS, микшер и кнопки; экран эфира открывается вместе с OBS.</value></data>
+  <data name="GalleryHint_game" xml:space="preserve"><value>Во время игры — нагрузка, память и звук.</value></data>
+  <data name="GalleryHint_living-room" xml:space="preserve"><value>Часы, погода, Венчик, музыка и режим гостя.</value></data>
+  <data name="Import_Open" xml:space="preserve"><value>Импорт…</value></data>
+  <data name="Import_OpenHint" xml:space="preserve"><value>Открыть файл раскладки .v4dock</value></data>
+  <data name="Import_Title" xml:space="preserve"><value>Импорт раскладки</value></data>
+  <data name="Import_Subtitle" xml:space="preserve"><value>Пока не нажато «Применить», ничего не меняется. Файл сделан другим человеком: проверьте, что в нём.</value></data>
+  <data name="Import_Filter" xml:space="preserve"><value>Раскладка Ven4Docking (*.v4dock)</value></data>
+  <data name="Import_NoName" xml:space="preserve"><value>Без названия</value></data>
+  <data name="Import_ItemsTitle" xml:space="preserve"><value>В файле есть запуск программ и действия</value></data>
+  <data name="Import_ItemsHint" xml:space="preserve"><value>Ниже — что именно будет запускаться и нажиматься. Отметьте только то, чему доверяете. Неотмеченное не добавится, кнопок для него не будет.</value></data>
+  <data name="Import_AppTitle" xml:space="preserve"><value>Приложение «{0}» ({1})</value></data>
+  <data name="Import_ActionTitle" xml:space="preserve"><value>Кнопка «{0}» ({1})</value></data>
+  <data name="Import_Args" xml:space="preserve"><value>Параметры: {0}</value></data>
+  <data name="Import_Keys" xml:space="preserve"><value>Нажмёт: {0}</value></data>
+  <data name="Import_Text" xml:space="preserve"><value>Напечатает: {0}</value></data>
+  <data name="Import_Wait" xml:space="preserve"><value>Подождёт {0} мс</value></data>
+  <data name="Import_Launch" xml:space="preserve"><value>Запустит: {0}</value></data>
+  <data name="Import_Mic" xml:space="preserve"><value>Включит или выключит микрофон</value></data>
+  <data name="Import_AudioOut" xml:space="preserve"><value>Переключит устройство вывода звука (в списке: {0})</value></data>
+  <data name="Import_Dropped" xml:space="preserve"><value>Не взято из файла:</value></data>
+  <data name="Import_Skipped" xml:space="preserve"><value>Раскладка применена, но не добавлены: {0}. Цепочке нужны все её приложения — отметьте и их.</value></data>
+  <data name="ImportError_TooBig" xml:space="preserve"><value>Файл больше 256 КБ — это не раскладка.</value></data>
+  <data name="ImportError_NotJson" xml:space="preserve"><value>Файл повреждён или это не раскладка.</value></data>
+  <data name="ImportError_NotPackage" xml:space="preserve"><value>Это не раскладка Ven4Docking.</value></data>
+  <data name="ImportError_NewerVersion" xml:space="preserve"><value>Файл сделан более новой версией — обновите Ven4Docking.</value></data>
+  <data name="ImportError_BadLayout" xml:space="preserve"><value>В файле нет правильной раскладки.</value></data>
+  <data name="ImportDrop_field" xml:space="preserve"><value>неизвестное поле: {0}</value></data>
+  <data name="ImportDrop_screen" xml:space="preserve"><value>лишний или неверный экран: {0}</value></data>
+  <data name="ImportDrop_block" xml:space="preserve"><value>неизвестный блок: {0}</value></data>
+  <data name="ImportDrop_place" xml:space="preserve"><value>блок не помещается или пересекается: {0}</value></data>
+  <data name="ImportDrop_option" xml:space="preserve"><value>настройка блока: {0}</value></data>
+  <data name="ImportDrop_auto" xml:space="preserve"><value>правило автоматики: {0}</value></data>
+  <data name="ImportDrop_app" xml:space="preserve"><value>приложение: {0}</value></data>
+  <data name="ImportDrop_action" xml:space="preserve"><value>действие: {0}</value></data>
+  <data name="ImportDrop_theme" xml:space="preserve"><value>тема: {0}</value></data>
+  <data name="Export_Open" xml:space="preserve"><value>Экспорт…</value></data>
+  <data name="Export_OpenHint" xml:space="preserve"><value>Сохранить раскладку в файл .v4dock, чтобы поделиться</value></data>
+  <data name="Export_Title" xml:space="preserve"><value>Экспорт раскладки</value></data>
+  <data name="Export_Name" xml:space="preserve"><value>Название</value></data>
+  <data name="Export_DefaultName" xml:space="preserve"><value>Моя раскладка</value></data>
+  <data name="Export_Actions" xml:space="preserve"><value>Вместе с приложениями и кнопками, которые она использует</value></data>
+  <data name="Export_ActionsHint" xml:space="preserve"><value>В файл попадут пути к программам, параметры запуска и тексты — проверьте, что в них нет паролей.</value></data>
+  <data name="Export_NoItems" xml:space="preserve"><value>Раскладка их не использует.</value></data>
+  <data name="Export_Qr" xml:space="preserve"><value>Вместе с текстом QR-кодов (там бывает пароль Wi-Fi)</value></data>
+  <data name="Export_Never" xml:space="preserve"><value>Серверы, телефоны, ключи, пароли, календари и уведомления в файл не попадают никогда.</value></data>
+  <data name="Export_Save" xml:space="preserve"><value>Сохранить файл…</value></data>
+  <data name="Export_Done" xml:space="preserve"><value>Раскладка сохранена: {0}</value></data>
+  <data name="PanelTheme_default" xml:space="preserve"><value>Как в программе</value></data>
+  <data name="PanelTheme_dark" xml:space="preserve"><value>Тёмная</value></data>
+  <data name="PanelTheme_teal" xml:space="preserve"><value>Бирюзовая</value></data>
+  <data name="PanelTheme_green" xml:space="preserve"><value>Зелёная</value></data>
+  <data name="PanelTheme_light" xml:space="preserve"><value>Светлая</value></data>
+  <data name="PanelTheme_terminal" xml:space="preserve"><value>Терминал</value></data>
+  <data name="PanelTheme_neon" xml:space="preserve"><value>Неон</value></data>
+  <data name="PanelTheme_paper" xml:space="preserve"><value>Бумага</value></data>
+  <data name="Phone_LookTitle" xml:space="preserve"><value>Вид панели</value></data>
+  <data name="Phone_Theme" xml:space="preserve"><value>Тема</value></data>
+  <data name="Phone_AccentFromCover" xml:space="preserve"><value>Акцент по обложке</value></data>
+  <data name="Phone_AccentHint" xml:space="preserve"><value>Пока играет музыка, главный цвет панели берётся из обложки трека.</value></data>
+  <data name="Phone_SaverTitle" xml:space="preserve"><value>Заставка</value></data>
+  <data name="Phone_SaverEnabled" xml:space="preserve"><value>Показывать заставку без касаний</value></data>
+  <data name="Phone_SaverAfter" xml:space="preserve"><value>через</value></data>
+  <data name="Phone_SaverMin" xml:space="preserve"><value>мин (1–240)</value></data>
+  <data name="Phone_SaverVenchik" xml:space="preserve"><value>Венчик</value></data>
+  <data name="Phone_SaverWeather" xml:space="preserve"><value>Погода</value></data>
+  <data name="Phone_GuestTitle" xml:space="preserve"><value>Режим гостя</value></data>
+  <data name="Phone_GuestHint" xml:space="preserve"><value>Что прятать, когда на панели включён блок «Гость». Отмеченные блоки покажут замок.</value></data>
+  <data name="Alerts_Subtitle" xml:space="preserve"><value>Панель предупреждает, когда что-то не так: полоса поверх экрана, вспышка и звук.</value></data>
+  <data name="Alerts_Enabled" xml:space="preserve"><value>Тревоги включены</value></data>
+  <data name="Alerts_EnabledHint" xml:space="preserve"><value>Агент проверяет правила, пока панель активна.</value></data>
+  <data name="Alerts_Flash" xml:space="preserve"><value>Вспышка рамки</value></data>
+  <data name="Alerts_Sound" xml:space="preserve"><value>Звук на телефоне</value></data>
+  <data name="Alerts_Quiet" xml:space="preserve"><value>Тихие часы</value></data>
+  <data name="Alerts_QuietFrom" xml:space="preserve"><value>с</value></data>
+  <data name="Alerts_QuietTo" xml:space="preserve"><value>до</value></data>
+  <data name="Alerts_QuietHint" xml:space="preserve"><value>По часам ПК: тревоги видны в блоке, но не мигают и не звучат.</value></data>
+  <data name="Alerts_Now" xml:space="preserve"><value>Сейчас</value></data>
+  <data name="Alerts_NowNone" xml:space="preserve"><value>Тревог нет.</value></data>
+  <data name="Alerts_Since" xml:space="preserve"><value>с {0}</value></data>
+  <data name="Alerts_Acked" xml:space="preserve"><value>принята</value></data>
+  <data name="Alerts_Rules" xml:space="preserve"><value>Правила</value></data>
+  <data name="Alerts_RulesHint" xml:space="preserve"><value>Тревога начинается, когда условие держится заданное время, и снимается, когда значение опустилось ниже порога с запасом.</value></data>
+  <data name="Alerts_NoRules" xml:space="preserve"><value>Правил нет — добавьте или верните стандартные.</value></data>
+  <data name="Alerts_Add" xml:space="preserve"><value>Добавить правило</value></data>
+  <data name="Alerts_Reset" xml:space="preserve"><value>Стандартные</value></data>
+  <data name="Alerts_ResetHint" xml:space="preserve"><value>Вернуть стандартные настройки тревог</value></data>
+  <data name="Alerts_Max" xml:space="preserve"><value>Правил не может быть больше {0}.</value></data>
+  <data name="Alerts_Kind" xml:space="preserve"><value>Что проверять</value></data>
+  <data name="Alerts_Target" xml:space="preserve"><value>Где</value></data>
+  <data name="Alerts_Above" xml:space="preserve"><value>выше</value></data>
+  <data name="Alerts_Hyst" xml:space="preserve"><value>запас</value></data>
+  <data name="Alerts_HystHint" xml:space="preserve"><value>На сколько значение должно опуститься ниже порога, чтобы тревога снялась (0–50).</value></data>
+  <data name="Alerts_For" xml:space="preserve"><value>дольше</value></data>
+  <data name="Alerts_ForHint" xml:space="preserve"><value>Сколько секунд условие должно держаться (0–3600).</value></data>
+  <data name="Alerts_Sec" xml:space="preserve"><value>с</value></data>
+  <data name="AlertKind_server" xml:space="preserve"><value>Сервер не отвечает</value></data>
+  <data name="AlertKind_temp" xml:space="preserve"><value>Температура</value></data>
+  <data name="AlertKind_disk" xml:space="preserve"><value>Диск занят</value></data>
+  <data name="AlertKind_ram" xml:space="preserve"><value>Память занята</value></data>
+  <data name="AlertKind_status" xml:space="preserve"><value>Файл состояния</value></data>
+  <data name="AlertTarget_disk" xml:space="preserve"><value>Любой диск</value></data>
+  <data name="AlertTarget_server" xml:space="preserve"><value>Любой сервер</value></data>
+  <data name="AlertTarget_status" xml:space="preserve"><value>Любой файл</value></data>
+  <data name="ConfigIssue_badId" xml:space="preserve"><value>Неверный id.</value></data>
+  <data name="ConfigIssue_duplicateId" xml:space="preserve"><value>Такой id уже есть.</value></data>
+  <data name="ConfigIssue_tooMany" xml:space="preserve"><value>Слишком много строк.</value></data>
+  <data name="ConfigIssue_badKind" xml:space="preserve"><value>Неизвестный вид правила.</value></data>
+  <data name="ConfigIssue_badTarget" xml:space="preserve"><value>Выберите, что проверять.</value></data>
+  <data name="ConfigIssue_badAbove" xml:space="preserve"><value>Порог — от 1 до 150.</value></data>
+  <data name="ConfigIssue_badHyst" xml:space="preserve"><value>Запас — от 0 до 50.</value></data>
+  <data name="ConfigIssue_badForSec" xml:space="preserve"><value>Время — от 0 до 3600 с.</value></data>
+  <data name="ConfigIssue_badTime" xml:space="preserve"><value>Время — ЧЧ:ММ, начало и конец разные.</value></data>
+  <data name="ConfigIssue_badExe" xml:space="preserve"><value>Имена программ — без пути, например game.exe.</value></data>
+  <data name="ConfigIssue_badName" xml:space="preserve"><value>Название — до 64 символов в одну строку.</value></data>
+  <data name="ConfigIssue_noUrl" xml:space="preserve"><value>У календаря нет ссылки — задайте её или удалите календарь.</value></data>
+  <data name="ConfigIssue_badTheme" xml:space="preserve"><value>Неизвестная тема панели.</value></data>
+  <data name="ConfigIssue_badSaver" xml:space="preserve"><value>Заставка — через 1–240 минут.</value></data>
+  <data name="ConfigIssue_badGuest" xml:space="preserve"><value>Неизвестный блок в режиме гостя.</value></data>
+  <data name="Integrations_Subtitle" xml:space="preserve"><value>Календарь, файлы состояния, игры, звонки и ссылки для панели.</value></data>
+  <data name="Calendar_Title" xml:space="preserve"><value>Календарь</value></data>
+  <data name="Calendar_Hint" xml:space="preserve"><value>Ссылка на календарь в формате ICS (Google, Яндекс, Outlook, iCloud). Агент читает её раз в 15 минут, только пока на панели есть блок «Календарь».</value></data>
+  <data name="Calendar_Add" xml:space="preserve"><value>Добавить календарь</value></data>
+  <data name="Calendar_None" xml:space="preserve"><value>Календарей пока нет.</value></data>
+  <data name="Calendar_Name" xml:space="preserve"><value>Название календаря</value></data>
+  <data name="Calendar_NewName" xml:space="preserve"><value>Календарь {0}</value></data>
+  <data name="Calendar_Url" xml:space="preserve"><value>Ссылка https://…</value></data>
+  <data name="Calendar_UrlHint" xml:space="preserve"><value>Вставьте ссылку https:// или webcal://. Она хранится только зашифрованной (DPAPI, ваша учётная запись Windows) и больше не показывается. Пустое поле — ссылка не меняется.</value></data>
+  <data name="Calendar_UrlSet" xml:space="preserve"><value>ссылка задана</value></data>
+  <data name="Calendar_UrlNotSet" xml:space="preserve"><value>ссылка не задана</value></data>
+  <data name="Calendar_BadUrl" xml:space="preserve"><value>Нужна ссылка https:// или webcal:// без имени пользователя.</value></data>
+  <data name="Calendar_Test" xml:space="preserve"><value>Проверить</value></data>
+  <data name="Calendar_Testing" xml:space="preserve"><value>Проверяю…</value></data>
+  <data name="Calendar_Ok" xml:space="preserve"><value>Календарь читается, ближайших событий: {0}.</value></data>
+  <data name="Calendar_Failed" xml:space="preserve"><value>Не получилось: {0}</value></data>
+  <data name="Calendar_ErrNoLink" xml:space="preserve"><value>нет связи</value></data>
+  <data name="Calendar_ErrNotCalendar" xml:space="preserve"><value>это не календарь</value></data>
+  <data name="Calendar_ErrTooBig" xml:space="preserve"><value>слишком большой</value></data>
+  <data name="Calendar_ErrRedirect" xml:space="preserve"><value>перенаправление не разрешено</value></data>
+  <data name="Calendar_Max" xml:space="preserve"><value>Календарей не может быть больше {0}.</value></data>
+  <data name="Calendar_BusyOnly" xml:space="preserve"><value>Только занятость</value></data>
+  <data name="Calendar_BusyOnlyHint" xml:space="preserve"><value>Вместо названий событий на панели будет «Занято».</value></data>
+  <data name="Qr_Title" xml:space="preserve"><value>Отправить ссылку на панель</value></data>
+  <data name="Qr_Hint" xml:space="preserve"><value>Ссылка появится QR-кодом на блоках «QR-код» на 30 минут — её можно открыть другим телефоном.</value></data>
+  <data name="Qr_Send" xml:space="preserve"><value>Отправить</value></data>
+  <data name="Qr_Clear" xml:space="preserve"><value>Убрать</value></data>
+  <data name="Qr_Bad" xml:space="preserve"><value>Нужна ссылка http:// или https://, до {0} символов.</value></data>
+  <data name="Qr_Sent" xml:space="preserve"><value>Отправлено. Видно на панелях с блоком «QR-код».</value></data>
+  <data name="Qr_SentLong" xml:space="preserve"><value>Отправлено, но ссылка длиннее 213 байт и может не поместиться в QR-код.</value></data>
+  <data name="Qr_Cleared" xml:space="preserve"><value>Ссылка убрана.</value></data>
+  <data name="StatusD_Title" xml:space="preserve"><value>Файлы состояния</value></data>
+  <data name="StatusD_Hint" xml:space="preserve"><value>Любая программа может положить в эту папку JSON-файл, и панель покажет его блоком «Состояние». Агент файлы только читает.</value></data>
+  <data name="StatusD_Open" xml:space="preserve"><value>Открыть папку</value></data>
+  <data name="StatusD_None" xml:space="preserve"><value>Файлов пока нет.</value></data>
+  <data name="StatusD_Offline" xml:space="preserve"><value>Список появится, когда агент запущен.</value></data>
+  <data name="StatusD_Error" xml:space="preserve"><value>не прочитан: {0}</value></data>
+  <data name="State_ok" xml:space="preserve"><value>в порядке</value></data>
+  <data name="State_warn" xml:space="preserve"><value>внимание</value></data>
+  <data name="State_bad" xml:space="preserve"><value>плохо</value></data>
+  <data name="State_stale" xml:space="preserve"><value>нет данных</value></data>
+  <data name="Games_Title" xml:space="preserve"><value>Игры</value></data>
+  <data name="Games_Auto" xml:space="preserve"><value>Узнавать автоматически</value></data>
+  <data name="Games_AutoHint" xml:space="preserve"><value>Программа во весь экран из папок Steam, Epic Games, GOG, Xbox, Riot и Ubisoft.</value></data>
+  <data name="Games_Exes" xml:space="preserve"><value>Свой список: имена exe, по одному в строке, до 50</value></data>
+  <data name="Calls_Title" xml:space="preserve"><value>Звонки</value></data>
+  <data name="Calls_Hint" xml:space="preserve"><value>Звонок — когда программа занимает микрофон. Сам звук и окна программ агент не трогает.</value></data>
+  <data name="Calls_Ignore" xml:space="preserve"><value>Не считать звонком: имена exe, по одному в строке, до 50</value></data>
 </root>

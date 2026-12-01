@@ -1,0 +1,52 @@
+{
+  "format": "ven4docking-layout",
+  "formatVersion": 1,
+  "name": "Рабочий день",
+  "layout": {
+    "version": 0,
+    "orientation": "landscape",
+    "grid": {
+      "cols": 8,
+      "rows": 4
+    },
+    "screens": [
+      {
+        "id": "s1",
+        "name": "День",
+        "blocks": [
+          {"id": "b1", "type": "clock", "x": 0, "y": 0, "w": 3, "h": 2, "opts": {"weather": true, "h24": true}},
+          {"id": "b2", "type": "calendar", "x": 3, "y": 0, "w": 5, "h": 2, "opts": {"days": 1, "max": 5}},
+          {"id": "b3", "type": "timer", "x": 0, "y": 2, "w": 2, "h": 2, "opts": {"mode": "pomodoro", "minutes": 25, "break": 5}},
+          {"id": "b4", "type": "notify", "x": 2, "y": 2, "w": 3, "h": 2, "opts": {"max": 5}},
+          {"id": "b5", "type": "media", "x": 5, "y": 2, "w": 3, "h": 1, "opts": {"buttons": ["prev", "playpause", "next"], "cover": true}},
+          {"id": "b6", "type": "apps", "x": 5, "y": 3, "w": 3, "h": 1, "opts": {"apps": []}}
+        ]
+      },
+      {
+        "id": "s2",
+        "name": "Звонок",
+        "blocks": [
+          {"id": "b7", "type": "call", "x": 0, "y": 0, "w": 4, "h": 2, "opts": {"mic": true, "output": true}},
+          {"id": "b8", "type": "mixer", "x": 4, "y": 0, "w": 4, "h": 2, "opts": {"output": true, "mic": true, "apps": true}},
+          {"id": "b9", "type": "clock", "x": 0, "y": 2, "w": 3, "h": 2, "opts": {"weather": false, "h24": true}},
+          {"id": "b10", "type": "keys", "x": 3, "y": 2, "w": 5, "h": 1, "opts": {"actions": []}},
+          {"id": "b11", "type": "apps", "x": 3, "y": 3, "w": 5, "h": 1, "opts": {"apps": []}}
+        ]
+      }
+    ],
+    "auto": [
+      {
+        "id": "a1",
+        "enabled": true,
+        "screen": "s2",
+        "when": {
+          "kind": "call"
+        }
+      }
+    ]
+  },
+  "screensEn": [
+    "Day",
+    "Call"
+  ]
+}

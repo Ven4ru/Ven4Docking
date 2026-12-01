@@ -68,9 +68,6 @@
   <data name="Block_media" xml:space="preserve"><value>Media</value></data>
   <data name="Block_servers" xml:space="preserve"><value>Servers</value></data>
   <data name="Block_phone" xml:space="preserve"><value>Phone</value></data>
-  <data name="Template_classic" xml:space="preserve"><value>Classic</value></data>
-  <data name="Template_pc-monitor" xml:space="preserve"><value>PC monitor</value></data>
-  <data name="Template_apps-only" xml:space="preserve"><value>Apps only</value></data>
 
   <data name="Screens_Title" xml:space="preserve"><value>Screens</value></data>
   <data name="Screens_BlockCount" xml:space="preserve"><value>blocks: {0}</value></data>
@@ -79,7 +76,6 @@
   <data name="Screens_Delete" xml:space="preserve"><value>Delete screen</value></data>
   <data name="Screens_Max" xml:space="preserve"><value>There can be at most 10 screens.</value></data>
   <data name="Screens_NewName" xml:space="preserve"><value>Screen {0}</value></data>
-  <data name="Screens_Templates" xml:space="preserve"><value>Template (replaces all screens):</value></data>
   <data name="Screens_Palette" xml:space="preserve"><value>Blocks</value></data>
   <data name="Screens_PaletteHint" xml:space="preserve"><value>Drag a block onto the grid or double-click it.</value></data>
   <data name="Screens_PaletteItemHint" xml:space="preserve"><value>Drag onto the grid</value></data>
@@ -99,8 +95,6 @@
   <data name="Props_W" xml:space="preserve"><value>W</value></data>
   <data name="Props_H" xml:space="preserve"><value>H</value></data>
   <data name="Props_Delete" xml:space="preserve"><value>Delete block</value></data>
-  <data name="Opts_ClockWeather" xml:space="preserve"><value>Show weather</value></data>
-  <data name="Opts_Clock24" xml:space="preserve"><value>24-hour format</value></data>
   <data name="Opts_Apps" xml:space="preserve"><value>Which apps (order as in «Apps»)</value></data>
   <data name="Opts_Servers" xml:space="preserve"><value>Which servers</value></data>
   <data name="Opts_Sources" xml:space="preserve"><value>Which sources</value></data>
@@ -409,7 +403,6 @@ Download?</value></data>
   <data name="Power_shutdown" xml:space="preserve"><value>Shut down</value></data>
   <data name="Opts_PowerButtons" xml:space="preserve"><value>Which buttons (they act after a 2 s hold)</value></data>
   <data name="Opts_Actions" xml:space="preserve"><value>Which actions (from the «Buttons» section)</value></data>
-  <data name="Opts_Show" xml:space="preserve"><value>What to show</value></data>
   <data name="Opts_mixer_output" xml:space="preserve"><value>Output device</value></data>
   <data name="Opts_mixer_mic" xml:space="preserve"><value>Microphone</value></data>
   <data name="Opts_mixer_apps" xml:space="preserve"><value>App volumes</value></data>
@@ -418,7 +411,6 @@ Download?</value></data>
   <data name="Opts_obs_scenes" xml:space="preserve"><value>Scenes</value></data>
   <data name="Opts_obs_audio" xml:space="preserve"><value>Audio sources</value></data>
   <data name="Opts_obs_stats" xml:space="preserve"><value>Dropped frames and bitrate</value></data>
-  <data name="Opts_NotifyMax" xml:space="preserve"><value>How many notifications</value></data>
   <data name="Opts_PowerHint" xml:space="preserve"><value>Restart and shutdown start after 10 s — the panel shows «Cancel».</value></data>
   <data name="Opts_KeysHint" xml:space="preserve"><value>Actions are set up in the «Buttons» section.</value></data>
   <data name="Opts_ObsHint" xml:space="preserve"><value>OBS address and password are in «Settings» → «OBS».</value></data>
@@ -556,4 +548,295 @@ Download?</value></data>
   <data name="Settings_WolBadMac" xml:space="preserve"><value>A MAC address is six pairs of hex digits, for example AA:BB:CC:DD:EE:FF.</value></data>
   <data name="Settings_WolBadBroadcast" xml:space="preserve"><value>The broadcast address is IPv4, for example 192.168.1.255.</value></data>
   <data name="Settings_WolBios" xml:space="preserve"><value>Waking must also be allowed in BIOS/UEFI — the option is usually called «Wake on LAN», «Power On By PCI-E» or similar. A PC usually cannot be woken over Wi-Fi — a cable is needed.</value></data>
+
+  <data name="Section_Alerts" xml:space="preserve"><value>Alerts</value></data>
+  <data name="Section_Integrations" xml:space="preserve"><value>Integrations</value></data>
+  <data name="Agent_TooOld12" xml:space="preserve"><value>The agent cannot do this — update Ven4Docking to 1.2.</value></data>
+  <data name="SaveError_Auto" xml:space="preserve"><value>Not saved: check the automation rules.</value></data>
+  <data name="SaveError_Config" xml:space="preserve"><value>Not saved: section "{0}" — {1}</value></data>
+  <data name="Issue_Auto" xml:space="preserve"><value>Automation: check rules {0}</value></data>
+  <data name="Block_status" xml:space="preserve"><value>Status</value></data>
+  <data name="Block_system" xml:space="preserve"><value>System</value></data>
+  <data name="Block_alerts" xml:space="preserve"><value>Alerts</value></data>
+  <data name="Block_call" xml:space="preserve"><value>Call</value></data>
+  <data name="Block_venchik" xml:space="preserve"><value>Venchik</value></data>
+  <data name="Block_timer" xml:space="preserve"><value>Timer</value></data>
+  <data name="Block_guest" xml:space="preserve"><value>Guest</value></data>
+  <data name="Block_calendar" xml:space="preserve"><value>Calendar</value></data>
+  <data name="Block_github" xml:space="preserve"><value>GitHub</value></data>
+  <data name="Block_youtube" xml:space="preserve"><value>YouTube</value></data>
+  <data name="Block_game" xml:space="preserve"><value>Game</value></data>
+  <data name="Block_qr" xml:space="preserve"><value>QR code</value></data>
+  <data name="Opts_clock_weather" xml:space="preserve"><value>Show weather</value></data>
+  <data name="Opts_clock_h24" xml:space="preserve"><value>24-hour format</value></data>
+  <data name="Opts_cpu_style" xml:space="preserve"><value>Style</value></data>
+  <data name="Opts_cpu_cores" xml:space="preserve"><value>Show cores</value></data>
+  <data name="Opts_gpu_style" xml:space="preserve"><value>Style</value></data>
+  <data name="Opts_ram_style" xml:space="preserve"><value>Style</value></data>
+  <data name="Opts_ram_top" xml:space="preserve"><value>Top 3 programs by memory</value></data>
+  <data name="Opts_ram_minFree" xml:space="preserve"><value>Red when less is free, GB (0 — never)</value></data>
+  <data name="Opts_disks_showFree" xml:space="preserve"><value>Free space instead of percent</value></data>
+  <data name="Opts_disks_minFree" xml:space="preserve"><value>Red when a disk has less, GB (0 — never)</value></data>
+  <data name="Opts_disks_disks" xml:space="preserve"><value>Disks, one per line (empty — all)</value></data>
+  <data name="Opts_media_cover" xml:space="preserve"><value>Cover and blurred background</value></data>
+  <data name="Opts_phone_hotTemp" xml:space="preserve"><value>Red from temperature, °C</value></data>
+  <data name="Opts_notify_max" xml:space="preserve"><value>How many notifications</value></data>
+  <data name="Opts_status_ids" xml:space="preserve"><value>Ids to show, one per line (empty — all)</value></data>
+  <data name="Opts_alerts_max" xml:space="preserve"><value>How many alerts</value></data>
+  <data name="Opts_call_mic" xml:space="preserve"><value>Microphone button</value></data>
+  <data name="Opts_call_output" xml:space="preserve"><value>Output device</value></data>
+  <data name="Opts_venchik_caption" xml:space="preserve"><value>Caption</value></data>
+  <data name="Opts_timer_mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="Opts_timer_minutes" xml:space="preserve"><value>Minutes (work)</value></data>
+  <data name="Opts_timer_break" xml:space="preserve"><value>Break, min (pomodoro)</value></data>
+  <data name="Opts_calendar_days" xml:space="preserve"><value>Days ahead (1–14)</value></data>
+  <data name="Opts_calendar_max" xml:space="preserve"><value>How many events</value></data>
+  <data name="Opts_github_repos" xml:space="preserve"><value>Repositories "owner/name", up to 5, one per line</value></data>
+  <data name="Opts_youtube_channel" xml:space="preserve"><value>Channel: UC… (24 characters)</value></data>
+  <data name="Opts_qr_text" xml:space="preserve"><value>Permanent text (empty — the link sent)</value></data>
+  <data name="Opts_style_big" xml:space="preserve"><value>Big numbers</value></data>
+  <data name="Opts_style_ring" xml:space="preserve"><value>Ring</value></data>
+  <data name="Opts_mode_timer" xml:space="preserve"><value>Timer</value></data>
+  <data name="Opts_mode_pomodoro" xml:space="preserve"><value>Pomodoro</value></data>
+  <data name="Opts_mode_stopwatch" xml:space="preserve"><value>Stopwatch</value></data>
+  <data name="Opts_BadNumber" xml:space="preserve"><value>A number from {0} to {1}.</value></data>
+  <data name="Opts_BadText" xml:space="preserve"><value>Does not fit: wrong form or too long.</value></data>
+  <data name="Opts_BadLine" xml:space="preserve"><value>Does not fit: {0}</value></data>
+  <data name="Opts_TooManyLines" xml:space="preserve"><value>No more than {0} lines.</value></data>
+  <data name="Opts_StatusHint" xml:space="preserve"><value>State files and their ids are in the "Integrations" section.</value></data>
+  <data name="Opts_StatusNow" xml:space="preserve"><value>Present now: {0}. The files are in the "Integrations" section.</value></data>
+  <data name="Opts_AlertsHint" xml:space="preserve"><value>The rules are in the "Alerts" section.</value></data>
+  <data name="Opts_CallHint" xml:space="preserve"><value>A call is recognised by the microphone in use. Exclude programs in the "Integrations" section.</value></data>
+  <data name="Opts_TimerHint" xml:space="preserve"><value>The timer lives on the phone and survives a panel rebuild.</value></data>
+  <data name="Opts_GuestHint" xml:space="preserve"><value>A tap turns the guest mode on, a 2 s hold turns it off. What to hide is set in "Phones".</value></data>
+  <data name="Opts_CalendarHint" xml:space="preserve"><value>Calendar links are in the "Integrations" section.</value></data>
+  <data name="Opts_GithubHint" xml:space="preserve"><value>The latest release and build of public repositories, every 15 minutes.</value></data>
+  <data name="Opts_YoutubeHint" xml:space="preserve"><value>The channel's latest video, every 30 minutes. The channel id is on the channel page: Share → Copy channel ID.</value></data>
+  <data name="Opts_GameHint" xml:space="preserve"><value>The game list is in the "Integrations" section.</value></data>
+  <data name="Opts_QrHint" xml:space="preserve"><value>A temporary link can be sent from the "Integrations" section.</value></data>
+  <data name="Auto_TitleCount" xml:space="preserve"><value>Automation: {0}</value></data>
+  <data name="Auto_Hint" xml:space="preserve"><value>When a condition is met, the panel shows the screen itself. The order is the priority: the first one met wins.</value></data>
+  <data name="Auto_Add" xml:space="preserve"><value>Add a rule</value></data>
+  <data name="Auto_Max" xml:space="preserve"><value>There can be no more than {0} rules.</value></data>
+  <data name="Auto_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Auto_When" xml:space="preserve"><value>When</value></data>
+  <data name="Auto_Screen" xml:space="preserve"><value>Show screen</value></data>
+  <data name="Auto_NoScreen" xml:space="preserve"><value>— no such screen —</value></data>
+  <data name="Auto_ExeHint" xml:space="preserve"><value>Program name, for example obs64.exe</value></data>
+  <data name="Auto_From" xml:space="preserve"><value>From (HH:MM)</value></data>
+  <data name="Auto_To" xml:space="preserve"><value>To (HH:MM); earlier than the start — over midnight</value></data>
+  <data name="AutoKind_process" xml:space="preserve"><value>Program</value></data>
+  <data name="AutoKind_time" xml:space="preserve"><value>Time</value></data>
+  <data name="AutoKind_call" xml:space="preserve"><value>A call is on</value></data>
+  <data name="AutoKind_game" xml:space="preserve"><value>Game</value></data>
+  <data name="AutoKind_alert" xml:space="preserve"><value>There is an alert</value></data>
+  <data name="AutoLevel_warn" xml:space="preserve"><value>any</value></data>
+  <data name="AutoLevel_bad" xml:space="preserve"><value>serious only</value></data>
+  <data name="AutoIssue_badId" xml:space="preserve"><value>Invalid rule id.</value></data>
+  <data name="AutoIssue_duplicateId" xml:space="preserve"><value>This id is already used.</value></data>
+  <data name="AutoIssue_tooMany" xml:space="preserve"><value>No more than 20 rules.</value></data>
+  <data name="AutoIssue_badScreen" xml:space="preserve"><value>Choose a screen.</value></data>
+  <data name="AutoIssue_badKind" xml:space="preserve"><value>Unknown condition.</value></data>
+  <data name="AutoIssue_badExe" xml:space="preserve"><value>Enter the program name without a path.</value></data>
+  <data name="AutoIssue_badTime" xml:space="preserve"><value>Time is HH:MM, start and end must differ.</value></data>
+  <data name="AutoIssue_badDays" xml:space="preserve"><value>Check at least one day.</value></data>
+  <data name="AutoIssue_badLevel" xml:space="preserve"><value>Choose a level.</value></data>
+  <data name="Day_1" xml:space="preserve"><value>Mon</value></data>
+  <data name="Day_2" xml:space="preserve"><value>Tue</value></data>
+  <data name="Day_3" xml:space="preserve"><value>Wed</value></data>
+  <data name="Day_4" xml:space="preserve"><value>Thu</value></data>
+  <data name="Day_5" xml:space="preserve"><value>Fri</value></data>
+  <data name="Day_6" xml:space="preserve"><value>Sat</value></data>
+  <data name="Day_7" xml:space="preserve"><value>Sun</value></data>
+  <data name="Gallery_Open" xml:space="preserve"><value>Gallery…</value></data>
+  <data name="Gallery_OpenHint" xml:space="preserve"><value>Ready-made layouts with a preview</value></data>
+  <data name="Gallery_Title" xml:space="preserve"><value>Gallery</value></data>
+  <data name="Gallery_Subtitle" xml:space="preserve"><value>Choose a layout. Applying replaces all screens and the automation; it can be undone.</value></data>
+  <data name="Gallery_Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Gallery_ApplyHint" xml:space="preserve"><value>Replaces all screens of this phone. Can be undone.</value></data>
+  <data name="Gallery_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Gallery_Prev" xml:space="preserve"><value>Previous screen</value></data>
+  <data name="Gallery_Next" xml:space="preserve"><value>Next screen</value></data>
+  <data name="Gallery_Screen" xml:space="preserve"><value>Screen {0} of {1} · {2}: {3}</value></data>
+  <data name="Gallery_Auto" xml:space="preserve"><value>Automation rules in the layout: {0}. They only switch screens.</value></data>
+  <data name="Gallery_Theme" xml:space="preserve"><value>Also use the "{0}" theme on this phone</value></data>
+  <data name="Gallery_Applied" xml:space="preserve"><value>Layout "{0}" applied. Remember to save; "Undo" brings the old one back.</value></data>
+  <data name="Gallery_classic" xml:space="preserve"><value>Classic</value></data>
+  <data name="Gallery_pc-monitor" xml:space="preserve"><value>PC monitor</value></data>
+  <data name="Gallery_apps-only" xml:space="preserve"><value>Apps only</value></data>
+  <data name="Gallery_workday" xml:space="preserve"><value>Workday</value></data>
+  <data name="Gallery_streamer" xml:space="preserve"><value>Streamer</value></data>
+  <data name="Gallery_game" xml:space="preserve"><value>Gaming</value></data>
+  <data name="Gallery_living-room" xml:space="preserve"><value>Living room</value></data>
+  <data name="GalleryHint_classic" xml:space="preserve"><value>Clock, load, apps and music; servers on the second screen.</value></data>
+  <data name="GalleryHint_pc-monitor" xml:space="preserve"><value>CPU and GPU rings, memory, disks, network and a health screen.</value></data>
+  <data name="GalleryHint_apps-only" xml:space="preserve"><value>Large launch buttons on the whole screen.</value></data>
+  <data name="GalleryHint_workday" xml:space="preserve"><value>Calendar, pomodoro and notifications; its own screen during a call.</value></data>
+  <data name="GalleryHint_streamer" xml:space="preserve"><value>OBS, mixer and buttons; the on-air screen opens with OBS.</value></data>
+  <data name="GalleryHint_game" xml:space="preserve"><value>Load, memory and sound while a game runs.</value></data>
+  <data name="GalleryHint_living-room" xml:space="preserve"><value>Clock, weather, Venchik, music and the guest mode.</value></data>
+  <data name="Import_Open" xml:space="preserve"><value>Import…</value></data>
+  <data name="Import_OpenHint" xml:space="preserve"><value>Open a .v4dock layout file</value></data>
+  <data name="Import_Title" xml:space="preserve"><value>Layout import</value></data>
+  <data name="Import_Subtitle" xml:space="preserve"><value>Nothing changes until "Apply" is pressed. The file was made by someone else: check what is in it.</value></data>
+  <data name="Import_Filter" xml:space="preserve"><value>Ven4Docking layout (*.v4dock)</value></data>
+  <data name="Import_NoName" xml:space="preserve"><value>Untitled</value></data>
+  <data name="Import_ItemsTitle" xml:space="preserve"><value>The file contains program launches and actions</value></data>
+  <data name="Import_ItemsHint" xml:space="preserve"><value>Below is exactly what would be launched and pressed. Check only what you trust. Unchecked items are not added and get no buttons.</value></data>
+  <data name="Import_AppTitle" xml:space="preserve"><value>App "{0}" ({1})</value></data>
+  <data name="Import_ActionTitle" xml:space="preserve"><value>Button "{0}" ({1})</value></data>
+  <data name="Import_Args" xml:space="preserve"><value>Arguments: {0}</value></data>
+  <data name="Import_Keys" xml:space="preserve"><value>Presses: {0}</value></data>
+  <data name="Import_Text" xml:space="preserve"><value>Types: {0}</value></data>
+  <data name="Import_Wait" xml:space="preserve"><value>Waits {0} ms</value></data>
+  <data name="Import_Launch" xml:space="preserve"><value>Launches: {0}</value></data>
+  <data name="Import_Mic" xml:space="preserve"><value>Mutes or unmutes the microphone</value></data>
+  <data name="Import_AudioOut" xml:space="preserve"><value>Switches the sound output device (listed: {0})</value></data>
+  <data name="Import_Dropped" xml:space="preserve"><value>Not taken from the file:</value></data>
+  <data name="Import_Skipped" xml:space="preserve"><value>The layout was applied, but these were not added: {0}. A chain needs all its apps — check them too.</value></data>
+  <data name="ImportError_TooBig" xml:space="preserve"><value>The file is over 256 KB — not a layout.</value></data>
+  <data name="ImportError_NotJson" xml:space="preserve"><value>The file is damaged or is not a layout.</value></data>
+  <data name="ImportError_NotPackage" xml:space="preserve"><value>This is not a Ven4Docking layout.</value></data>
+  <data name="ImportError_NewerVersion" xml:space="preserve"><value>The file was made by a newer version — update Ven4Docking.</value></data>
+  <data name="ImportError_BadLayout" xml:space="preserve"><value>There is no valid layout in the file.</value></data>
+  <data name="ImportDrop_field" xml:space="preserve"><value>unknown field: {0}</value></data>
+  <data name="ImportDrop_screen" xml:space="preserve"><value>extra or invalid screen: {0}</value></data>
+  <data name="ImportDrop_block" xml:space="preserve"><value>unknown block: {0}</value></data>
+  <data name="ImportDrop_place" xml:space="preserve"><value>block does not fit or overlaps: {0}</value></data>
+  <data name="ImportDrop_option" xml:space="preserve"><value>block option: {0}</value></data>
+  <data name="ImportDrop_auto" xml:space="preserve"><value>automation rule: {0}</value></data>
+  <data name="ImportDrop_app" xml:space="preserve"><value>app: {0}</value></data>
+  <data name="ImportDrop_action" xml:space="preserve"><value>action: {0}</value></data>
+  <data name="ImportDrop_theme" xml:space="preserve"><value>theme: {0}</value></data>
+  <data name="Export_Open" xml:space="preserve"><value>Export…</value></data>
+  <data name="Export_OpenHint" xml:space="preserve"><value>Save the layout to a .v4dock file to share it</value></data>
+  <data name="Export_Title" xml:space="preserve"><value>Layout export</value></data>
+  <data name="Export_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Export_DefaultName" xml:space="preserve"><value>My layout</value></data>
+  <data name="Export_Actions" xml:space="preserve"><value>Together with the apps and buttons it uses</value></data>
+  <data name="Export_ActionsHint" xml:space="preserve"><value>Program paths, launch arguments and texts go into the file — make sure there are no passwords in them.</value></data>
+  <data name="Export_NoItems" xml:space="preserve"><value>The layout does not use any.</value></data>
+  <data name="Export_Qr" xml:space="preserve"><value>Together with the QR code text (it may hold a Wi-Fi password)</value></data>
+  <data name="Export_Never" xml:space="preserve"><value>Servers, phones, keys, passwords, calendars and notifications never go into the file.</value></data>
+  <data name="Export_Save" xml:space="preserve"><value>Save file…</value></data>
+  <data name="Export_Done" xml:space="preserve"><value>Layout saved: {0}</value></data>
+  <data name="PanelTheme_default" xml:space="preserve"><value>Same as the program</value></data>
+  <data name="PanelTheme_dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="PanelTheme_teal" xml:space="preserve"><value>Teal</value></data>
+  <data name="PanelTheme_green" xml:space="preserve"><value>Green</value></data>
+  <data name="PanelTheme_light" xml:space="preserve"><value>Light</value></data>
+  <data name="PanelTheme_terminal" xml:space="preserve"><value>Terminal</value></data>
+  <data name="PanelTheme_neon" xml:space="preserve"><value>Neon</value></data>
+  <data name="PanelTheme_paper" xml:space="preserve"><value>Paper</value></data>
+  <data name="Phone_LookTitle" xml:space="preserve"><value>Panel look</value></data>
+  <data name="Phone_Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Phone_AccentFromCover" xml:space="preserve"><value>Accent from the cover</value></data>
+  <data name="Phone_AccentHint" xml:space="preserve"><value>While music plays, the main colour of the panel comes from the track cover.</value></data>
+  <data name="Phone_SaverTitle" xml:space="preserve"><value>Screen saver</value></data>
+  <data name="Phone_SaverEnabled" xml:space="preserve"><value>Show the saver when not touched</value></data>
+  <data name="Phone_SaverAfter" xml:space="preserve"><value>after</value></data>
+  <data name="Phone_SaverMin" xml:space="preserve"><value>min (1–240)</value></data>
+  <data name="Phone_SaverVenchik" xml:space="preserve"><value>Venchik</value></data>
+  <data name="Phone_SaverWeather" xml:space="preserve"><value>Weather</value></data>
+  <data name="Phone_GuestTitle" xml:space="preserve"><value>Guest mode</value></data>
+  <data name="Phone_GuestHint" xml:space="preserve"><value>What to hide when the "Guest" block is on. Checked blocks show a lock.</value></data>
+  <data name="Alerts_Subtitle" xml:space="preserve"><value>The panel warns when something is wrong: a bar over the screen, a flash and a sound.</value></data>
+  <data name="Alerts_Enabled" xml:space="preserve"><value>Alerts are on</value></data>
+  <data name="Alerts_EnabledHint" xml:space="preserve"><value>The agent checks the rules while a panel is active.</value></data>
+  <data name="Alerts_Flash" xml:space="preserve"><value>Frame flash</value></data>
+  <data name="Alerts_Sound" xml:space="preserve"><value>Sound on the phone</value></data>
+  <data name="Alerts_Quiet" xml:space="preserve"><value>Quiet hours</value></data>
+  <data name="Alerts_QuietFrom" xml:space="preserve"><value>from</value></data>
+  <data name="Alerts_QuietTo" xml:space="preserve"><value>to</value></data>
+  <data name="Alerts_QuietHint" xml:space="preserve"><value>By the PC clock: alerts are visible in the block but do not flash or sound.</value></data>
+  <data name="Alerts_Now" xml:space="preserve"><value>Right now</value></data>
+  <data name="Alerts_NowNone" xml:space="preserve"><value>No alerts.</value></data>
+  <data name="Alerts_Since" xml:space="preserve"><value>since {0}</value></data>
+  <data name="Alerts_Acked" xml:space="preserve"><value>acknowledged</value></data>
+  <data name="Alerts_Rules" xml:space="preserve"><value>Rules</value></data>
+  <data name="Alerts_RulesHint" xml:space="preserve"><value>An alert starts when the condition holds for the set time and ends when the value falls below the threshold by the margin.</value></data>
+  <data name="Alerts_NoRules" xml:space="preserve"><value>No rules — add one or bring the standard ones back.</value></data>
+  <data name="Alerts_Add" xml:space="preserve"><value>Add a rule</value></data>
+  <data name="Alerts_Reset" xml:space="preserve"><value>Standard</value></data>
+  <data name="Alerts_ResetHint" xml:space="preserve"><value>Bring back the standard alert settings</value></data>
+  <data name="Alerts_Max" xml:space="preserve"><value>There can be no more than {0} rules.</value></data>
+  <data name="Alerts_Kind" xml:space="preserve"><value>What to check</value></data>
+  <data name="Alerts_Target" xml:space="preserve"><value>Where</value></data>
+  <data name="Alerts_Above" xml:space="preserve"><value>above</value></data>
+  <data name="Alerts_Hyst" xml:space="preserve"><value>margin</value></data>
+  <data name="Alerts_HystHint" xml:space="preserve"><value>How far the value must fall below the threshold for the alert to end (0–50).</value></data>
+  <data name="Alerts_For" xml:space="preserve"><value>longer than</value></data>
+  <data name="Alerts_ForHint" xml:space="preserve"><value>How many seconds the condition must hold (0–3600).</value></data>
+  <data name="Alerts_Sec" xml:space="preserve"><value>s</value></data>
+  <data name="AlertKind_server" xml:space="preserve"><value>Server does not answer</value></data>
+  <data name="AlertKind_temp" xml:space="preserve"><value>Temperature</value></data>
+  <data name="AlertKind_disk" xml:space="preserve"><value>Disk is full</value></data>
+  <data name="AlertKind_ram" xml:space="preserve"><value>Memory is full</value></data>
+  <data name="AlertKind_status" xml:space="preserve"><value>State file</value></data>
+  <data name="AlertTarget_disk" xml:space="preserve"><value>Any disk</value></data>
+  <data name="AlertTarget_server" xml:space="preserve"><value>Any server</value></data>
+  <data name="AlertTarget_status" xml:space="preserve"><value>Any file</value></data>
+  <data name="ConfigIssue_badId" xml:space="preserve"><value>Invalid id.</value></data>
+  <data name="ConfigIssue_duplicateId" xml:space="preserve"><value>This id is already used.</value></data>
+  <data name="ConfigIssue_tooMany" xml:space="preserve"><value>Too many lines.</value></data>
+  <data name="ConfigIssue_badKind" xml:space="preserve"><value>Unknown rule kind.</value></data>
+  <data name="ConfigIssue_badTarget" xml:space="preserve"><value>Choose what to check.</value></data>
+  <data name="ConfigIssue_badAbove" xml:space="preserve"><value>The threshold is 1 to 150.</value></data>
+  <data name="ConfigIssue_badHyst" xml:space="preserve"><value>The margin is 0 to 50.</value></data>
+  <data name="ConfigIssue_badForSec" xml:space="preserve"><value>The time is 0 to 3600 s.</value></data>
+  <data name="ConfigIssue_badTime" xml:space="preserve"><value>Time is HH:MM, start and end must differ.</value></data>
+  <data name="ConfigIssue_badExe" xml:space="preserve"><value>Program names have no path, for example game.exe.</value></data>
+  <data name="ConfigIssue_badName" xml:space="preserve"><value>The name is one line of up to 64 characters.</value></data>
+  <data name="ConfigIssue_noUrl" xml:space="preserve"><value>A calendar has no link — set it or delete the calendar.</value></data>
+  <data name="ConfigIssue_badTheme" xml:space="preserve"><value>Unknown panel theme.</value></data>
+  <data name="ConfigIssue_badSaver" xml:space="preserve"><value>The saver starts after 1–240 minutes.</value></data>
+  <data name="ConfigIssue_badGuest" xml:space="preserve"><value>Unknown block in the guest mode.</value></data>
+  <data name="Integrations_Subtitle" xml:space="preserve"><value>Calendar, state files, games, calls and links for the panel.</value></data>
+  <data name="Calendar_Title" xml:space="preserve"><value>Calendar</value></data>
+  <data name="Calendar_Hint" xml:space="preserve"><value>An ICS calendar link (Google, Yandex, Outlook, iCloud). The agent reads it every 15 minutes, only while the panel has a "Calendar" block.</value></data>
+  <data name="Calendar_Add" xml:space="preserve"><value>Add a calendar</value></data>
+  <data name="Calendar_None" xml:space="preserve"><value>No calendars yet.</value></data>
+  <data name="Calendar_Name" xml:space="preserve"><value>Calendar name</value></data>
+  <data name="Calendar_NewName" xml:space="preserve"><value>Calendar {0}</value></data>
+  <data name="Calendar_Url" xml:space="preserve"><value>Link https://…</value></data>
+  <data name="Calendar_UrlHint" xml:space="preserve"><value>Paste an https:// or webcal:// link. It is stored only encrypted (DPAPI, your Windows account) and is not shown again. An empty box keeps the link.</value></data>
+  <data name="Calendar_UrlSet" xml:space="preserve"><value>link is set</value></data>
+  <data name="Calendar_UrlNotSet" xml:space="preserve"><value>link is not set</value></data>
+  <data name="Calendar_BadUrl" xml:space="preserve"><value>An https:// or webcal:// link without a user name is needed.</value></data>
+  <data name="Calendar_Test" xml:space="preserve"><value>Test</value></data>
+  <data name="Calendar_Testing" xml:space="preserve"><value>Testing…</value></data>
+  <data name="Calendar_Ok" xml:space="preserve"><value>The calendar is readable, upcoming events: {0}.</value></data>
+  <data name="Calendar_Failed" xml:space="preserve"><value>Failed: {0}</value></data>
+  <data name="Calendar_ErrNoLink" xml:space="preserve"><value>no connection</value></data>
+  <data name="Calendar_ErrNotCalendar" xml:space="preserve"><value>this is not a calendar</value></data>
+  <data name="Calendar_ErrTooBig" xml:space="preserve"><value>too big</value></data>
+  <data name="Calendar_ErrRedirect" xml:space="preserve"><value>the redirect is not allowed</value></data>
+  <data name="Calendar_Max" xml:space="preserve"><value>There can be no more than {0} calendars.</value></data>
+  <data name="Calendar_BusyOnly" xml:space="preserve"><value>Busy time only</value></data>
+  <data name="Calendar_BusyOnlyHint" xml:space="preserve"><value>The panel shows "Busy" instead of event titles.</value></data>
+  <data name="Qr_Title" xml:space="preserve"><value>Send a link to the panel</value></data>
+  <data name="Qr_Hint" xml:space="preserve"><value>The link appears as a QR code on the "QR code" blocks for 30 minutes — open it with another phone.</value></data>
+  <data name="Qr_Send" xml:space="preserve"><value>Send</value></data>
+  <data name="Qr_Clear" xml:space="preserve"><value>Remove</value></data>
+  <data name="Qr_Bad" xml:space="preserve"><value>An http:// or https:// link of up to {0} characters is needed.</value></data>
+  <data name="Qr_Sent" xml:space="preserve"><value>Sent. Visible on panels with a "QR code" block.</value></data>
+  <data name="Qr_SentLong" xml:space="preserve"><value>Sent, but the link is over 213 bytes and may not fit into a QR code.</value></data>
+  <data name="Qr_Cleared" xml:space="preserve"><value>The link was removed.</value></data>
+  <data name="StatusD_Title" xml:space="preserve"><value>State files</value></data>
+  <data name="StatusD_Hint" xml:space="preserve"><value>Any program can put a JSON file into this folder, and the panel shows it in a "Status" block. The agent only reads the files.</value></data>
+  <data name="StatusD_Open" xml:space="preserve"><value>Open folder</value></data>
+  <data name="StatusD_None" xml:space="preserve"><value>No files yet.</value></data>
+  <data name="StatusD_Offline" xml:space="preserve"><value>The list appears when the agent is running.</value></data>
+  <data name="StatusD_Error" xml:space="preserve"><value>not read: {0}</value></data>
+  <data name="State_ok" xml:space="preserve"><value>fine</value></data>
+  <data name="State_warn" xml:space="preserve"><value>warning</value></data>
+  <data name="State_bad" xml:space="preserve"><value>bad</value></data>
+  <data name="State_stale" xml:space="preserve"><value>no data</value></data>
+  <data name="Games_Title" xml:space="preserve"><value>Games</value></data>
+  <data name="Games_Auto" xml:space="preserve"><value>Recognise automatically</value></data>
+  <data name="Games_AutoHint" xml:space="preserve"><value>A full-screen program from the Steam, Epic Games, GOG, Xbox, Riot and Ubisoft folders.</value></data>
+  <data name="Games_Exes" xml:space="preserve"><value>Your list: exe names, one per line, up to 50</value></data>
+  <data name="Calls_Title" xml:space="preserve"><value>Calls</value></data>
+  <data name="Calls_Hint" xml:space="preserve"><value>A call is when a program uses the microphone. The agent does not touch the sound or the windows.</value></data>
+  <data name="Calls_Ignore" xml:space="preserve"><value>Not a call: exe names, one per line, up to 50</value></data>
 </root>

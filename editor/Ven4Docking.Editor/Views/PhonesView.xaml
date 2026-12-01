@@ -203,6 +203,55 @@
                                 <CheckBox Content="{l:L Phone_BurnIn}" IsChecked="{Binding BurnInShift}"/>
                             </StackPanel>
                         </Border>
+
+                        <!-- 1.2: look of this panel, screen saver, guest mode -->
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="{l:L Phone_LookTitle}" Style="{StaticResource H2}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="{l:L Phone_Theme}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ComboBox Width="220" ItemsSource="{Binding Themes}" SelectedValuePath="Id" SelectedValue="{Binding Theme}"
+                                              AutomationProperties.Name="{l:L Phone_Theme}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate><TextBlock Text="{Binding Title}"/></DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+                                <CheckBox Content="{l:L Phone_AccentFromCover}" IsChecked="{Binding AccentFromCover}"/>
+                                <TextBlock Text="{l:L Phone_AccentHint}" Style="{StaticResource Hint}" Margin="26,0,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="{l:L Phone_SaverTitle}" Style="{StaticResource H2}"/>
+                                <CheckBox Content="{l:L Phone_SaverEnabled}" IsChecked="{Binding SaverEnabled}"/>
+                                <StackPanel IsEnabled="{Binding SaverEnabled}" Margin="26,4,0,0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <TextBlock Text="{l:L Phone_SaverAfter}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <TextBox Width="60" Text="{Binding SaverAfter, UpdateSourceTrigger=LostFocus}"/>
+                                        <TextBlock Text="{l:L Phone_SaverMin}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                    <CheckBox Content="{l:L Phone_SaverVenchik}" IsChecked="{Binding SaverVenchik}"/>
+                                    <CheckBox Content="{l:L Phone_SaverWeather}" IsChecked="{Binding SaverWeather}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="{l:L Phone_GuestTitle}" Style="{StaticResource H2}"/>
+                                <TextBlock Text="{l:L Phone_GuestHint}" Style="{StaticResource Hint}" Margin="0,0,0,8"/>
+                                <ItemsControl ItemsSource="{Binding GuestItems}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate><CheckBox Content="{Binding Title}" IsChecked="{Binding IsChecked}"/></DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </Grid>

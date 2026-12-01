@@ -61,6 +61,8 @@ public sealed partial class MainViewModel : ObservableObject
             new() { Key = "Servers", Glyph = "", ViewModel = new ServersViewModel(session) },
             new() { Key = "Ai", Glyph = "", ViewModel = new AiViewModel(session) },
             new() { Key = "Notify", Glyph = "", ViewModel = new NotifyViewModel(session) },
+            new() { Key = "Alerts", Glyph = "\uE7BA", ViewModel = new AlertsViewModel(session) },
+            new() { Key = "Integrations", Glyph = "\uE71B", ViewModel = new IntegrationsViewModel(session) },
             new() { Key = "Settings", Glyph = "", ViewModel = new SettingsViewModel(session) },
             new() { Key = "About", Glyph = "", ViewModel = new AboutViewModel(session) },
         };
@@ -217,10 +219,17 @@ public sealed partial class MainViewModel : ObservableObject
                     IssueKinds.Screens => Loc.T("SaveError_Screens"),
                     IssueKinds.ProgramScreens => Loc.F("SaveError_ProgramScreens", LayoutScreen.MaxProgramScreens),
                     IssueKinds.NoMainScreen => Loc.T("SaveError_NoMainScreen"),
+                    IssueKinds.Auto => Loc.T("SaveError_Auto"),
+                    EditorSession.ConfigError => Loc.F("SaveError_Config", Loc.T("Section_" + r.Blocks![0]), r.Blocks[1]),
                     EditorSession.ActionsError => Loc.F("SaveError_Actions", string.Join(", ", ActionTitles(r.Blocks))),
                     _ => Loc.F("SaveError_Other", r.Error),
                 };
-                Select(r.Error == EditorSession.ActionsError ? "Buttons" : "Screens");
+                Select(r.Error switch
+                {
+                    EditorSession.ActionsError => "Buttons",
+                    EditorSession.ConfigError => r.Blocks![0],
+                    _ => "Screens",
+                });
             }
             return r.Ok;
         }

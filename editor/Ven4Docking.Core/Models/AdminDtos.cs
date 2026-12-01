@@ -168,6 +168,65 @@ public sealed class WolInfo
     public bool? WakeEnabled { get; set; }
 }
 
+// ---------- 1.2 (spec 1.2 §3, §6) ----------
+
+/// <summary>GET /admin/status-d.</summary>
+public sealed class StatusDResponse
+{
+    public string? Dir { get; set; }
+    public List<StatusDItem> Items { get; set; } = new();
+    public List<StatusDError> Errors { get; set; } = new();
+}
+
+public sealed class StatusDItem
+{
+    public string Id { get; set; } = "";
+    public string? Title { get; set; }
+
+    /// <summary>ok | warn | bad | stale.</summary>
+    public string State { get; set; } = "";
+    public string? Value { get; set; }
+    public string? Text { get; set; }
+    public double? Ts { get; set; }
+    public double? Ttl { get; set; }
+}
+
+public sealed class StatusDError
+{
+    public string File { get; set; } = "";
+    public string Error { get; set; } = "";
+}
+
+/// <summary>POST /admin/calendar/test response.</summary>
+public sealed class CalendarTestResult
+{
+    public bool Ok { get; set; }
+    public int? Count { get; set; }
+    public string? Error { get; set; }
+}
+
+/// <summary>GET /admin/alerts.</summary>
+public sealed class AlertsResponse
+{
+    public List<AlertItem> Items { get; set; } = new();
+}
+
+public sealed class AlertItem
+{
+    public string Id { get; set; } = "";
+    public string Kind { get; set; } = "";
+    public string? Target { get; set; }
+    public string? Name { get; set; }
+
+    /// <summary>warn | bad.</summary>
+    public string Level { get; set; } = "";
+    public double? Value { get; set; }
+    public double? Limit { get; set; }
+    public string? Text { get; set; }
+    public double? Since { get; set; }
+    public bool Acked { get; set; }
+}
+
 /// <summary>Result of PUT /admin/layouts or a local file save.</summary>
 public sealed record SaveResult(bool Ok, string? Error = null, IReadOnlyList<string>? Blocks = null, int? NewVersion = null)
 {

@@ -1,0 +1,32 @@
+{
+  "format": "ven4docking-layout",
+  "formatVersion": 1,
+  "name": "Монитор ПК",
+  "layout": {
+    "version": 0,
+    "orientation": "landscape",
+    "grid": {
+      "cols": 8,
+      "rows": 4
+    },
+    "screens": [
+      {
+        "id": "s1",
+        "name": "Монитор ПК",
+        "blocks": [
+          {"id": "b1", "type": "cpu", "x": 0, "y": 0, "w": 4, "h": 2, "opts": {"cores": true, "style": "ring"}},
+          {"id": "b2", "type": "gpu", "x": 4, "y": 0, "w": 4, "h": 2, "opts": {"style": "ring"}},
+          {"id": "b3", "type": "ram", "x": 0, "y": 2, "w": 2, "h": 2, "opts": {"top": true, "minFree": 0, "style": "ring"}},
+          {"id": "b4", "type": "disks", "x": 2, "y": 2, "w": 2, "h": 2, "opts": {"disks": [], "minFree": 0, "showFree": false}},
+          {"id": "b5", "type": "net", "x": 4, "y": 2, "w": 4, "h": 2, "opts": {}}]}, {"id": "s2", "name": "Здоровье", "blocks": [{"id": "b6", "type": "alerts", "x": 0, "y": 0, "w": 4, "h": 3, "opts": {"max": 5}},
+          {"id": "b7", "type": "status", "x": 4, "y": 0, "w": 4, "h": 4, "opts": {"ids": []}},
+          {"id": "b8", "type": "system", "x": 0, "y": 3, "w": 4, "h": 1, "opts": {}}
+        ]
+      }
+    ]
+  },
+  "screensEn": [
+    "PC monitor",
+    "Health"
+  ]
+}

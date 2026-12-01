@@ -15,6 +15,9 @@ public sealed class PanelLayout
     public GridSize Grid { get; set; } = new();
     public List<LayoutScreen> Screens { get; set; } = new();
 
+    /// <summary>«Когда → показать экран» (spec 1.2 §5), in priority order; null = no rules.</summary>
+    public List<AutoRule>? Auto { get; set; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
 

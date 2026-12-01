@@ -1,0 +1,134 @@
+<UserControl x:Class="Ven4Docking.Editor.Views.IntegrationsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:Ven4Docking.Editor.Services">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,18,24,18" MaxWidth="760" HorizontalAlignment="Left" Width="720">
+            <TextBlock Text="{l:L Section_Integrations}" Style="{StaticResource H1}" Margin="0,0,0,2"/>
+            <TextBlock Text="{l:L Integrations_Subtitle}" Style="{StaticResource Hint}" Margin="0,0,0,12"/>
+
+            <!-- calendar: links are stored DPAPI-encrypted -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,4">
+                        <Button DockPanel.Dock="Right" Content="{l:L Calendar_Add}" Command="{Binding AddSourceCommand}"/>
+                        <TextBlock Text="{l:L Calendar_Title}" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="0"/>
+                    </DockPanel>
+                    <TextBlock Text="{l:L Calendar_Hint}" Style="{StaticResource Hint}" Margin="0,0,0,8"/>
+                    <TextBlock Text="{Binding Message}" Foreground="{DynamicResource StatusWarning}" TextWrapping="Wrap" Margin="0,0,0,8"
+                               Visibility="{Binding Message, Converter={StaticResource Vis}}"/>
+                    <TextBlock Text="{l:L Calendar_None}" Style="{StaticResource Hint}" Margin="0,0,0,8"
+                               Visibility="{Binding HasSources, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+                    <ItemsControl ItemsSource="{Binding Sources}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="10" Margin="0,0,0,8" CornerRadius="6" BorderThickness="1"
+                                        Background="{DynamicResource SurfaceRaised}" BorderBrush="{DynamicResource BorderBrush}">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                                                <Button Content="{l:L Calendar_Test}" Margin="0,0,4,0"
+                                                        Command="{Binding DataContext.TestSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                                <Button Style="{StaticResource IconButton}" Content="&#xE74D;" ToolTip="{l:L Common_Delete}"
+                                                        Command="{Binding DataContext.DeleteSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                            </StackPanel>
+                                            <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" MaxLength="64" AutomationProperties.Name="{l:L Calendar_Name}" ToolTip="{l:L Calendar_Name}"/>
+                                        </DockPanel>
+                                        <DockPanel Margin="0,8,0,0">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding UrlState}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                            <PasswordBox LostFocus="CalendarUrl_LostFocus" AutomationProperties.Name="{l:L Calendar_Url}" ToolTip="{l:L Calendar_UrlHint}"/>
+                                        </DockPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding Result, Converter={StaticResource Vis}}">
+                                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding ResultOk, Converter={StaticResource StateBrushConv}}"/>
+                                            <TextBlock Text="{Binding Result}" Margin="8,0,0,0" FontSize="12" TextWrapping="Wrap" MaxWidth="620"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{l:L Calendar_UrlHint}" Style="{StaticResource Hint}" Margin="0,0,0,8"
+                               Visibility="{Binding HasSources, Converter={StaticResource Vis}}"/>
+                    <CheckBox Content="{l:L Calendar_BusyOnly}" IsChecked="{Binding BusyOnly}"/>
+                    <TextBlock Text="{l:L Calendar_BusyOnlyHint}" Style="{StaticResource Hint}" Margin="26,0,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- a link for the QR blocks -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="{l:L Qr_Title}" Style="{StaticResource H2}"/>
+                    <TextBlock Text="{l:L Qr_Hint}" Style="{StaticResource Hint}" Margin="0,0,0,8"/>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0">
+                            <Button Content="{l:L Qr_Send}" Command="{Binding SendQrCommand}" Style="{StaticResource PrimaryButton}" Padding="14,0" Margin="0,0,8,0"/>
+                            <Button Content="{l:L Qr_Clear}" Command="{Binding ClearQrCommand}"/>
+                        </StackPanel>
+                        <TextBox Text="{Binding QrText, UpdateSourceTrigger=PropertyChanged}" MaxLength="512" AutomationProperties.Name="{l:L Qr_Title}"/>
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding QrMessage, Converter={StaticResource Vis}}">
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding QrOk, Converter={StaticResource StateBrushConv}}"/>
+                        <TextBlock Text="{Binding QrMessage}" Margin="8,0,0,0" FontSize="12" TextWrapping="Wrap" MaxWidth="640"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- status.d -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,4">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Style="{StaticResource IconButton}" Content="&#xE72C;" ToolTip="{l:L Common_Refresh}" Command="{Binding LoadStatusCommand}" Margin="0,0,4,0"/>
+                            <Button Content="{l:L StatusD_Open}" Command="{Binding OpenStatusDirCommand}"/>
+                        </StackPanel>
+                        <TextBlock Text="{l:L StatusD_Title}" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="0"/>
+                    </DockPanel>
+                    <TextBlock Text="{l:L StatusD_Hint}" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                    <TextBlock Text="{Binding StatusDir}" Style="{StaticResource Hint}" Margin="0,0,0,8" ToolTip="{Binding StatusDir}"/>
+                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Hint}" Visibility="{Binding StatusMessage, Converter={StaticResource Vis}}"/>
+                    <ItemsControl ItemsSource="{Binding StatusFiles}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,0,0,6">
+                                    <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,5,8,0" VerticalAlignment="Top"
+                                             Fill="{Binding Level, Converter={StaticResource StateBrushConv}}"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Details}" Style="{StaticResource Hint}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- games -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="{l:L Games_Title}" Style="{StaticResource H2}"/>
+                    <CheckBox Content="{l:L Games_Auto}" IsChecked="{Binding GamesAuto}"/>
+                    <TextBlock Text="{l:L Games_AutoHint}" Style="{StaticResource Hint}" Margin="26,0,0,8"/>
+                    <TextBlock Text="{l:L Games_Exes}" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                    <TextBox Text="{Binding GameExes, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="84" VerticalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="{l:L Games_Exes}"/>
+                    <TextBlock Text="{Binding GamesMessage}" Foreground="{DynamicResource StatusDanger}" FontSize="11" TextWrapping="Wrap"
+                               Visibility="{Binding GamesMessage, Converter={StaticResource Vis}}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- calls -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="{l:L Calls_Title}" Style="{StaticResource H2}"/>
+                    <TextBlock Text="{l:L Calls_Hint}" Style="{StaticResource Hint}" Margin="0,0,0,8"/>
+                    <TextBlock Text="{l:L Calls_Ignore}" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                    <TextBox Text="{Binding CallIgnore, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="84" VerticalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="{l:L Calls_Ignore}"/>
+                    <TextBlock Text="{Binding CallMessage}" Foreground="{DynamicResource StatusDanger}" FontSize="11" TextWrapping="Wrap"
+                               Visibility="{Binding CallMessage, Converter={StaticResource Vis}}"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

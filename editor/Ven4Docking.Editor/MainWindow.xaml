@@ -16,6 +16,8 @@
         <DataTemplate DataType="{x:Type vm:ButtonsViewModel}"><v:ButtonsView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ServersViewModel}"><v:ServersView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:NotifyViewModel}"><v:NotifyView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AlertsViewModel}"><v:AlertsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:IntegrationsViewModel}"><v:IntegrationsView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:AiViewModel}"><v:AiView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:AboutViewModel}"><v:AboutView/></DataTemplate>
