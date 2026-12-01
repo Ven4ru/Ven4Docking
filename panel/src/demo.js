@@ -49,7 +49,36 @@ export function demoLayout() {
           { id: 'b21', type: 'keys', x: 0, y: 3, w: 8, h: 1, opts: { actions: ['stream-start', 'sign', 'mic', 'mute-discord'] } },
         ],
       },
+      {
+        id: 's6', name: 'Рабочий день', blocks: [
+          { id: 'b30', type: 'calendar', x: 0, y: 0, w: 3, h: 2, opts: { days: 2, max: 5 } },
+          { id: 'b31', type: 'call', x: 3, y: 0, w: 3, h: 2, opts: { mic: true, output: true } },
+          { id: 'b32', type: 'venchik', x: 6, y: 0, w: 2, h: 2, opts: { caption: true } },
+          { id: 'b33', type: 'timer', x: 0, y: 2, w: 2, h: 2, opts: { mode: 'pomodoro', minutes: 25, break: 5 } },
+          { id: 'b34', type: 'github', x: 2, y: 2, w: 3, h: 2, opts: { repos: ['Ven4ru/Ven4Docking', 'Ven4ru/Ven4Tools'] } },
+          { id: 'b35', type: 'qr', x: 5, y: 2, w: 2, h: 2, opts: { text: '' } },
+          { id: 'b36', type: 'guest', x: 7, y: 2, w: 1, h: 1, opts: {} },
+          { id: 'b37', type: 'phone', x: 7, y: 3, w: 1, h: 1, opts: {} },
+        ],
+      },
+      {
+        id: 's7', name: 'Состояние', blocks: [
+          { id: 'b40', type: 'alerts', x: 0, y: 0, w: 3, h: 2, opts: { max: 5 } },
+          { id: 'b41', type: 'status', x: 3, y: 0, w: 3, h: 2, opts: { ids: [] } },
+          { id: 'b42', type: 'system', x: 6, y: 0, w: 2, h: 2, opts: {} },
+          { id: 'b43', type: 'game', x: 0, y: 2, w: 2, h: 2, opts: {} },
+          { id: 'b44', type: 'cpu', x: 2, y: 2, w: 1, h: 2, opts: { style: 'ring', cores: false } },
+          { id: 'b45', type: 'ram', x: 3, y: 2, w: 2, h: 2, opts: { style: 'ring', top: true } },
+          { id: 'b46', type: 'media', x: 5, y: 2, w: 3, h: 1, opts: { cover: true } },
+          { id: 'b47', type: 'youtube', x: 5, y: 3, w: 3, h: 1, opts: { channel: 'UCdemodemodemodemodemo01' } },
+        ],
+      },
     ],
+    auto: [
+      { id: 'a1', enabled: false, screen: 's6', when: { kind: 'call' } },
+    ],
+    alerts: { enabled: true, flash: true, sound: false },
+    guestHide: ['notify', 'media', 'servers', 'calendar', 'ai', 'status'],
     night: { from: '23:00', to: '07:00', brightness: 0.02 },
     dimWhenPcOffline: true,
     burnInShift: true,
@@ -75,6 +104,12 @@ export function demoLayout() {
   };
 }
 
+/** Cover of the demo track: a small picture without files. */
+function demoCover(a, b, plain) {
+  const svg = (body) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/>' + body + '</svg>');
+  return svg(plain ? '' : '<circle cx="50" cy="50" r="30" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3"/><circle cx="50" cy="50" r="8" fill="#fff"/>');
+}
+
 /** Exe names of the layout's program screens: in the demo every one of them "is running". */
 function forApps(layout) {
   return ((layout && layout.screens) || []).filter((sc) => sc && sc.forApp).map((sc) => sc.forApp);
@@ -88,7 +123,7 @@ function wave(t, period, lo, hi, phase) {
 function r1(v) { return Math.round(v * 10) / 10; }
 
 /** State for the requested block keys (contract names), at Unix time t; layout gives state.running. */
-export function demoState(blocks, t, layout) {
+export function demoState(blocks, t, layout, scene) {
   const want = {};
   (blocks || []).forEach((b) => { want[b] = true; });
   const s = { time: t, host: 'DEMO-PC', uptime: 822000 + Math.round(t % 100000) };
@@ -116,8 +151,9 @@ export function demoState(blocks, t, layout) {
   }
   if (want.media) {
     // every 20 s: a full-featured player, then a browser player without next/prev (VK Music)
-    s.media = Math.floor(t / 20) % 2 === 0
-      ? { title: 'Lofi beats to code to', artist: 'Chillhop Music', app: 'Spotify', playing: true, canNext: true, canPrev: true, canPlayPause: true }
+    s.media = scene === 'happy' || (scene !== 'calm' && Math.floor(t / 20) % 2 === 0)
+      ? { title: 'Lofi beats to code to', artist: 'Chillhop Music', app: 'Spotify', playing: true, canNext: true, canPrev: true, canPlayPause: true,
+        cover: { k: 'demo1', accent: '#e0487a', src: demoCover('#e0487a', '#5b2a86'), blurSrc: demoCover('#e0487a', '#5b2a86', true) } }
       : { title: 'Кино — Группа крови', artist: 'VK Музыка', app: 'Chrome', playing: false, canNext: false, canPrev: false, canPlayPause: true };
   }
   if (want.servers) {
@@ -189,6 +225,47 @@ export function demoState(blocks, t, layout) {
       ],
     };
   }
+  if (want.alerts) {
+    const items = [];
+    if (scene === 'alarm') items.push({ id: 'server:old', kind: 'server', target: 'old', name: 'Старый', level: 'bad', since: t - 180, acked: false });
+    if (scene === 'hot') items.push({ id: 'gpu:gpu', kind: 'temp', target: 'gpu', name: 'RTX', level: 'warn', value: 91, limit: 88, since: t - 40, acked: false });
+    if (scene === 'alarm') items.push({ id: 'disk:D:', kind: 'disk', target: 'D:', name: 'D:', level: 'warn', value: 96.4, limit: 95, since: t - 3000, acked: true });
+    s.alerts = { items, quiet: scene === 'sleep' };
+  }
+  if (want.status) {
+    s.status = [
+      { id: 'router', title: 'Роутер', state: 'ok', value: '12 мс', text: 'Wi-Fi и интернет в норме', ts: t - 40, ttl: 600 },
+      { id: 'backup', title: 'Копия дисков', state: 'warn', value: '3 дня', text: 'Последняя копия в воскресенье', ts: t - 900, ttl: 86400 },
+      { id: 'nas', title: 'Хранилище', state: 'bad', value: '41 °C', text: 'Диск 2: ошибки чтения', ts: t - 60, ttl: 3600 },
+      { id: 'printer', title: 'Принтер', state: 'stale', ts: t - 90000, ttl: 3600 },
+    ];
+  }
+  if (want.ramTop) s.ramTop = [{ name: 'chrome', bytes: 4.1 * GB }, { name: 'game', bytes: 3.2 * GB }, { name: 'devenv', bytes: 1.6 * GB }];
+  if (want.system) s.system = { boot: t - 268000, reason: { kind: 'planned', process: 'TrustedInstaller.exe', time: t - 268060 }, pending: true };
+  if (want.call) {
+    const on = scene ? scene === 'call' : Math.floor(t / 60) % 2 === 0;
+    s.call = on ? { active: true, apps: [{ name: 'Zoom', since: Math.floor(t / 60) * 60 - 754 }] } : { active: false, apps: [] };
+  }
+  if (want.game) s.game = { active: true, name: 'Half Moon', exe: 'halfmoon.exe', since: t - 4521 };
+  if (want.calendar) {
+    const day = Math.floor(t / 86400) * 86400;
+    s.calendar = {
+      items: [
+        { title: 'Созвон с командой', start: t - 900, end: t + 1800, allDay: false, source: 'Личный' },
+        { title: 'Забрать посылку', start: t + 9000, end: t + 10800, allDay: false, source: 'Личный', location: 'Пункт выдачи' },
+        { title: 'День рождения мамы', start: day + 86400, end: day + 172800, allDay: true, source: 'Семья' },
+        { title: '', start: t + 90000, end: t + 93600, allDay: false, source: 'Личный' },
+      ],
+    };
+  }
+  if (want.github) {
+    s.github = [
+      { repo: 'Ven4ru/Ven4Docking', ci: { status: 'completed', conclusion: 'success', name: 'build', branch: 'main', time: t - 5400 }, release: { tag: 'v1.2.0', time: t - 86400 } },
+      { repo: 'Ven4ru/Ven4Tools', ci: { status: 'in_progress', conclusion: '', name: 'build', branch: 'dev', time: t - 60 }, release: { tag: 'v4.9.1', time: t - 400000 } },
+    ];
+  }
+  if (want.youtube) s.youtube = [{ channel: 'UCdemodemodemodemodemo01', author: 'Ven4Tools', title: 'Как за минуту собрать новый ПК', published: t - 172800, views: 1843 }];
+  if (want.qr) s.qr = { text: 'https://ven4tools.ru', ts: t };
   if (want.running) s.running = forApps(layout);
   return s;
 }

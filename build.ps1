@@ -16,7 +16,7 @@
   ANDROID_KEYSTORE_FILE / ANDROID_KEYSTORE_PASS / ANDROID_KEY_ALIAS it is signed with the debug key.
 
 .PARAMETER Test
-  Also run checks: cargo test, npm run lint, dotnet test, launcher JVM tests (gradlew testReleaseUnitTest).
+  Also run checks: cargo test, npm run lint, npm test, dotnet test, launcher JVM tests (gradlew testReleaseUnitTest).
 
 .PARAMETER Clean
   Reinstall panel node_modules (npm ci) even if they exist.
@@ -103,7 +103,7 @@ Step 'Panel (npm run build)'
 $panelDir = Join-Path $root 'panel'
 if ($Clean -or -not (Test-Path (Join-Path $panelDir 'node_modules'))) { Run $npm @('ci', '--no-audit', '--no-fund') $panelDir }
 Run $npm @('run', 'build') $panelDir
-if ($Test) { Step 'Panel lint'; Run $npm @('run', 'lint') $panelDir }
+if ($Test) { Step 'Panel lint and tests'; Run $npm @('run', 'lint') $panelDir; Run $npm @('test') $panelDir }
 Copy-Item (Join-Path $panelDir 'dist\*') (Join-Path $stage 'panel') -Recurse
 
 # ---------------------------------------------------------------- editor

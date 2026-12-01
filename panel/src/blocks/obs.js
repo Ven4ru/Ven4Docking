@@ -4,6 +4,7 @@
 // opts: {stream: true, record: true, scenes: true, audio: true, stats: true}
 import { h, esc, pad2 } from '../util.js';
 import { frame, reason, plural } from './common.js';
+import { T } from '../i18n.js';
 
 const MUTE_HOLD_MS = 3000;
 const MIC = '<path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z"/>';
@@ -26,7 +27,7 @@ export function render(el, opts, ctx) {
     if (!show(k)) return;
     const b = h('div', 'obs-tg obs-' + k);
     b.setAttribute('role', 'button');
-    b.innerHTML = '<i class="dot"></i><span class="nm">' + (k === 'stream' ? 'Стрим' : 'Запись') + '</span><span class="tm num"></span>';
+    b.innerHTML = '<i class="dot"></i><span class="nm">' + (k === 'stream' ? T('Стрим') : T('Запись')) + '</span><span class="tm num"></span>';
     b.addEventListener('click', () => send({ op: k }, b));
     top.appendChild(b);
     toggles[k] = b;
@@ -87,7 +88,7 @@ export function render(el, opts, ctx) {
       const o = s.obs;
       if (why || !o.connected) {
         f.aux.textContent = '';
-        f.error(why || 'OBS не подключён' + (o.error ? ': ' + o.error : ''));
+        f.error(why || T('OBS не подключён') + (o.error ? ': ' + o.error : ''));
         return;
       }
       f.error(null);
@@ -101,8 +102,8 @@ export function render(el, opts, ctx) {
       }
       if (show('stats') && o.streaming) {
         const n = o.droppedFrames | 0;
-        f.aux.textContent = 'потеряно ' + n + ' ' + plural(n, 'кадр', 'кадра', 'кадров')
-          + (o.kbps != null ? ' · ' + Math.round(o.kbps) + ' кбит/с' : '');
+        f.aux.textContent = T('потеряно ') + n + ' ' + plural(n, T('кадр'), T('кадра'), T('кадров'))
+          + (o.kbps != null ? ' · ' + Math.round(o.kbps) + T(' кбит/с') : '');
         f.aux.style.color = n > 0 && o.totalFrames && n / o.totalFrames > 0.01 ? 'var(--warn)' : '';
       } else {
         f.aux.textContent = '';
@@ -115,7 +116,7 @@ export function render(el, opts, ctx) {
           scSig = sig;
           scenes.innerHTML = list.length
             ? list.map((n) => '<span class="chip' + (n === o.scene ? ' on' : '') + '" data-n="' + esc(n) + '">' + esc(n) + '</span>').join('')
-            : '<span class="empty">Сцен нет</span>';
+            : '<span class="empty">' + T('Сцен нет') + '</span>';
         }
       }
       if (show('audio')) {

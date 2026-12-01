@@ -2,9 +2,10 @@
 import { h, fmtRate, spark, sparkSvg } from '../util.js';
 import { track } from '../history.js';
 import { frame, reason } from './common.js';
+import { T } from '../i18n.js';
 
 export function render(el) {
-  const f = frame(el, 'net', 'Сеть');
+  const f = frame(el, 'net', T('Сеть'));
   const row = h('div', 'row bottom');
   const d = h('span', 'pair');
   const u = h('span', 'pair');

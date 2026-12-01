@@ -1,4 +1,5 @@
 // Small helpers shared by all blocks. Everything here must work in Chrome 51.
+import { T } from './i18n.js';
 
 export function $(id) { return document.getElementById(id); }
 
@@ -19,9 +20,9 @@ export function fmtB(b) {
   if (b == null || isNaN(b)) return '—';
   let i = 0;
   while (b >= 1024 && i < UNITS.length - 1) { b /= 1024; i++; }
-  return (b < 10 && i ? b.toFixed(1) : Math.round(b)) + ' ' + UNITS[i];
+  return (b < 10 && i ? b.toFixed(1) : Math.round(b)) + ' ' + T(UNITS[i]);
 }
-export function fmtRate(b) { return fmtB(b) + '/с'; }
+export function fmtRate(b) { return fmtB(b) + T('/с'); }
 
 export function loadColor(p) {
   return p == null ? 'var(--mute)' : p >= 90 ? 'var(--hot)' : p >= 70 ? 'var(--warn)' : 'var(--acc)';
@@ -39,14 +40,14 @@ export function until(ts, now) {
   let s = Math.max(0, ts - now);
   const d = Math.floor(s / 86400); s -= d * 86400;
   const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60);
-  return d ? d + 'д ' + hh + 'ч' : hh ? hh + 'ч ' + mm + 'м' : mm + 'м';
+  return d ? d + T('д ') + hh + T('ч') : hh ? hh + T('ч ') + mm + T('м') : mm + T('м');
 }
 export function ago(s) {
-  return s < 90 ? Math.round(s) + ' с' : s < 5400 ? Math.round(s / 60) + ' мин' : s < 172800 ? Math.round(s / 3600) + ' ч' : Math.round(s / 86400) + ' д';
+  return s < 90 ? Math.round(s) + T(' с') : s < 5400 ? Math.round(s / 60) + T(' мин') : s < 172800 ? Math.round(s / 3600) + T(' ч') : Math.round(s / 86400) + T(' д');
 }
 export function upFmt(s) {
   if (s == null) return '';
-  return s >= 86400 ? Math.floor(s / 86400) + ' д ' + Math.floor((s % 86400) / 3600) + ' ч' : Math.floor(s / 3600) + ' ч';
+  return s >= 86400 ? Math.floor(s / 86400) + T(' д ') + Math.floor((s % 86400) / 3600) + T(' ч') : Math.floor(s / 3600) + T(' ч');
 }
 export function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 

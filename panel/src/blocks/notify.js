@@ -5,6 +5,7 @@
 // icon?, time, title?, text?, count}]}
 import { h, pad2 } from '../util.js';
 import { frame, reason, press, iconEl } from './common.js';
+import { T } from '../i18n.js';
 
 const FLASH_MS = 5000;
 const SWIPE_PX = 12;
@@ -18,15 +19,15 @@ function timeText(t, now) {
   if (!t) return '';
   if (t > 1e12) t /= 1000;
   const age = now - t;
-  if (age < 60) return 'сейчас';
-  if (age < 3600) return Math.round(age / 60) + ' мин';
+  if (age < 60) return T('сейчас');
+  if (age < 3600) return Math.round(age / 60) + T(' мин');
   const d = new Date(t * 1000);
   const hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   return d.toDateString() === new Date(now * 1000).toDateString() ? hm : pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + ' ' + hm;
 }
 
 export function render(el, opts, ctx) {
-  const f = frame(el, 'notify', 'Уведомления');
+  const f = frame(el, 'notify', T('Уведомления'));
   const list = h('div', 'nt-list nodrag');
   f.body.appendChild(list);
   const max = Math.max(1, Math.min(20, opts.max | 0 || 5));
@@ -45,7 +46,7 @@ export function render(el, opts, ctx) {
     const ic = iconEl(it.icon, it.appName || it.app, 'nt-ic');
     const tx = h('div', 'nt-tx');
     const hd = h('div', 'nt-hd');
-    hd.appendChild(h('span', 'an', it.appName || it.app || 'Приложение'));
+    hd.appendChild(h('span', 'an', it.appName || it.app || T('Приложение')));
     hd.appendChild(h('span', 'tm num', timeText(it.time, now)));
     tx.appendChild(hd);
     if (it.title) tx.appendChild(h('div', 'ttl', it.title));
@@ -100,7 +101,7 @@ export function render(el, opts, ctx) {
         if (els[i].getBoundingClientRect().bottom > bottom) { els[i].style.display = 'none'; hidden++; }
       }
     }
-    f.aux.textContent = hidden > 0 ? 'ещё ' + hidden : '';
+    f.aux.textContent = hidden > 0 ? T('ещё ') + hidden : '';
   }
 
   return {
@@ -109,7 +110,7 @@ export function render(el, opts, ctx) {
       const n = s.notify;
       if (why || ACCESS[n.access]) {
         f.aux.textContent = '';
-        f.error(why || ACCESS[n.access]);
+        f.error(why || T(ACCESS[n.access]));
         return;
       }
       f.error(null);
@@ -128,7 +129,7 @@ export function render(el, opts, ctx) {
       if (nsig !== sig) {
         sig = nsig;
         list.innerHTML = '';
-        if (!shown.length) list.appendChild(h('div', 'empty', 'Новых уведомлений нет'));
+        if (!shown.length) list.appendChild(h('div', 'empty', T('Новых уведомлений нет')));
         shown.forEach((it) => list.appendChild(row(it, now)));
       }
       const key = nsig + '|' + items.length;

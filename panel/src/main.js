@@ -12,6 +12,18 @@ import { setupScreen, placeCell, fitBlock, useGrid } from './layout.js';
 import { createPager } from './pager.js';
 import { createNight } from './night.js';
 import { createWeather } from './weather.js';
+import { T, TF, setLang } from './i18n.js';
+import { createAges } from './age.js';
+import { createAuto, firstRule, heldRules } from './auto.js';
+import { createGuest } from './guest.js';
+import { createSaver } from './saver.js';
+import { createCovers } from './cover.js';
+import { createVenchik } from './venchik.js';
+import { accentOn } from './color.js';
+import { moodOf } from './mood.js';
+import { alertText } from './alert-text.js';
+import { ago } from './util.js';
+import { beep } from './sound.js';
 
 const POLL_MS = 1500;          // agent treats a panel as active while it polls within 10 s
 const OFFLINE_RETRY_MS = 5000; // spec §11: retry every 5 s while the PC is away
@@ -19,7 +31,13 @@ const LAYOUT_CHECK_MS = 15000;
 const FAILS_TO_OFFLINE = 3;
 const MAX_APP_SCREENS = 5;
 const SWIPE_DOWN_PX = 70;
-const THEMES = { teal: 1, green: 1, light: 1 };
+const SAVER_POLL_MS = 5000;    // under the saver only alerts and automation are asked for
+const TICK_MS = 5000;          // ages, time rules, the sleeping Venchik
+const ALERT_WAKE_MS = 5000;    // an alert lifts the night dimming for this long
+/** Themes and their background (for the accent of a cover). */
+const THEMES = { dark: '#0b0d12', teal: '#0a0a14', green: '#0a1628', light: '#f0f0f0', terminal: '#020503', neon: '#0d0718', paper: '#efe6d3' };
+/** Request name → key in the state when they differ. */
+const STATE_KEY = { gpu: 'gpus', mixer: 'audio', keys: 'audio' };
 
 const params = new URLSearchParams(location.search);
 const demo = params.get('demo') === '1';
@@ -43,6 +61,17 @@ let appScreens = [];  // {sc, page} — screens with forApp, outside the pager
 let screenMap = [];   // index in layout.screens → {page: i} | {app: i} | null
 let appOpen = -1;     // open program screen, -1: none
 let running = {};     // lower-case exe names from state.running
+let sig = {};         // fingerprints of the keys the panel has (answers carry only changed keys)
+let layoutText = '';
+let alertSeen = {};   // raised alert ids that already flashed
+let returnTo = null;  // screen to come back to when automation lets go
+
+const ages = createAges();
+const auto = createAuto();
+const guest = createGuest();
+const covers = createCovers();
+const offVenchik = createVenchik($('offVk'));
+offVenchik.set('sleep'); // loaded while the PC still answers
 
 const ctx = {
   demo,
@@ -50,7 +79,28 @@ const ctx = {
   weather,
   night,
   post(path, body) { return demo ? Promise.resolve({ ok: true }) : postJson(path, body); },
+  covers,
+  guest,
+  mood,
+  flash,
+  ack(id) {
+    const a = lastState && lastState.alerts;
+    if (a) { a.items.forEach((x) => { if (x.id === id) x.acked = true; }); updateAll(lastState, { alerts: true }); }
+    ctx.post('/api/v1/alert', { op: 'ack', id }).catch(() => {});
+  },
+  setGuest(v) {
+    guest.set(v);
+    if (v) covers.clear();
+    const l = layout, page = pager.page();
+    if (l) { build(l); pager.go(page, false); }
+  },
 };
+
+const saver = createSaver(weather, {
+  changed() { if (!demo) poll(); },
+  mood(v) { if (v) v.set(mood()); },
+  blocked: () => offline || authFailed || !layout,
+});
 
 // ---------- building ----------
 
@@ -66,6 +116,12 @@ function errorCard(cell, text) {
   cell.appendChild(c);
 }
 
+function hiddenCard() {
+  const c = h('div', 'card blk blk-hidden');
+  c.appendChild(h('div', 'lock', T('Скрыто')));
+  return c;
+}
+
 /** One screen: a page with its blocks inside parent; the state keys its blocks need go into req. */
 function buildScreen(sc, parent, cls, cols, rows, req) {
   const page = h('div', cls);
@@ -74,7 +130,7 @@ function buildScreen(sc, parent, cls, cols, rows, req) {
   parent.appendChild(page);
   setupScreen(box, cols, rows);
   if (!sc.blocks || !sc.blocks.length) {
-    box.appendChild(h('div', 'empty-screen', 'Пустой экран — добавьте блоки в Ven4Docking на ПК'));
+    box.appendChild(h('div', 'empty-screen', T('Пустой экран — добавьте блоки в Ven4Docking на ПК')));
   }
   (sc.blocks || []).forEach((b) => {
     const pos = fitBlock(b, cols, rows);
@@ -83,15 +139,18 @@ function buildScreen(sc, parent, cls, cols, rows, req) {
     placeCell(cell, pos, cols, rows);
     box.appendChild(cell);
     const def = BLOCKS[b.type];
-    if (!def) { errorCard(cell, 'Неизвестный блок «' + b.type + '» — обновите лаунчер'); return; }
+    if (!def) { errorCard(cell, T('Неизвестный блок «') + b.type + T('» — обновите лаунчер')); return; }
+    if (guest.hides(b.type)) { cell.appendChild(hiddenCard()); return; }
     try {
-      const key = reqOf(def, b.opts, layout);
-      const inst = def.mod.render(cell, b.opts || {}, ctx);
-      blocks.push({ type: b.type, req: key, inst, cell, box, cols, rows });
-      if (key) req[key] = true;
+      const keys = reqOf(def, b.opts, layout);
+      const inst = def.mod.render(cell, b.opts || {}, ctx, b.id);
+      const old = h('div', 'old num');
+      if (cell.firstChild) cell.firstChild.appendChild(old);
+      blocks.push({ type: b.type, keys: keys.map((k) => STATE_KEY[k] || k), live: !!def.live, weather: !!def.weather, inst, cell, box, cols, rows, old, err: '' });
+      keys.forEach((k) => { req[k] = true; });
     } catch (e) {
       cell.innerHTML = '';
-      errorCard(cell, 'Ошибка блока: ' + (e && e.message));
+      errorCard(cell, T('Ошибка блока: ') + (e && e.message));
     }
   });
   return page;
@@ -103,9 +162,13 @@ function build(l) {
   destroyAll();
   layout = l;
   ctx.layout = l;
+  setLang(params.get('lang') || l.language);
+  guest.configure(l.guestHide);
   track.innerHTML = '';
   appLayer.innerHTML = '';
-  document.body.className = (THEMES[l.theme] ? 'theme-' + l.theme : '') + (useGrid() ? ' grid' : ' nogrid');
+  $('offWake').textContent = T('Включить ПК');
+  document.body.className = (THEMES[l.theme] ? 'theme-' + l.theme : '') + (useGrid() ? ' grid' : ' nogrid') + (document.hidden ? ' paused' : '');
+  setAccent(null);
   const cols = clamp((l.grid && l.grid.cols) | 0 || 8, 1, 24);
   const rows = clamp((l.grid && l.grid.rows) | 0 || 4, 1, 24);
   const screens = [];
@@ -127,15 +190,22 @@ function build(l) {
 
   screens.forEach((sc) => buildScreen(sc, track, 'page', cols, rows, req));
   appScreens.forEach((a) => { a.page = buildScreen(a.sc, appLayer, 'page app-page', cols, rows, req); });
+  // the alert bar is for every panel; automation needs the data of its conditions
+  if (!l.alerts || l.alerts.enabled !== false) req.alerts = true;
+  (l.auto || []).forEach((r) => {
+    const k = { process: 'running', call: 'call', game: 'game', alert: 'alerts' }[r.enabled !== false && r.when && r.when.kind];
+    if (k) req[k] = true;
+  });
   if (appScreens.length) {
-    const back = h('div', 'app-back', '‹ Назад');
+    const back = h('div', 'app-back', T('‹ Назад'));
     back.setAttribute('role', 'button');
-    back.addEventListener('click', closeApp);
+    back.addEventListener('click', () => { manualMove(); closeApp(); });
     appLayer.appendChild(back);
     req.running = true;
   }
 
   reqKeys = Object.keys(req);
+  sig = {};
   pager.setCount(screens.length, Math.min(keepPage, screens.length - 1));
   let reopen = -1;
   appScreens.forEach((a, i) => { if (a.sc.id === keepApp) reopen = i; });
@@ -144,6 +214,7 @@ function build(l) {
   // demo (editor preview): never dim or shift — the preview must stay readable at night
   night.configure(demo ? Object.assign({}, l, { night: null, dimWhenPcOffline: false, burnInShift: false }) : l);
   weather.configure(l.weather);
+  saver.configure(demo ? null : l.saver);
   resizeAll();
 }
 
@@ -165,7 +236,7 @@ function resizeAll() {
     const card = b.cell.firstChild;
     try { b.inst.resize(card.clientWidth, card.clientHeight); } catch (e) { /* keep going */ }
   });
-  if (lastState) updateAll(lastState);
+  if (lastState) updateAll(lastState, null);
 }
 
 let resizeTimer = null;
@@ -176,19 +247,166 @@ function onViewportChange() {
 window.addEventListener('resize', onViewportChange);
 window.addEventListener('orientationchange', onViewportChange);
 
-function updateAll(state) {
+/** Redraws the blocks whose keys changed ({key: true}); null — all of them. */
+function updateAll(state, changed) {
   lastState = state;
   setRunning(state.running);
   const errors = state.errors || {};
+  // the mood depends on alerts, calls and music: its block follows every answer (a cheap update)
   blocks.forEach((b) => {
+    const err = b.keys.map((k) => errors[k] || '').join('|');
+    if (changed && !b.live && err === b.err && !b.keys.some((k) => changed[k])) return;
+    b.err = err;
     try { b.inst.update(state, errors); } catch (e) {
       const card = b.cell.firstChild;
       if (card && card.className.indexOf('has-err') < 0) card.className += ' has-err';
       const err = card && card.querySelector('.err');
-      if (err) err.textContent = 'Ошибка блока: ' + (e && e.message);
+      if (err) err.textContent = T('Ошибка блока: ') + (e && e.message);
     }
   });
 }
+
+// ---------- age of the data ----------
+
+function showAges() {
+  if (saver.on()) return;
+  const now = Date.now();
+  blocks.forEach((b) => {
+    let worst = null;
+    b.keys.forEach((k) => {
+      const a = demo ? null : ages.stale(k, now);
+      if (a != null && (worst == null || a > worst)) worst = a;
+    });
+    if (b.weather && weather.loadedAt()) {
+      const a = (now - weather.loadedAt()) / 1000;
+      if (a > 2700 && (worst == null || a > worst)) worst = a;
+    }
+    const text = worst == null ? '' : TF('данные {0} назад', [ago(worst)]);
+    if (b.old.textContent !== text) b.old.textContent = text;
+    const cls = worst == null ? 'cell' : 'cell stale';
+    if (b.cell.className !== cls) b.cell.className = cls;
+  });
+}
+
+// ---------- alerts ----------
+
+function alertItems() { return (lastState && lastState.alerts && lastState.alerts.items) || []; }
+function isQuiet() { return !!(lastState && lastState.alerts && lastState.alerts.quiet); }
+
+let flashTimer = null;
+/** The frame of the screen blinks three times. kind: hot | ok | acc */
+function flash(kind) {
+  const f = $('flash');
+  f.className = '';
+  f.getBoundingClientRect();
+  f.className = 'on ' + (kind || 'hot');
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { f.className = ''; }, 2600);
+}
+
+function showAlerts() {
+  const cfg = (layout && layout.alerts) || {};
+  const open = isQuiet() || cfg.enabled === false ? [] : alertItems().filter((a) => !a.acked);
+  const bar = $('alertbar');
+  const fresh = open.filter((a) => !alertSeen[a.id]);
+  alertSeen = {};
+  open.forEach((a) => { alertSeen[a.id] = true; });
+  if (!open.length) { bar.className = ''; return; }
+  const a = open[0];
+  bar.innerHTML = '';
+  bar.className = 'on ' + a.level;
+  // a guest learns only that something needs attention
+  const tx = h('span', 'tx', guest.on() ? T('Есть тревога') : alertText(a));
+  bar.appendChild(tx);
+  if (open.length > 1) bar.appendChild(h('span', 'more num', '+' + (open.length - 1)));
+  const ok = h('span', 'ok', T('Понял'));
+  ok.setAttribute('role', 'button');
+  ok.addEventListener('click', () => ctx.ack(a.id));
+  bar.appendChild(ok);
+  if (fresh.length) {
+    saver.wake();
+    night.flash(ALERT_WAKE_MS);
+    if (cfg.flash !== false) flash('hot');
+    if (cfg.sound) beep(2, 740);
+  }
+}
+
+// ---------- Venchik's mood ----------
+
+function mood() {
+  const s = lastState || {};
+  return moodOf({
+    items: alertItems(), quiet: isQuiet(), offline, night: night.isNight(),
+    call: !!(s.call && s.call.active), playing: !!(s.media && s.media.playing),
+  });
+}
+
+function showMood() {
+  const v = saver.venchik();
+  if (v) v.set(mood());
+}
+
+// ---------- accent of the cover ----------
+
+function setAccent(state) {
+  const st = document.body.style;
+  const c = state && layout && layout.accentFromCover && !guest.on() && state.media && state.media.playing && state.media.cover;
+  const a = c && c.accent ? accentOn(c.accent, THEMES[layout.theme] || THEMES.dark) : null;
+  if (a) { st.setProperty('--acc', a.acc); st.setProperty('--on-acc', a.on); } else { st.removeProperty('--acc'); st.removeProperty('--on-acc'); }
+}
+
+// ---------- automation ----------
+
+let autoMove = false;
+
+function currentScreen() {
+  if (appOpen >= 0) return { app: appOpen };
+  return { page: pager.page() };
+}
+
+function goScreen(m) {
+  autoMove = true;
+  if (m && m.app != null) openApp(m.app);
+  else if (m) { closeApp(); pager.go(m.page); }
+  autoMove = false;
+}
+
+function runAuto() {
+  if (!layout || !layout.auto || !layout.auto.length || !lastState) return;
+  const s = lastState;
+  const env = {
+    now: new Date(), running, call: s.call && s.call.active, game: s.game && s.game.active,
+    alert: alertItems().some((a) => !a.acked && a.level === 'bad') ? 'bad' : alertItems().some((a) => !a.acked) ? 'warn' : '',
+  };
+  const held = heldRules(layout.auto, env);
+  const rules = layout.auto.filter((r) => !auto.isMuted(r.id) || !held[r.id]);
+  const act = auto.step(firstRule(rules, env), held);
+  if (!act) return;
+  if (act.show) {
+    let m = null;
+    (layout.screens || []).slice(0, 10).forEach((sc, i) => { if (sc && sc.id === act.show) m = screenMap[i]; });
+    if (!m) return;
+    if (!returnTo) returnTo = currentScreen();
+    saver.wake();
+    goScreen(m);
+  } else if (returnTo) {
+    goScreen(returnTo);
+    returnTo = null;
+  }
+}
+
+/** The person changed the screen: the rule that holds it lets go until it begins again. */
+function manualMove() {
+  if (autoMove) return;
+  if (auto.current() != null) { auto.manual(); returnTo = null; }
+}
+pager.onManual(manualMove);
+
+function everyTick() {
+  showAges();
+  if (!document.hidden) { runAuto(); showMood(); blocks.forEach((b) => { if (b.type === 'venchik') b.inst.update(); }); }
+}
+setInterval(everyTick, TICK_MS);
 
 // ---------- program screens ----------
 
@@ -225,8 +443,8 @@ function renderBar() {
       const p = h('div', 'plate');
       p.setAttribute('role', 'button');
       p.appendChild(h('b', null, a.sc.name || a.sc.forApp));
-      p.appendChild(document.createTextNode(' · открыть'));
-      p.addEventListener('click', () => openApp(i));
+      p.appendChild(document.createTextNode(T(' · открыть')));
+      p.addEventListener('click', () => { manualMove(); openApp(i); });
       appBar.appendChild(p);
     });
   }
@@ -245,7 +463,7 @@ function renderBar() {
       return true;
     },
     move(x, y) {
-      if (armed && y - sy > SWIPE_DOWN_PX && y - sy > Math.abs(x - sx) * 1.5) { armed = false; closeApp(); }
+      if (armed && y - sy > SWIPE_DOWN_PX && y - sy > Math.abs(x - sx) * 1.5) { armed = false; manualMove(); closeApp(); }
     },
     end() { armed = false; },
   });
@@ -283,8 +501,8 @@ $('offWake').addEventListener('click', () => {
   btn.className = 'busy';
   setTimeout(() => { btn.className = ''; }, 5000);
   $('offNote').textContent = sent
-    ? 'Сигнал отправлен. Если ПК не включился за минуту — проверьте «Wake on LAN» в BIOS и в параметрах сетевой карты.'
-    : 'Не удалось отправить сигнал включения.';
+    ? T('Сигнал отправлен. Если ПК не включился за минуту — проверьте «Wake on LAN» в BIOS и в параметрах сетевой карты.')
+    : T('Не удалось отправить сигнал включения.');
   clearTimeout(wakeNoteTimer);
   wakeNoteTimer = setTimeout(() => { $('offNote').textContent = ''; }, 60000);
 });
@@ -307,13 +525,14 @@ function setOffline(v) {
     } catch (e) { /* older launcher without offline() */ }
   }
   offline = v;
+  if (v) saver.wake();
   night.setOffline(v);
-  if (!authFailed) overlay(v, 'ПК не отвечает', 'Жду, когда компьютер появится в сети… Повтор каждые 5 секунд.', v && canWake());
+  if (!authFailed) overlay(v, T('ПК не отвечает'), T('Жду, когда компьютер появится в сети… Повтор каждые 5 секунд.'), v && canWake());
 }
 
 function setAuthFailed() {
   authFailed = true;
-  overlay(true, 'Нет доступа', 'Телефон отвязан от ПК. Привяжите его заново: 5 касаний в левый верхний угол → «Привязать заново».');
+  overlay(true, T('Нет доступа'), T('Телефон отвязан от ПК. Привяжите его заново: 5 касаний в левый верхний угол → «Привязать заново».'));
 }
 
 // ---------- live mode ----------
@@ -321,18 +540,54 @@ function setAuthFailed() {
 function loadLayout() {
   return getJson('/api/v1/layout').then((l) => {
     authFailed = false;
-    if (!layout || l.version !== layout.version) build(l);
+    // phone settings (theme, saver, guest list) change without a new layout version
+    const text = JSON.stringify(l);
+    if (!layout || text !== layoutText) { layoutText = text; build(l); }
     return l;
   });
 }
 
 function schedulePoll() {
   clearTimeout(pollTimer);
-  pollTimer = setTimeout(poll, offline ? OFFLINE_RETRY_MS : POLL_MS);
+  if (document.hidden) return; // the screen is off: nothing is asked for until it is back
+  pollTimer = setTimeout(poll, offline ? OFFLINE_RETRY_MS : saver.on() ? SAVER_POLL_MS : POLL_MS);
 }
 
+/** Keys to ask for now: under the saver only what can end it. */
+function wantedKeys() {
+  if (!saver.on()) return reqKeys;
+  const keep = { alerts: 1, call: 1, game: 1, running: 1 };
+  const list = reqKeys.filter((k) => keep[k]);
+  return list.length ? list : ['alerts'];
+}
+
+function stateUrl() {
+  const keys = wantedKeys();
+  const have = keys.map((k) => STATE_KEY[k] || k).filter((k) => sig[k]).map((k) => k + ':' + sig[k]);
+  return '/api/v1/state?blocks=' + keys.join(',') + (have.length ? '&have=' + have.join(',') : '');
+}
+
+/** An answer with only the changed keys → the whole state; returns the changed keys (null: all). */
+function merge(s) {
+  if (!s.sig) { lastState = s; return null; } // agent 1.1
+  const changed = {};
+  const next = Object.assign({}, lastState || {}, { time: s.time, host: s.host, uptime: s.uptime, errors: s.errors });
+  Object.keys(s.sig).forEach((k) => {
+    if (Object.prototype.hasOwnProperty.call(s, k)) { next[k] = s[k]; changed[k] = true; }
+    sig[k] = s.sig[k];
+  });
+  ages.put(s.ages, Date.now());
+  lastState = next;
+  return changed;
+}
+
+let polling = false;
 function poll() {
-  const p = layout ? getJson('/api/v1/state?blocks=' + reqKeys.join(',')) : loadLayout().then(() => null);
+  if (polling) return;
+  polling = true;
+  clearTimeout(pollTimer);
+  const first = !Object.keys(sig).length;
+  const p = layout ? getJson(stateUrl()) : loadLayout().then(() => null);
   p.then((s) => {
     fails = 0;
     if (authFailed) { authFailed = false; overlay(false); }
@@ -340,30 +595,57 @@ function poll() {
     if (s) {
       // optional hint from the agent: saves waiting for the next layout check
       if (s.layoutVersion != null && layout && s.layoutVersion !== layout.version) loadLayout().catch(() => {});
-      updateAll(s);
+      const changed = merge(s);
+      applyState(first ? null : changed);
     }
   }, (e) => {
     if (e && e.status === 401) { setAuthFailed(); night.setOffline(false); } else if (++fails >= FAILS_TO_OFFLINE || !layout) setOffline(true);
-  }).then(schedulePoll, schedulePoll);
+  }).then(after, after);
+  function after() { polling = false; schedulePoll(); }
 }
+
+/** Everything that follows a new state. */
+function applyState(changed) {
+  updateAll(lastState, changed);
+  showAlerts();
+  showAges();
+  if (!changed || changed.media) setAccent(lastState);
+  runAuto();
+  showMood();
+}
+
+document.addEventListener('visibilitychange', () => {
+  const b = document.body;
+  b.className = b.className.replace(/ ?\bpaused\b/, '') + (document.hidden ? ' paused' : '');
+  if (document.hidden) clearTimeout(pollTimer);
+  else if (!demo) poll();
+});
 
 function startLive() {
   poll();
-  setInterval(() => { if (layout && !offline) loadLayout().catch(() => {}); }, LAYOUT_CHECK_MS);
+  setInterval(() => { if (layout && !offline && !document.hidden) loadLayout().catch(() => {}); }, LAYOUT_CHECK_MS);
 }
 
 // ---------- demo mode ----------
 
 let demoTimer = null;
 function startDemo() {
-  build(demoLayout());
+  const l = demoLayout();
+  if (params.get('theme')) l.theme = params.get('theme');
+  if (params.get('accent') === '1') l.accentFromCover = true;
+  build(l);
   const tick = () => {
-    const s = demoState(reqKeys, Date.now() / 1000, layout);
+    if (document.hidden) return;
+    // ?mood=alarm|hot|call… fixes the scene (screenshots)
+    const s = demoState(reqKeys, Date.now() / 1000, layout, params.get('mood'));
     s.errors = {};
-    updateAll(s);
+    lastState = s;
+    applyState(null);
   };
   tick();
   demoTimer = setInterval(tick, POLL_MS);
+  if (params.get('saver') === '1') saver.force();
+  if (params.get('screen')) window.Ven4Panel.go(params.get('screen') | 0);
 }
 
 // ---------- host API (editor preview: WebView2 ExecuteScript / PostWebMessage) ----------
@@ -372,7 +654,7 @@ window.Ven4Panel = {
   /** Shows a layout (editor preview). Rebuilds even when version is unchanged. */
   setLayout(l) { layout = null; build(typeof l === 'string' ? JSON.parse(l) : l); },
   /** Pushes a state object (stops the demo generator). */
-  setState(s) { if (demoTimer) { clearInterval(demoTimer); demoTimer = null; } updateAll(typeof s === 'string' ? JSON.parse(s) : s); },
+  setState(s) { if (demoTimer) { clearInterval(demoTimer); demoTimer = null; } lastState = typeof s === 'string' ? JSON.parse(s) : s; applyState(null); },
   /** Switches to a screen by its index in layout.screens (a program screen opens over the others). */
   go(i) {
     const m = screenMap[i];

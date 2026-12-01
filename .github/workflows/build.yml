@@ -100,6 +100,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run lint
+          npm test
       - name: Editor tests
         run: dotnet test editor/Ven4Docking.Editor.sln -c Release
       - name: Launcher tests

@@ -1,18 +1,20 @@
-// disks: fill level per disk. opts: {disks: ["C:", "D:"] (default: all), warn: %, hot: %}
+// disks: fill level per disk.
+// opts: {disks: ["C:", "D:"] (default: all), warn: %, hot: %, minFree: 0 (GB; less — red), showFree: false}
 // Any number of disks fits the cell: full rows when there is room, then tighter rows, then tiles in
 // 2…6 columns (name + percent over a thin bar), then one vertical bar per disk. Every candidate is
 // measured in place (fonts differ between phones); only when nothing fits, tight rows scroll, cut
 // at a whole row so no row is clipped in the middle.
 import { h, fmtB, levelColor, barRow } from '../util.js';
 import { frame, reason } from './common.js';
+import { T } from '../i18n.js';
 
 const MAX_COLS = 6;
 
 export function render(el, opts) {
-  const f = frame(el, 'disks', 'Диски');
+  const f = frame(el, 'disks', T('Диски'));
   const bars = h('div', 'bars');
   f.body.appendChild(bars);
-  const warn = opts.warn || 80, hot = opts.hot || 90;
+  const warn = opts.warn || 80, hot = opts.hot || 90, minFree = (+opts.minFree || 0) * 1073741824;
   let rows = {}, sig = '', count = 0;
   let pitch = 0, visible = 0; // scroll mode: row step in px, whole rows in view
 
@@ -77,10 +79,12 @@ export function render(el, opts) {
         sig = nsig; rows = {}; bars.innerHTML = ''; count = list.length;
         list.forEach((d) => { rows[d.mount] = barRow(d.mount); bars.appendChild(rows[d.mount].row); });
       }
-      if (!list.length) { f.error('Дисков нет'); return; }
+      if (!list.length) { f.error(T('Дисков нет')); return; }
       list.forEach((d) => {
         const r = rows[d.mount];
-        r.set(d.pct, '<b>' + Math.round(d.pct) + '<i>%</i></b><span class="sz"> ' + fmtB(d.total) + '</span>', levelColor(d.pct, warn, hot));
+        const free = Math.max(0, d.total - d.used), low = minFree > 0 && free < minFree;
+        const text = opts.showFree ? '<b>' + fmtB(free) + '</b>' : '<b>' + Math.round(d.pct) + '<i>%</i></b><span class="sz"> ' + fmtB(d.total) + '</span>';
+        r.set(d.pct, text, low ? 'var(--hot)' : levelColor(d.pct, warn, hot));
         // vertical bars (mode "cols") take the level from --pct
         r.row.style.setProperty('--pct', (d.pct == null ? 0 : Math.max(0, Math.min(100, d.pct))) + '%');
       });

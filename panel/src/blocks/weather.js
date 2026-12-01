@@ -1,9 +1,10 @@
 // weather: current weather on its own (open-meteo from the phone).
 import { esc } from '../util.js';
 import { frame } from './common.js';
+import { T } from '../i18n.js';
 
 export function render(el, opts, ctx) {
-  const f = frame(el, 'weather', 'Погода');
+  const f = frame(el, 'weather', T('Погода'));
   const big = document.createElement('div');
   big.className = 'big num';
   const sub = document.createElement('div');
@@ -11,11 +12,11 @@ export function render(el, opts, ctx) {
   f.body.appendChild(big); f.body.appendChild(sub);
 
   const unsub = ctx.weather.subscribe((w, err, cfg) => {
-    f.lbl.textContent = cfg && cfg.name ? 'Погода · ' + cfg.name : 'Погода';
-    if (!w) { f.error(err || 'Жду погоду…'); return; }
+    f.lbl.textContent = cfg && cfg.name ? T('Погода · ') + cfg.name : T('Погода');
+    if (!w) { f.error(err || T('Жду погоду…')); return; }
     f.error(null);
     big.innerHTML = w.temp + '<small>°</small>';
-    sub.innerHTML = esc(w.text) + ' · ' + w.min + '…' + w.max + '° · ветер ' + w.wind + ' км/ч';
+    sub.innerHTML = esc(w.text) + ' · ' + w.min + '…' + w.max + T('° · ветер ') + w.wind + T(' км/ч');
   });
 
   return {

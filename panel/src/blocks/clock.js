@@ -1,8 +1,7 @@
 // clock: time and date from the phone, optional weather line. opts: {weather: bool, h12: bool}
 import { h, pad2, esc } from '../util.js';
+import { dateText } from '../dates.js';
 
-const DAYS = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
-const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
 export function render(el, opts, ctx) {
   const card = h('div', 'card blk blk-clock');
@@ -19,8 +18,7 @@ export function render(el, opts, ctx) {
     let suffix = '';
     if (opts.h12) { suffix = hr < 12 ? ' AM' : ' PM'; hr = hr % 12 || 12; }
     time.innerHTML = (opts.h12 ? hr : pad2(hr)) + ':' + pad2(n.getMinutes()) + (suffix ? '<small>' + suffix + '</small>' : '');
-    const d = DAYS[n.getDay()] + ', ' + n.getDate() + ' ' + MONTHS[n.getMonth()];
-    date.textContent = d.charAt(0).toUpperCase() + d.slice(1);
+    date.textContent = dateText(n);
   }
   tick();
   const timer = setInterval(tick, 1000);

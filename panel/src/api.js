@@ -44,6 +44,11 @@ export function getJson(path) {
     .then((r) => { if (!r.ok) throw new HttpError(r.status); return r.json(); });
 }
 
+export function getBlob(path) {
+  return withTimeout(fetch(path, { headers: headers(false), cache: 'no-store', credentials: 'same-origin' }), TIMEOUT_MS)
+    .then((r) => { if (!r.ok) throw new HttpError(r.status); return r.blob(); });
+}
+
 export function postJson(path, body) {
   return withTimeout(fetch(path, { method: 'POST', headers: headers(true), body: JSON.stringify(body), credentials: 'same-origin' }), TIMEOUT_MS)
     .then((r) => (r.ok ? r.json().catch(() => ({})) : fail(r)));

@@ -1,6 +1,7 @@
 // apps: launcher icons for PC programs; icons grow with the block, up to the whole screen.
 // opts: {apps: ["telegram", ...]} — ids from the layout's app list, in this order (default: all)
 import { h } from '../util.js';
+import { T } from '../i18n.js';
 
 export function render(el, opts, ctx) {
   const card = h('div', 'card blk blk-apps');
@@ -15,7 +16,7 @@ export function render(el, opts, ctx) {
   let iconPx = 34;
 
   if (!list.length) {
-    const e = h('div', 'empty', 'Приложения не выбраны: добавьте их в Ven4Docking на ПК');
+    const e = h('div', 'empty', T('Приложения не выбраны: добавьте их в Ven4Docking на ПК'));
     wrap.appendChild(e);
   }
   list.forEach((a) => {

@@ -1,10 +1,39 @@
 {
-  "plugins": ["stylelint-no-unsupported-browser-features"],
+  "plugins": [
+    "stylelint-no-unsupported-browser-features"
+  ],
   "rules": {
-    "plugin/no-unsupported-browser-features": [true, {
-      "severity": "error",
-      "ignorePartialSupport": false,
-      "ignore": ["css-overflow"]
-    }]
+    "plugin/no-unsupported-browser-features": [
+      true,
+      {
+        "severity": "error",
+        "ignorePartialSupport": false,
+        "ignore": [
+          "css-overflow"
+        ]
+      }
+    ],
+    "property-disallowed-list": [
+      "aspect-ratio",
+      "inset",
+      "inset-block",
+      "inset-inline",
+      "gap",
+      "row-gap",
+      "column-gap",
+      "place-items",
+      "place-content",
+      "place-self",
+      "backdrop-filter",
+      "overscroll-behavior",
+      "scrollbar-gutter",
+      "accent-color",
+      "content-visibility",
+      "contain",
+      "translate",
+      "scale",
+      "rotate",
+      "color-scheme"
+    ]
   }
 }

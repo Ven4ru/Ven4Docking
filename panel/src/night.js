@@ -52,6 +52,7 @@ export function createNight(shiftEl) {
   setInterval(doShift, SHIFT_MS);
 
   return {
+    isNight: () => inNight(new Date()),
     configure(layout) {
       cfg = {
         night: layout.night || null,

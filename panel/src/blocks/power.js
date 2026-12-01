@@ -4,6 +4,7 @@
 // opts: {buttons: ["lock", "sleep", "restart", "shutdown"]}
 import { h } from '../util.js';
 import { press, tiles } from './common.js';
+import { T } from '../i18n.js';
 
 const HOLD_MS = 2000;
 const MOVE_PX = 14;   // a finger that slides further is swiping, not holding
@@ -20,14 +21,14 @@ const DEFAULT = ['lock', 'sleep', 'restart', 'shutdown'];
 let band = null;
 function showBand(ctx, action, delay) {
   if (!band) {
-    band = { el: h('div', 'pw-band'), text: h('span', 'tx'), cancel: h('span', 'cancel', 'Отмена'), timer: null, hide: null };
+    band = { el: h('div', 'pw-band'), text: h('span', 'tx'), cancel: h('span', 'cancel', T('Отмена')), timer: null, hide: null };
     band.cancel.setAttribute('role', 'button');
     band.el.appendChild(band.text);
     band.el.appendChild(band.cancel);
     document.body.appendChild(band.el);
   }
   const b = band;
-  const what = action === 'restart' ? 'Перезагрузка' : 'Выключение';
+  const what = action === 'restart' ? T('Перезагрузка') : T('Выключение');
   let left = delay > 0 ? delay : 10;
   clearInterval(b.timer); clearTimeout(b.hide);
   const close = (ms) => { b.hide = setTimeout(() => { b.el.className = 'pw-band'; }, ms); };
@@ -39,19 +40,19 @@ function showBand(ctx, action, delay) {
       close(15000);
       return;
     }
-    b.text.textContent = what + ' через ' + left + ' с';
+    b.text.textContent = what + T(' через ') + left + T(' с');
     left--;
   };
   b.cancel.style.display = '';
   b.cancel.onclick = () => {
     clearInterval(b.timer);
-    b.text.textContent = 'Отменяю…';
+    b.text.textContent = T('Отменяю…');
     b.cancel.style.display = 'none';
     ctx.post('/api/v1/power', { action: 'cancel' }).then(() => {
-      b.text.textContent = what + ' отменено';
+      b.text.textContent = what + T(' отменено');
       close(2500);
     }, () => {
-      b.text.textContent = 'Не удалось отменить';
+      b.text.textContent = T('Не удалось отменить');
       b.cancel.style.display = '';
       close(10000);
     });
@@ -71,16 +72,16 @@ export function render(el, opts, ctx) {
   const names = (opts.buttons && opts.buttons.length ? opts.buttons : DEFAULT).filter((n) => BUTTONS[n]);
   const items = [];
 
-  if (!names.length) wrap.appendChild(h('div', 'empty', 'Кнопки питания не выбраны'));
+  if (!names.length) wrap.appendChild(h('div', 'empty', T('Кнопки питания не выбраны')));
   names.forEach((name) => {
     const def = BUTTONS[name];
     const it = h('div', 'pw pw-' + name);
     const btn = h('div', 'pw-btn');
     btn.setAttribute('role', 'button');
-    btn.setAttribute('aria-label', def.title);
+    btn.setAttribute('aria-label', T(def.title));
     btn.innerHTML = '<svg class="ic" viewBox="0 0 24 24">' + def.icon + '</svg>'
       + '<svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18"/></svg>';
-    const cap = h('span', 'cap', def.title);
+    const cap = h('span', 'cap', T(def.title));
     it.appendChild(btn); it.appendChild(cap);
     wrap.appendChild(it);
     items.push({ it, btn, cap });
@@ -89,8 +90,8 @@ export function render(el, opts, ctx) {
     const flash = (cls, text, ms) => {
       clearTimeout(flashTimer);
       it.className = 'pw pw-' + name + (cls ? ' ' + cls : '');
-      cap.textContent = text || def.title;
-      flashTimer = setTimeout(() => { it.className = 'pw pw-' + name; cap.textContent = def.title; }, ms);
+      cap.textContent = text || T(def.title);
+      flashTimer = setTimeout(() => { it.className = 'pw pw-' + name; cap.textContent = T(def.title); }, ms);
     };
     const fire = () => {
       fired = true;
@@ -100,7 +101,7 @@ export function render(el, opts, ctx) {
         flash('done', null, 900);
         if (name === 'restart' || name === 'shutdown') showBand(ctx, name, r && r.delay ? +r.delay : 10);
       }, (e) => {
-        flash('fail', e && e.status === 403 ? 'Не разрешено' : 'Не вышло', 2000);
+        flash('fail', e && e.status === 403 ? T('Не разрешено') : T('Не вышло'), 2000);
       });
     };
     const stop = () => {
@@ -112,7 +113,7 @@ export function render(el, opts, ctx) {
         if (it.className.indexOf('busy') >= 0) return false;
         if (e && e.type === 'mousedown') e.preventDefault();
         sx = x; sy = y; fired = false;
-        clearTimeout(flashTimer); cap.textContent = def.title;
+        clearTimeout(flashTimer); cap.textContent = T(def.title);
         it.className = 'pw pw-' + name + ' holding';
         timer = setTimeout(fire, HOLD_MS);
         return true;
@@ -121,7 +122,7 @@ export function render(el, opts, ctx) {
       end(cancelled) {
         const early = !!timer;
         stop();
-        if (early && !cancelled) flash('hint', 'Удерживайте 2 с', 1500);
+        if (early && !cancelled) flash('hint', T('Удерживайте 2 с'), 1500);
       },
     });
     // the long press must not open a context menu in the WebView
