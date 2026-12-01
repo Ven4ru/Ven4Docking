@@ -90,6 +90,8 @@ pub fn router(st: Arc<AppState>) -> Router {
         .route("/api/v1/audio", post(panel::audio))
         .route("/api/v1/obs", post(panel::obs))
         .route("/api/v1/notify", post(panel::notify))
+        .route("/api/v1/alert", post(panel::alert))
+        .route("/api/v1/cover", get(panel::cover))
         .route("/api/v1/hello", post(hello::hello))
         .route("/api/{*rest}", get(api_404).post(api_404))
         .route("/pair/start", post(pair::start))

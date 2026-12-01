@@ -2,7 +2,10 @@
 //! Only blocks somebody needs are polled; with no active panel — CPU/GPU/RAM/net every 10 s, nothing else.
 
 use crate::ai::{unix_now, AiReader, AiRoots};
-use crate::metrics::{audio::Audio, cpu::Cpu, disks::Disks, gpu::Gpu, media::Media, mem::Mem, net::Net, procs::Procs};
+use crate::metrics::procs::{MemTop, Procs};
+use crate::metrics::{audio::Audio, cpu::Cpu, disks::Disks, gpu::Gpu, media::Media, mem::Mem, net::Net};
+use crate::presence::Games;
+use crate::reboot::Reboot;
 use crate::state::AppState;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
@@ -14,9 +17,11 @@ pub const ACTIVE_WINDOW: Duration = Duration::from_secs(10);
 const TRIM_ABOVE: u64 = 12 * 1024 * 1024;
 
 /// Data blocks the agent can fill. 1.1: `audio` (blocks `mixer` and `keys` may ask by their own names),
-/// `obs`, `notify`, `running` (program screens).
-pub const DATA_BLOCKS: &[&str] =
-    &["cpu", "gpu", "ram", "disks", "net", "media", "servers", "ai", "audio", "mixer", "keys", "obs", "notify", "running"];
+/// `obs`, `notify`, `running` (program screens). 1.2: from `status` on.
+pub const DATA_BLOCKS: &[&str] = &[
+    "cpu", "gpu", "ram", "disks", "net", "media", "servers", "ai", "audio", "mixer", "keys", "obs", "notify", "running", "status", "ramTop",
+    "system", "alerts", "call", "game", "calendar", "github", "youtube", "qr",
+];
 
 /// Response key of a block in /api/v1/state.
 pub fn state_key(block: &str) -> Option<&'static str> {
@@ -33,6 +38,16 @@ pub fn state_key(block: &str) -> Option<&'static str> {
         "obs" => "obs",
         "notify" => "notify",
         "running" => "running",
+        "status" => "status",
+        "ramTop" => "ramTop",
+        "system" => "system",
+        "alerts" => "alerts",
+        "call" => "call",
+        "game" => "game",
+        "calendar" => "calendar",
+        "github" => "github",
+        "youtube" => "youtube",
+        "qr" => "qr",
         _ => return None,
     })
 }
@@ -102,6 +117,11 @@ struct Sampler {
     ai: Option<AiReader>,
     ai_cfg: Option<crate::config::AiCfg>,
     audio: Option<Audio>,
+    mem_top: MemTop,
+    reboot: Option<Reboot>,
+    games: Games,
+    /// valid files of status.d at the last scan (for the alerts)
+    status: Vec<crate::status_d::Item>,
     last: HashMap<&'static str, Instant>,
     top: Value,
 }
@@ -127,14 +147,22 @@ impl Sampler {
             active
         };
         let fast = if idle { Duration::from_secs(10) } else { Duration::from_secs(2) };
+        // alerts look at data nobody shows: such data is polled rarely
+        let alerts = if !idle && want.contains("alerts") { self.st.cfg.read().unwrap().alerts_cfg() } else { crate::settings::AlertsCfg { enabled: false, ..Default::default() } };
+        let every = |shown: bool, watched: bool, rare: u64| match (shown, watched) {
+            (true, _) => Some(fast),
+            (false, true) => Some(Duration::from_secs(rare)),
+            _ => None,
+        };
+        let game = want.contains("game");
 
-        if want.contains("cpu") && self.due("cpu", fast) {
+        if every(want.contains("cpu"), alerts.watches("temp", Some("cpu")) || game, 10).is_some_and(|d| self.due("cpu", d)) {
             let lhm = self.st.cfg.read().unwrap().lhm_url.clone();
             let c = self.cpu.get_or_insert_with(|| Cpu::new(lhm.as_deref()));
             let v = c.sample();
             self.st.set_block("cpu", v, None);
         }
-        if want.contains("ram") && self.due("ram", fast) {
+        if every(want.contains("ram"), alerts.watches("ram", None), 10).is_some_and(|d| self.due("ram", d)) {
             let v = self.mem.get_or_insert_with(Mem::new).sample();
             self.st.set_block("ram", v, None);
         }
@@ -150,18 +178,23 @@ impl Sampler {
             // processes are not polled without a panel; drop the list to free memory
             self.procs = None;
         }
-        if want.contains("gpu") && self.due("gpu", fast.max(Duration::from_secs(2))) {
+        if every(want.contains("gpu"), alerts.watches("temp", Some("gpu")) || game, 10).is_some_and(|d| self.due("gpu", d)) {
             match self.gpu.get_or_insert_with(Gpu::new).sample() {
                 Some(v) => self.st.set_block("gpus", v, None),
                 None => self.st.set_block("gpus", Value::Null, Some("видеокарта не найдена".into())),
             }
         }
-        if want.contains("disks") && self.due("disks", if idle { Duration::from_secs(60) } else { Duration::from_secs(15) }) {
+        let disks_every = Duration::from_secs(if idle || !want.contains("disks") { 60 } else { 15 });
+        if (want.contains("disks") || alerts.watches("disk", None)) && self.due("disks", disks_every) {
             let v = self.disks.get_or_insert_with(Disks::new).sample();
             self.st.set_block("disks", v, None);
         }
         if !idle && want.contains("media") && self.due("media", Duration::from_secs(2)) {
-            match self.media.get_or_insert_with(Media::new).now() {
+            let covers = self.covers();
+            let m = self.media.get_or_insert_with(Media::new);
+            let now = m.now(covers);
+            *self.st.cover.lock().unwrap() = m.cover();
+            match now {
                 Ok(v) => self.st.set_block("media", v.map(|m| serde_json::to_value(m).unwrap_or(Value::Null)).unwrap_or(Value::Null), None),
                 Err(e) => self.st.set_block("media", Value::Null, Some(e)),
             }
@@ -197,6 +230,56 @@ impl Sampler {
         if !idle && want.contains("running") && self.due("running", Duration::from_secs(5)) {
             self.running();
         }
+        self.tick_12(idle, &want, &alerts);
+    }
+
+    /// Blocks of 1.2.
+    fn tick_12(&mut self, idle: bool, want: &HashSet<String>, alerts: &crate::settings::AlertsCfg) {
+        let now = unix_now();
+        if idle {
+            self.mem_top = MemTop::default();
+            *self.st.cover.lock().unwrap() = None;
+            return;
+        }
+        if want.contains("ramTop") && self.due("ramTop", Duration::from_secs(5)) {
+            let v = self.mem_top.sample();
+            self.st.set_block("ramTop", v, None);
+        }
+        if want.contains("system") && self.due("system", Duration::from_secs(300)) {
+            let v = self.reboot.get_or_insert_with(|| Reboot::new(now)).sample();
+            self.st.set_block("system", v, None);
+        }
+        if want.contains("call") && self.due("call", Duration::from_secs(3)) {
+            let cfg = self.st.cfg.read().unwrap().call.clone().unwrap_or_default();
+            self.st.set_block("call", crate::presence::call(&cfg), None);
+        }
+        if want.contains("game") && self.due("game", Duration::from_secs(5)) {
+            let cfg = self.st.cfg.read().unwrap().games.clone().unwrap_or_default();
+            let v = self.games.sample(&cfg);
+            self.st.set_block("game", v, None);
+        }
+        if (want.contains("status") || alerts.watches("status", None)) && self.due("status", Duration::from_secs(5)) {
+            self.status = self.st.scan_status().items;
+            let v = self.status.iter().map(|i| i.view(now)).collect();
+            self.st.set_block("status", v, None);
+        }
+        if want.contains("alerts") && self.due("alerts", Duration::from_secs(5)) {
+            let servers = self.st.watch.snapshot();
+            let items = {
+                let d = self.st.data.lock().unwrap();
+                let g = |k: &str| d.get(k).map(|x| &x.value);
+                let i = crate::alerts::inputs(g("cpu"), g("gpus"), g("disks"), g("ram"), &servers, &self.status, now);
+                self.st.alerts.lock().unwrap().eval(alerts, &i, now)
+            };
+            let quiet = alerts.quiet.as_ref().is_some_and(|q| crate::settings::in_hours(q, crate::ics::local_minutes()));
+            self.st.set_block("alerts", json!({"items": items, "quiet": quiet}), None);
+        }
+    }
+
+    /// Album covers are read only when some phone shows them.
+    fn covers(&self) -> bool {
+        let phones: Vec<String> = self.st.cfg.read().unwrap().phones.iter().map(|p| p.id.clone()).collect();
+        phones.iter().any(|p| self.st.layout_for(p).block_flag("media", "cover", true))
     }
 
     /// Program screens: which `forApp` names of the layouts run now (only those, not the whole process list).
@@ -204,7 +287,7 @@ impl Sampler {
         let phones: Vec<String> = self.st.cfg.read().unwrap().phones.iter().map(|p| p.id.clone()).collect();
         let mut names: Vec<String> = Vec::new();
         for p in phones {
-            for n in self.st.layout_for(&p).app_screens() {
+            for n in self.st.layout_for(&p).watched_exes() {
                 let n = n.to_lowercase();
                 if !names.contains(&n) {
                     names.push(n);
@@ -239,6 +322,10 @@ pub fn spawn_sampler(st: Arc<AppState>) -> std::thread::JoinHandle<()> {
                 ai: None,
                 ai_cfg: None,
                 audio: None,
+                mem_top: MemTop::default(),
+                reboot: None,
+                games: Games::default(),
+                status: Vec::new(),
                 last: HashMap::new(),
                 top: Value::Null,
             };

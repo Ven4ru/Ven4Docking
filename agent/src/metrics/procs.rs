@@ -1,4 +1,5 @@
-//! Busiest process (sysinfo), for the net block's `topProcess`. Refreshed every 5 s, only while a panel is active.
+//! Busiest process (sysinfo), for the net block's `topProcess`, and the programs that hold the most memory (block `ram`).
+//! Refreshed every 5 s, only while a panel is active.
 
 use crate::util::round1;
 use serde_json::{json, Value};
@@ -32,6 +33,35 @@ impl Procs {
                 let name = name.strip_suffix(".exe").unwrap_or(&name).to_string();
                 json!({"name": name, "cpu": round1(p.cpu_usage() as f64 / self.ncpu)})
             })
+    }
+}
+
+/// Three programs with the most memory: processes of one exe are counted together.
+pub fn top_memory(list: impl Iterator<Item = (String, u64)>) -> Value {
+    let mut by_name: std::collections::HashMap<String, u64> = std::collections::HashMap::new();
+    for (name, bytes) in list {
+        let n = name.strip_suffix(".exe").or_else(|| name.strip_suffix(".EXE")).unwrap_or(&name).to_string();
+        *by_name.entry(n).or_default() += bytes;
+    }
+    let mut v: Vec<(String, u64)> = by_name.into_iter().filter(|(n, b)| *b > 0 && n != "Memory Compression").collect();
+    v.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    v.into_iter().take(3).map(|(n, b)| json!({"name": crate::status_d::clean(&n, 40), "bytes": b})).collect()
+}
+
+/// `ramTop` in /api/v1/state.
+#[derive(Default)]
+pub struct MemTop {
+    sys: Option<System>,
+}
+
+impl MemTop {
+    pub fn sample(&mut self) -> Value {
+        if self.sys.is_none() {
+            self.sys = System::new().ok();
+        }
+        let Some(sys) = self.sys.as_mut() else { return Value::Array(Vec::new()) };
+        sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing().with_memory());
+        top_memory(sys.processes().values().map(|p| (p.name().to_string_lossy().into_owned(), p.memory())))
     }
 }
 

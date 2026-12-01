@@ -2,6 +2,7 @@
 //!
 //! Data dir: `VEN4DOCKING_HOME` or `%APPDATA%\Ven4Docking`. Tokens are stored only as SHA-256 hex.
 
+use crate::settings;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
@@ -94,6 +95,17 @@ pub struct Phone {
     pub dim_when_pc_offline: bool,
     #[serde(default = "yes")]
     pub burn_in_shift: bool,
+    /// Panel theme of this phone (1.2); none = `Config.theme`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<String>,
+    /// Accent colour from the album cover (1.2).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub accent_from_cover: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saver: Option<settings::Saver>,
+    /// Block types hidden by the guest mode; none = `settings::GUEST_HIDE`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guest_hide: Option<Vec<String>>,
     /// Anything the editor stores that the agent does not know about is kept as is.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -277,6 +289,15 @@ pub struct Config {
     pub notify: Option<NotifyCfg>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wol: Option<WolCfg>,
+    /// 1.2: alerts (none = defaults), call and game detection, calendars.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alerts: Option<settings::AlertsCfg>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub call: Option<settings::CallCfg>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub games: Option<settings::GamesCfg>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendar: Option<settings::CalendarCfg>,
     /// Daily check of GitHub releases (update.rs).
     #[serde(default = "yes")]
     pub update_check: bool,
@@ -411,7 +432,7 @@ impl Config {
                 return Err(ConfigError::Invalid(format!("bad wol.broadcast: {}", w.broadcast)));
             }
         }
-        Ok(())
+        settings::validate(self).map_err(ConfigError::Invalid)
     }
 
     fn validate_action(&self, a: &Action) -> Result<(), String> {
@@ -536,6 +557,19 @@ impl Config {
                 new.password_dpapi = old.password_dpapi.clone();
             }
         }
+        // the same for calendar links
+        if let (Some(new), Some(old)) = (self.calendar.as_mut(), old.calendar.as_ref()) {
+            for s in new.sources.iter_mut().filter(|s| s.url_dpapi.is_empty()) {
+                if let Some(o) = old.sources.iter().find(|o| o.id == s.id) {
+                    s.url_dpapi = o.url_dpapi.clone();
+                }
+            }
+        }
+    }
+
+    /// Alert settings (defaults when the config has none).
+    pub fn alerts_cfg(&self) -> settings::AlertsCfg {
+        self.alerts.clone().unwrap_or_default()
     }
 
     /// Notification settings (defaults when the config has none: off).
@@ -651,6 +685,8 @@ pub struct Paths {
     pub config: PathBuf,
     pub layouts: PathBuf,
     pub icons: PathBuf,
+    /// Status files of other programs (read only, status_d.rs).
+    pub status_d: PathBuf,
     pub admin_key: PathBuf,
     pub log: PathBuf,
     pub panel: PathBuf,
@@ -686,6 +722,7 @@ impl Paths {
             config: home.join("config.json"),
             layouts: home.join("layouts"),
             icons: home.join("icons"),
+            status_d: home.join("status.d"),
             admin_key: home.join("admin.key"),
             log: home.join("agent.log"),
             panel,

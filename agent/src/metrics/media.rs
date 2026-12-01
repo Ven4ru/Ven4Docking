@@ -36,6 +36,16 @@ pub struct MediaInfo {
     pub can_next: bool,
     pub can_prev: bool,
     pub can_play_pause: bool,
+    /// album cover (1.2): {"k", "accent"}
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cover: Option<CoverRef>,
+}
+
+/// What the panel needs to load the cover (GET /api/v1/cover?k=…).
+#[derive(Debug, Clone, Serialize, PartialEq, Default)]
+pub struct CoverRef {
+    pub k: String,
+    pub accent: String,
 }
 
 /// Result of POST /api/v1/media.
@@ -91,7 +101,19 @@ mod win {
             can_next: flag(&|c| c.IsNextEnabled()),
             can_prev: flag(&|c| c.IsPreviousEnabled()),
             can_play_pause: flag(&|c| c.IsPlayPauseToggleEnabled()),
+            cover: None,
         })
+    }
+
+    pub fn cover(s: &GlobalSystemMediaTransportControlsSession) -> Option<crate::metrics::cover::Cover> {
+        let t = s.TryGetMediaPropertiesAsync().and_then(|op| op.join()).and_then(|p| p.Thumbnail()).ok()?;
+        match crate::metrics::cover::from_thumbnail(&t) {
+            Ok(c) => c,
+            Err(e) => {
+                tracing::debug!("cover: {}", e.message());
+                None
+            }
+        }
     }
 
     /// Ok(None) = no current session -> caller falls back to virtual keys.
@@ -125,16 +147,59 @@ mod win {
 pub struct Media {
     mgr: Option<windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager>,
     tried: bool,
+    cover: CoverTrack,
+}
+
+/// Cover of the track that plays now: read when the track changes and once more 3 s later, because players often
+/// publish the picture after the title.
+#[derive(Default)]
+pub struct CoverTrack {
+    track: Option<(String, String, String)>,
+    since: Option<std::time::Instant>,
+    tries: u32,
+    cover: Option<std::sync::Arc<crate::metrics::cover::Cover>>,
+}
+
+impl CoverTrack {
+    /// Is a read due now for this track? Counts the try.
+    pub fn due(&mut self, m: &MediaInfo, now: std::time::Instant) -> bool {
+        let t = (m.title.clone(), m.artist.clone(), m.app.clone());
+        if self.track.as_ref() != Some(&t) {
+            *self = CoverTrack { track: Some(t), since: Some(now), tries: 1, cover: None };
+            return true;
+        }
+        let wait = std::time::Duration::from_secs(3 * self.tries as u64);
+        if self.tries < 3 && self.since.is_some_and(|s| now.duration_since(s) >= wait) {
+            self.tries += 1;
+            return true;
+        }
+        false
+    }
+
+    pub fn set(&mut self, c: Option<crate::metrics::cover::Cover>) {
+        if let Some(c) = c {
+            self.cover = Some(std::sync::Arc::new(c));
+        }
+    }
+
+    pub fn get(&self) -> Option<std::sync::Arc<crate::metrics::cover::Cover>> {
+        self.cover.clone()
+    }
 }
 
 #[cfg(windows)]
 impl Media {
     pub fn new() -> Media {
-        Media { mgr: None, tried: false }
+        Media { mgr: None, tried: false, cover: CoverTrack::default() }
     }
 
-    /// Ok(None) = nothing is playing; Err = WinRT unavailable.
-    pub fn now(&mut self) -> Result<Option<MediaInfo>, String> {
+    /// Cover of the last `now(true)`.
+    pub fn cover(&self) -> Option<std::sync::Arc<crate::metrics::cover::Cover>> {
+        self.cover.get()
+    }
+
+    /// Ok(None) = nothing is playing; Err = WinRT unavailable. `covers` — also keep the album cover.
+    pub fn now(&mut self, covers: bool) -> Result<Option<MediaInfo>, String> {
         if self.mgr.is_none() {
             if self.tried {
                 return Err("медиа недоступно".into());
@@ -142,8 +207,21 @@ impl Media {
             self.tried = true;
             self.mgr = Some(win::manager()?);
         }
-        let Ok(s) = self.mgr.as_ref().unwrap().GetCurrentSession() else { return Ok(None) };
-        win::info(&s).map(Some)
+        let Ok(s) = self.mgr.as_ref().unwrap().GetCurrentSession() else {
+            self.cover = CoverTrack::default();
+            return Ok(None);
+        };
+        let mut m = win::info(&s)?;
+        if !covers {
+            self.cover = CoverTrack::default();
+            return Ok(Some(m));
+        }
+        if self.cover.due(&m, std::time::Instant::now()) {
+            let c = win::cover(&s);
+            self.cover.set(c);
+        }
+        m.cover = self.cover.get().map(|c| CoverRef { k: c.k.clone(), accent: c.accent.clone() });
+        Ok(Some(m))
     }
 }
 

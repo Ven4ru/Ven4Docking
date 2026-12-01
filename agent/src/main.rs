@@ -10,7 +10,7 @@
 
 use std::net::SocketAddr;
 use std::sync::Arc;
-use ven4docking_agent::{config, discovery, firewall, http, logging, metrics, obs, platform, poll, state::AppState, update};
+use ven4docking_agent::{config, discovery, feeds, firewall, http, logging, metrics, obs, platform, poll, state::AppState, update};
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -25,6 +25,7 @@ fn main() {
     let _ = std::fs::create_dir_all(&paths.home);
     let _ = std::fs::create_dir_all(&paths.layouts);
     let _ = std::fs::create_dir_all(&paths.icons);
+    let _ = std::fs::create_dir_all(&paths.status_d);
     logging::init(paths.log.clone(), console);
 
     let (mut cfg, load_err) = match config::Config::load_or_create(&paths.config) {
@@ -75,6 +76,7 @@ fn main() {
                 tokio::spawn(discovery::run(listen_ip, st_rt.discovery_port, st_rt.port));
                 tokio::spawn(obs::run(st_rt.clone()));
                 tokio::spawn(update::run(st_rt.clone()));
+                tokio::spawn(feeds::run(st_rt.clone()));
                 let listener = match tokio::net::TcpListener::bind((listen_ip, st_rt.port)).await {
                     Ok(l) => l,
                     Err(e) => {
