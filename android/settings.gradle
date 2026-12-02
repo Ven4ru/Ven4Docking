@@ -14,3 +14,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = 'Ven4Docking'
 include ':app'
+// optional camera module (separate APK, no launcher icon; installed by the editor over adb)
+include ':camera'

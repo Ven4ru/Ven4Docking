@@ -63,6 +63,9 @@ export function createSaver(weather, hooks) {
   }
 
   const touch = (e) => {
+    // the camera band and question answer at once, even over the saver
+    const t = e && e.target;
+    if (t && t.closest && t.closest('#camband, #camask')) { hide(); return; }
     const was = on;
     hide();
     // the touch that wakes the panel must not press anything under it

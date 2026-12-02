@@ -688,3 +688,59 @@ body.theme-neon #saver { color: #ff9cf0; }
 .blk-media.compact.nopic .meta { margin-bottom: .3em; }
 .blk-media.compact.nopic .btn { width: 2.5em; height: 2.5em; }
 .blk-media.compact.nopic .btn.main { width: 2.8em; height: 2.8em; }
+
+/* ---------- 1.3: camera ---------- */
+
+/* the block: a round button, held 1 s to switch on (the ring fills), tapped to switch off */
+.blk-camera .body { align-items: center; justify-content: center; }
+.cm-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; width: 100%; }
+.cm-btn {
+  position: relative; display: flex; align-items: center; justify-content: center; flex: none;
+  border-radius: 50%; background: var(--raised); color: var(--text);
+}
+.cm-btn .ic { width: 46%; height: 46%; fill: currentColor; }
+.cm-btn .ring { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+.cm-btn .ring circle { fill: none; stroke: var(--hot); stroke-width: 2.5; stroke-dasharray: 113.1; stroke-dashoffset: 113.1; }
+.blk-camera.holding .cm-btn .ring circle { stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+.blk-camera.on .cm-btn { background: var(--hot); color: #fff; }
+.blk-camera.busy .cm-btn { opacity: .5; }
+.blk-camera.fail .cm-cap { color: var(--hot); }
+.blk-camera.on .cm-cap { color: var(--hot); font-weight: 600; }
+.cm-cap { margin-top: .5em; max-width: 100%; color: var(--mute); font-size: .9em; text-align: center; line-height: 1.25; }
+
+/* this phone films: a red frame and a band over everything (saver 5, alert bar 7, "ПК не отвечает" 8) */
+#camframe {
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; display: none;
+  border: 6px solid #ff2d2d; pointer-events: none;
+}
+#camframe.on { display: block; }
+#camband {
+  position: fixed; bottom: 14px; left: 50%; z-index: 10; display: none; align-items: center;
+  transform: translateX(-50%); padding: 7px 8px 7px 14px; border-radius: 22px; white-space: nowrap;
+  background: #b3141b; color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 4px 18px rgba(0, 0, 0, .5);
+}
+#camband.on { display: flex; }
+#camband .dot { width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #fff; animation: camdot 1.2s ease-in-out infinite; }
+#camband .sep { margin: 0 8px; opacity: .8; }
+#camband .stop { padding: 5px 14px; border-radius: 16px; background: #fff; color: #b3141b; }
+#camband .stop:active { opacity: .7; }
+@keyframes camdot { 50% { opacity: .25; } }
+body.paused #camband .dot { animation-play-state: paused; }
+
+/* the PC asks to switch the camera on */
+#camask {
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 11; display: none;
+  align-items: center; justify-content: center; background: rgba(0, 0, 0, .66);
+}
+#camask.on { display: flex; }
+#camask .box {
+  max-width: 92%; padding: 22px 26px 18px; border-radius: var(--r); text-align: center;
+  background: var(--card); border: 2px solid var(--hot); color: var(--text); box-shadow: 0 8px 32px rgba(0, 0, 0, .6);
+}
+#camask .q { font-size: 22px; font-weight: 600; }
+#camask .left { margin-top: 8px; color: var(--mute); font-size: 14px; }
+#camask .row { display: flex; justify-content: center; margin-top: 18px; }
+#camask .row span { min-width: 110px; margin: 0 8px; padding: 10px 20px; border-radius: 22px; font-size: 18px; font-weight: 600; }
+#camask .yes { background: var(--hot); color: #fff; }
+#camask .no { background: var(--raised); color: var(--text); }
+#camask .row span:active { opacity: .7; }

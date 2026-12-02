@@ -25,6 +25,7 @@ import { ago } from './util.js';
 import { beep } from './sound.js';
 import { report, safe, enableReports } from './report.js';
 import { alertBar } from './alert-bar.js';
+import { createCamera } from './camera.js';
 
 const POLL_MS = 1500;          // agent treats a panel as active while it polls within 10 s
 const OFFLINE_RETRY_MS = 5000; // spec §11: retry every 5 s while the PC is away
@@ -102,6 +103,16 @@ const saver = createSaver(weather, {
   mood(v) { if (v) v.set(mood()); },
   blocked: () => offline || authFailed || !layout,
 });
+
+// 1.3: the camera module — the frame and the band over everything, the question of the PC
+const camera = createCamera({
+  demo,
+  post: (path, body) => ctx.post(path, body),
+  wake: () => saver.wake(),
+  hold: (v) => night.hold(v),
+  changed() { blocks.forEach((b) => { if (b.type === 'camera') safe('block camera', () => b.inst.update(lastState || {})); }); },
+});
+ctx.camera = camera;
 
 // ---------- building ----------
 
@@ -193,6 +204,8 @@ function build(l) {
   appScreens.forEach((a) => { a.page = buildScreen(a.sc, appLayer, 'page app-page', cols, rows, req); });
   // the alert bar is for every panel; automation needs the data of its conditions
   if (!l.alerts || l.alerts.enabled !== false) req.alerts = true;
+  // the camera is allowed for this phone (layout.camera): the PC may ask to switch it on from any screen
+  if (l.camera) req.camera = true;
   (l.auto || []).forEach((r) => {
     const k = { process: 'running', call: 'call', game: 'game', alert: 'alerts' }[r.enabled !== false && r.when && r.when.kind];
     if (k) req[k] = true;
@@ -556,7 +569,7 @@ function schedulePoll() {
 /** Keys to ask for now: under the saver only what can end it. */
 function wantedKeys() {
   if (!saver.on()) return reqKeys;
-  const keep = { alerts: 1, call: 1, game: 1, running: 1 };
+  const keep = { alerts: 1, call: 1, game: 1, running: 1, camera: 1 };
   const list = reqKeys.filter((k) => keep[k]);
   return list.length ? list : ['alerts'];
 }
@@ -609,6 +622,7 @@ function applyState(changed) {
   // each step on its own: an error in one of them must not hide an alert
   safe('blocks', () => updateAll(lastState, changed));
   safe('alerts', showAlerts);
+  safe('camera', () => camera.update(lastState));
   safe('ages', showAges);
   if (!changed || changed.media) safe('accent', () => setAccent(lastState));
   safe('auto', runAuto);

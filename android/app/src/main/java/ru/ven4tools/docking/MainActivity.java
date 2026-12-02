@@ -55,6 +55,8 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newCachedThreadPool();
     private Prefs prefs;
+    /** Optional camera module (1.3): bound only while the camera is on. */
+    private CameraLink camera;
     private FrameLayout root;
     private WebView web;
     private TextView status;
@@ -99,6 +101,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = new Prefs(this);
+        camera = new CameraLink(this);
         Screen.keepOn(this);
         DeviceInfo.webView(this); // cache the WebView version on the UI thread
         if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true);
@@ -188,6 +191,7 @@ public class MainActivity extends Activity {
     }
 
     private void stopPanel() {
+        camera.stop();
         ui.removeCallbacks(report);
         ui.removeCallbacks(updateCheck);
         ui.removeCallbacks(retry);
@@ -427,6 +431,14 @@ public class MainActivity extends Activity {
         super.onResume();
         Screen.immersive(this);
         if (web != null) web.onResume();
+        camera.onResume();
+    }
+
+    /** Left the screen or the screen went off: the camera must not keep filming (spec 1.3, section 2). */
+    @Override
+    protected void onPause() {
+        camera.onPause();
+        super.onPause();
     }
 
     @Override
@@ -487,6 +499,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        camera.stop();
         ui.removeCallbacksAndMessages(null);
         if (pairing != null) pairing.stop();
         ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -496,6 +509,12 @@ public class MainActivity extends Activity {
         if (web != null) web.destroy();
         io.shutdownNow();
         super.onDestroy();
+    }
+
+    /** The page shown is the paired agent's: only it may use the token, the wake and the camera. */
+    private boolean fromAgent() {
+        String base = prefs.baseUrl();
+        return !base.isEmpty() && pageOrigin.equals(Prefs.origin(base));
     }
 
     /** Exposed to the panel page as window.DockAndroid (contract «Мост телефона»). */
@@ -552,6 +571,37 @@ public class MainActivity extends Activity {
         /** {"model","android","webview","deviceId"} */
         @JavascriptInterface
         public String info() { return DeviceInfo.info(MainActivity.this, prefs.deviceId()).toString(); }
+
+        // ---------- camera module (1.3, contract «Мост лаунчера для панели») ----------
+
+        /** {"installed","version","permission","cameras":[{"id","facing"}]}; "" for a foreign page. */
+        @JavascriptInterface
+        public String cameraModule() { return fromAgent() ? camera.moduleJson() : ""; }
+
+        /**
+         * {"start","quality","camera"} from POST /api/v1/camera/start (after the person agreed on the panel).
+         * The launcher adds the agent's address and the token itself. false: not started.
+         */
+        @JavascriptInterface
+        public boolean cameraStart(final String json) {
+            if (!fromAgent()) return false;
+            final CameraBridge.Start s = CameraBridge.parseStart(json);
+            if (s == null || !camera.installed() || camera.isRunning()) return false;
+            final String base = prefs.baseUrl(), token = prefs.token();
+            if (CameraBridge.wsUrl(base) == null || token.isEmpty()) return false;
+            ui.post(() -> camera.start(s, base, token));
+            return true;
+        }
+
+        @JavascriptInterface
+        public void cameraStop() {
+            if (!fromAgent()) return;
+            ui.post(camera::stop);
+        }
+
+        /** {"state":"off"|"starting"|"on"|"error","error"?,"fps"?}; "" for a foreign page. */
+        @JavascriptInterface
+        public String cameraState() { return fromAgent() ? camera.stateJson() : ""; }
 
         /**
          * Bearer token for the page's API calls (extension of the bridge contract). Answered only

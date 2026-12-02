@@ -30,7 +30,8 @@ export function demoLayout() {
         id: 's3', name: 'Приложения', blocks: [
           { id: 'b12', type: 'weather', x: 0, y: 0, w: 3, h: 1, opts: {} },
           { id: 'b13', type: 'disks', x: 3, y: 0, w: 5, h: 1, opts: {} },
-          { id: 'b14', type: 'apps', x: 0, y: 1, w: 8, h: 3, opts: {} },
+          { id: 'b14', type: 'apps', x: 0, y: 1, w: 6, h: 3, opts: {} },
+          { id: 'b48', type: 'camera', x: 6, y: 1, w: 2, h: 3, opts: {} },
         ],
       },
       {
@@ -101,6 +102,8 @@ export function demoLayout() {
       { id: 'out', title: 'Наушники / колонки', icon: null, kind: 'audioOut' },
     ],
     wol: { mac: '00:11:22:33:44:55', broadcast: '192.168.1.255' },
+    // 1.3: the camera is allowed for this phone
+    camera: { quality: '720p30', camera: 'front' },
   };
 }
 
@@ -266,6 +269,12 @@ export function demoState(blocks, t, layout, scene) {
   }
   if (want.youtube) s.youtube = [{ channel: 'UCdemodemodemodemodemo01', author: 'Ven4Tools', title: 'Как за минуту собрать новый ПК', published: t - 172800, views: 1843 }];
   if (want.qr) s.qr = { text: 'https://ven4tools.ru', ts: t };
+  if (want.camera) {
+    // ?mood=camera — filming, ?mood=camask — the PC asks (screenshots); otherwise off
+    s.camera = scene === 'camera' ? { state: 'on', request: null, fps: 30 }
+      : scene === 'camask' ? { state: 'asking', request: { id: 'demo', quality: '720p30', camera: 'front' } }
+        : { state: 'off', request: null };
+  }
   if (want.running) s.running = forApps(layout);
   return s;
 }

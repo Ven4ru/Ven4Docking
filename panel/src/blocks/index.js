@@ -31,6 +31,7 @@ import * as github from './github.js';
 import * as youtube from './youtube.js';
 import * as game from './game.js';
 import * as qr from './qr.js';
+import * as camera from './camera.js';
 
 export const BLOCKS = {
   clock: { mod: clock, req: null, weather: true },
@@ -62,6 +63,8 @@ export const BLOCKS = {
   youtube: { mod: youtube, req: 'youtube' },
   game: { mod: game, req: ['game', 'cpu', 'gpu'] },
   qr: { mod: qr, req: 'qr' },
+  // 1.3: the phone camera for the PC (optional module of the launcher); the frame and the question are in ../camera.js
+  camera: { mod: camera, req: 'camera' },
 };
 
 /** The keys a block needs with these settings. */

@@ -16,6 +16,7 @@ import { alertText } from '../src/alert-text.js';
 import { demoLayout, demoState } from '../src/demo.js';
 import { dateText } from '../src/dates.js';
 import { alertBar } from '../src/alert-bar.js';
+import { parseJson, filming, askOf, blockView, startError, NOT_INSTALLED } from '../src/camera-core.js';
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 function sources() {
@@ -174,17 +175,17 @@ test('mood follows the alerts', () => {
 
 test('demo data covers every block of the demo layout', () => {
   const l = demoLayout();
-  const keys = ['cpu', 'gpu', 'ram', 'disks', 'net', 'media', 'servers', 'ai', 'audio', 'obs', 'notify', 'running', 'status', 'ramTop', 'system', 'alerts', 'call', 'game', 'calendar', 'github', 'youtube', 'qr'];
+  const keys = ['cpu', 'gpu', 'ram', 'disks', 'net', 'media', 'servers', 'ai', 'audio', 'obs', 'notify', 'running', 'status', 'ramTop', 'system', 'alerts', 'call', 'game', 'calendar', 'github', 'youtube', 'qr', 'camera'];
   const s = demoState(keys, 1796160000, l);
   keys.forEach((k) => assert.ok(s[k === 'gpu' ? 'gpus' : k] != null, k));
   const used = {};
   l.screens.forEach((sc) => sc.blocks.forEach((b) => { used[b.type] = true; }));
-  ['status', 'system', 'alerts', 'call', 'venchik', 'timer', 'guest', 'calendar', 'github', 'youtube', 'game', 'qr'].forEach((t) => assert.ok(used[t], t));
+  ['status', 'system', 'alerts', 'call', 'venchik', 'timer', 'guest', 'calendar', 'github', 'youtube', 'game', 'qr', 'camera'].forEach((t) => assert.ok(used[t], t));
 });
 
 test('foreign text never goes through innerHTML', () => {
   // the new blocks build their texts with textContent; innerHTML only clears or draws own icons
-  ['status', 'system', 'alerts', 'call', 'calendar', 'github', 'youtube', 'game', 'qr', 'timer', 'venchik'].forEach((n) => {
+  ['status', 'system', 'alerts', 'call', 'calendar', 'github', 'youtube', 'game', 'qr', 'timer', 'venchik', 'camera'].forEach((n) => {
     const code = readFileSync(join(src, 'blocks', n + '.js'), 'utf8');
     for (const m of code.matchAll(/innerHTML\s*=\s*([^;]+);/g)) assert.equal(m[1], "''", n + ': ' + m[0]);
   });
@@ -213,4 +214,50 @@ test('alert bar for a real answer of the agent', () => {
   // the first answers of a fresh agent have no alerts yet
   assert.equal(alertBar({ alerts: null }, {}, {}, false).show, false);
   assert.equal(alertBar(null, {}, {}, false).show, false);
+});
+
+test('camera: the bridge answers', () => {
+  assert.deepEqual(parseJson('{"installed":true,"version":"1.3.0","permission":false,"cameras":[{"id":"1","facing":"front"}]}').cameras[0].facing, 'front');
+  assert.equal(parseJson(''), null, 'a foreign page gets ""');
+  assert.equal(parseJson('oops'), null);
+  assert.equal(parseJson('true'), null);
+  assert.ok(filming({ state: 'starting' }) && filming({ state: 'on', fps: 30 }));
+  assert.ok(!filming({ state: 'off', error: 'экран погас' }) && !filming({ state: 'error' }) && !filming(null));
+});
+
+test('camera: the question of the PC', () => {
+  const cam = { state: 'asking', request: { id: 'r1', quality: '720p30', camera: 'front' } };
+  assert.equal(askOf(cam, {}, null).id, 'r1');
+  assert.equal(askOf(cam, { r1: true }, null), null, 'answered (or 15 s passed): asked once');
+  assert.equal(askOf(cam, {}, { state: 'on' }), null, 'already filming');
+  assert.equal(askOf({ state: 'off', request: null }, {}, null), null);
+  assert.equal(askOf(null, {}, null), null);
+});
+
+test('camera: what the block shows', () => {
+  setLang('ru');
+  const mod = { installed: true, permission: true, cameras: [] };
+  const base = { demo: false, bridge: true, module: mod, local: { state: 'off' }, agent: { state: 'off', request: null }, allowed: true, guest: false };
+  const v = (o) => blockView(Object.assign({}, base, o));
+  assert.deepEqual([v({}).text, v({}).button], ['Выключена', 'start']);
+  assert.equal(v({ bridge: false }).text, 'Только в лаунчере Ven4Docking');
+  assert.equal(v({ module: { installed: false } }).text, NOT_INSTALLED);
+  assert.equal(v({ module: null }).button, null);
+  assert.deepEqual([v({ local: { state: 'on', fps: 29 } }).text, v({ local: { state: 'on', fps: 29 } }).aux, v({ local: { state: 'on' } }).button], ['Идёт съёмка', '29 к/с', 'stop']);
+  assert.equal(v({ local: { state: 'starting' } }).text, 'Включается…');
+  assert.equal(v({ guest: true }).button, null, 'the guest cannot switch it on');
+  assert.equal(v({ guest: true, local: { state: 'on' } }).button, 'stop', 'but can switch it off');
+  assert.equal(v({ local: { state: 'off', error: 'экран погас' } }).text, 'Выключена: экран погас');
+  assert.equal(v({ local: { state: 'error', error: 'нет разрешения на камеру' } }).cls, 'fail');
+  assert.equal(v({ agent: null, allowed: false }).text, 'Камера не разрешена для этого телефона');
+  assert.equal(v({ agent: null, err: 'агент на паузе' }).text, 'агент на паузе');
+  assert.equal(v({ agent: { state: 'on' } }).text, 'Камера ПК занята другим телефоном');
+  assert.equal(v({ agent: { state: 'asking', request: { id: 'x' } } }).text, 'Ждёт ответа на телефоне');
+  assert.equal(blockView({ demo: true, agent: { state: 'on', fps: 30 } }).text, 'Идёт съёмка', 'the demo needs no launcher');
+  assert.equal(startError({ status: 409 }), 'На ПК уже работает камера');
+  assert.equal(startError(new Error('timeout')), 'Не вышло');
+  setLang('en');
+  assert.equal(v({ module: { installed: false } }).text, 'The camera module is not installed (Ven4Docking on the PC → Modules)');
+  assert.equal(v({ local: { state: 'off', error: 'экран погас' } }).text, 'Off: the screen went off');
+  setLang('ru');
 });
