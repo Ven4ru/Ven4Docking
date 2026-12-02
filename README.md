@@ -69,6 +69,16 @@ Ven4Docking превращает старый телефон на Android в п�
 - **Настройки** — тема (как у Ven4Tools), язык (русский/английский), город для погоды, автозапуск агента, порт, OBS, включение по сети.
 - **Обновления** — агент раз в сутки проверяет выпуски на GitHub и сообщает о новой версии; редактор ставит её по кнопке (с проверкой контрольной суммы). Новый лаунчер на телефон ставит редактор — кнопка «Обновить лаунчер» в разделе «Телефоны», по кабелю или через отладку по Wi-Fi; сам лаунчер ничего не скачивает и не устанавливает.
 
+## Камера телефона как веб-камера (модуль, 1.3)
+
+Необязательный модуль «Камера»: камера телефона на стене становится камерой «Ven4Docking» в Zoom, Teams, Discord, Telegram и браузере. Только видео (720p 30 кадров/с или 480p 15), без звука и без записи.
+
+- **Ставится из редактора**: «Модули» → «Камера» → «Установить» — на ПК (Windows 11 один раз попросит права администратора, чтобы зарегистрировать камеру) и на телефон по adb. Своих ярлыков и значка в списке приложений у модуля нет; удаляется там же. Без модуля Ven4Docking работает как раньше, а у лаунчера нет разрешения на камеру.
+- **Включается только человеком**: «Включить» в редакторе — и «Да» на телефоне, или удержание кнопки блока «Камера» на панели. Пока камера работает, на панели красная рамка и полоса «Идёт съёмка», на телефоне — уведомление. Камера сама выключается, если программа на ПК минуту не берёт кадры, пропала связь, погас экран, телефон перегрелся или прошло 4 часа.
+- **Сеть**: в частной сети камера работает сразу. Если Windows отметила сеть как общедоступную, редактор один раз спросит «Это ваша сеть?» и запомнит её по роутеру — другая сеть с тем же именем останется закрытой.
+- **Windows 10**: виртуальной камеры нет — редактор покажет, как взять поток в OBS по локальному адресу.
+- Видео декодирует видеокарта ПК (без неё — процессор). Кадры не пишутся ни на диск, ни в журнал и уходят только на этот ПК.
+
 ## Приватность
 
 - Никакой телеметрии и аналитики.
@@ -184,6 +194,16 @@ Uninstall via Settings → Apps. Your settings (`%APPDATA%\Ven4Docking`) are kep
 - **Gallery and sharing** — ready layouts, export and import as a `.v4dock` file. Passwords, keys, servers and links never get into it; on import you see exactly what would be launched, and nothing is added without your consent.
 - **Settings** — theme (as in Ven4Tools), language (Russian/English), weather city, agent autostart, port, OBS, wake on LAN.
 - **Updates** — the agent checks GitHub releases once a day and tells you about a new version; the editor installs it with one button (checksum verified). The editor also installs the new launcher on the phone — "Update launcher" under Phones, over a cable or wireless debugging; the launcher itself never downloads or installs anything.
+
+### Phone camera as a webcam (module, 1.3)
+
+The optional "Camera" module turns the phone on the wall into the "Ven4Docking" camera for Zoom, Teams, Discord, Telegram and browsers. Video only (720p 30 fps or 480p 15), no sound, no recording.
+
+- **Installed from the editor**: Modules → Camera → Install — on the PC (Windows 11 asks for administrator rights once to register the camera) and on the phone over adb. No shortcuts and no icon in the app list; removed in the same place. Without the module Ven4Docking works as before, and the launcher has no camera permission.
+- **Turned on only by a person**: "Turn on" in the editor and "Yes" on the phone, or holding the Camera block button on the panel. While it runs, the panel shows a red frame and a "Camera is on" bar, the phone shows a notification. It turns itself off if no PC program takes frames for a minute, the connection drops, the screen goes off, the phone overheats or after 4 hours.
+- **Network**: on a private network the camera works at once. If Windows marks the network as public, the editor asks once "Is this your network?" and remembers it by the router — another network with the same name stays closed.
+- **Windows 10**: there is no virtual camera — the editor shows how to take the stream into OBS by a local address.
+- The PC's video card decodes the video (the processor without one). Frames are never written to disk or to logs and go only to this PC.
 
 ### Privacy
 
