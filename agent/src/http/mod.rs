@@ -35,7 +35,7 @@ pub fn parse_body<T: DeserializeOwned>(body: &[u8]) -> Result<T, Response> {
     serde_json::from_slice(body).map_err(|e| (StatusCode::BAD_REQUEST, Json(json!({"error": "badJson", "detail": e.to_string()}))).into_response())
 }
 
-fn peer(req: &Request) -> Option<SocketAddr> {
+pub(crate) fn peer(req: &Request) -> Option<SocketAddr> {
     req.extensions()
         .get::<ConnectInfo<SocketAddr>>()
         .map(|c| c.0)
@@ -90,7 +90,13 @@ pub fn router(st: Arc<AppState>) -> Router {
         .route("/api/v1/audio", post(panel::audio))
         .route("/api/v1/obs", post(panel::obs))
         .route("/api/v1/notify", post(panel::notify))
+        .route("/api/v1/alert", post(panel::alert))
+        .route("/api/v1/cover", get(panel::cover))
         .route("/api/v1/hello", post(hello::hello))
+        .route("/api/v1/camera", get(crate::camera::http::ws))
+        .route("/api/v1/camera/start", post(crate::camera::http::phone_start))
+        .route("/api/v1/camera/stop", post(crate::camera::http::phone_stop))
+        .route("/camera/{file}", get(crate::camera::http::ts_stream))
         .route("/api/{*rest}", get(api_404).post(api_404))
         .route("/pair/start", post(pair::start))
         .route("/pair/{id}", get(pair::status))

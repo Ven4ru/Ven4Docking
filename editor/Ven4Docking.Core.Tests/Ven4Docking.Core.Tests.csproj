@@ -15,6 +15,9 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\Ven4Docking.Editor\Assets\brands.json" Link="Assets\brands.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Strings and the sources that use them: StringsTests compares the languages and looks for missing keys. -->
+    <None Include="..\Ven4Docking.Editor\Resources\*.resx;..\Ven4Docking.Editor\*.xaml;..\Ven4Docking.Editor\Views\*.xaml;..\Ven4Docking.Editor\Views\*.cs;..\Ven4Docking.Editor\ViewModels\*.cs"
+          Link="EditorSrc\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -13,8 +13,7 @@ pub const FIRST_CHECK: Duration = Duration::from_secs(120);
 pub const EVERY: Duration = Duration::from_secs(24 * 3600);
 /// After a failed check (no network, GitHub limit).
 pub const RETRY: Duration = Duration::from_secs(3600);
-const HOST: &str = "api.github.com";
-const PATH: &str = "/repos/Ven4ru/Ven4Docking/releases/latest";
+const URL: &str = "https://api.github.com/repos/Ven4ru/Ven4Docking/releases/latest";
 /// AppUserModelId for the notification (registered under HKCU\Software\Classes\AppUserModelId).
 pub const AUMID: &str = "Ven4ru.Ven4Docking";
 
@@ -107,12 +106,11 @@ fn disabled(st: &AppState) -> bool {
 /// One check: reads the release, updates the state, shows the notification once per version.
 #[cfg(windows)]
 fn check(st: &AppState) -> Result<(), String> {
-    let ua = format!("Ven4Docking-Agent/{AGENT_VERSION}");
-    let (code, body) = win::https_get(HOST, PATH, &ua, Duration::from_secs(15))?;
-    if code != 200 {
-        return Err(format!("HTTP {code}"));
+    let r = crate::https::get_follow(URL, &[("Accept", "application/vnd.github+json")], 1024 * 1024, Duration::from_secs(15), true).map_err(|f| f.text().to_string())?;
+    if r.code != 200 {
+        return Err(format!("HTTP {}", r.code));
     }
-    let tag = tag_from_release(&body).ok_or("no tag_name")?;
+    let tag = tag_from_release(&r.body).ok_or("no tag_name")?;
     let latest = tag_version(&tag);
     {
         let mut u = st.update.lock().unwrap();
@@ -166,72 +164,10 @@ pub async fn run(st: Arc<AppState>) {
 #[cfg(windows)]
 mod win {
     use std::ffi::c_void;
-    use std::time::Duration;
-    use windows::core::{HSTRING, PCWSTR};
+    use windows::core::HSTRING;
     use windows::Data::Xml::Dom::XmlDocument;
-    use windows::Win32::Networking::WinHttp::*;
     use windows::Win32::System::Registry::{RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ};
     use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
-
-    /// WinHTTP handle closed on drop.
-    struct H(*mut c_void);
-    impl Drop for H {
-        fn drop(&mut self) {
-            if !self.0.is_null() {
-                unsafe {
-                    let _ = WinHttpCloseHandle(self.0);
-                }
-            }
-        }
-    }
-
-    fn last(what: &str) -> String {
-        format!("{what}: {}", std::io::Error::last_os_error())
-    }
-
-    /// GET https://host/path: (status, body up to 1 MB). System proxy settings are used.
-    pub fn https_get(host: &str, path: &str, ua: &str, timeout: Duration) -> Result<(u32, Vec<u8>), String> {
-        let ms = timeout.as_millis() as i32;
-        unsafe {
-            let s = H(WinHttpOpen(&HSTRING::from(ua), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, PCWSTR::null(), PCWSTR::null(), 0));
-            if s.0.is_null() {
-                return Err(last("WinHttpOpen"));
-            }
-            WinHttpSetTimeouts(s.0, ms, ms, ms, ms).map_err(|e| e.to_string())?;
-            let c = H(WinHttpConnect(s.0, &HSTRING::from(host), 443, 0));
-            if c.0.is_null() {
-                return Err(last("WinHttpConnect"));
-            }
-            let r = H(WinHttpOpenRequest(c.0, &HSTRING::from("GET"), &HSTRING::from(path), PCWSTR::null(), PCWSTR::null(), std::ptr::null(), WINHTTP_FLAG_SECURE));
-            if r.0.is_null() {
-                return Err(last("WinHttpOpenRequest"));
-            }
-            let headers: Vec<u16> = "Accept: application/vnd.github+json\r\n".encode_utf16().collect();
-            WinHttpSendRequest(r.0, Some(&headers), None, 0, 0, 0).map_err(|e| format!("нет связи с GitHub: {}", e.message()))?;
-            WinHttpReceiveResponse(r.0, std::ptr::null_mut()).map_err(|e| format!("GitHub не ответил: {}", e.message()))?;
-            let mut code = 0u32;
-            let mut len = 4u32;
-            WinHttpQueryHeaders(r.0, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, PCWSTR::null(), Some(&mut code as *mut u32 as *mut c_void), &mut len, std::ptr::null_mut())
-                .map_err(|e| e.to_string())?;
-            let mut body = Vec::new();
-            loop {
-                let mut avail = 0u32;
-                WinHttpQueryDataAvailable(r.0, &mut avail).map_err(|e| e.to_string())?;
-                if avail == 0 {
-                    break;
-                }
-                let start = body.len();
-                body.resize(start + avail as usize, 0);
-                let mut got = 0u32;
-                WinHttpReadData(r.0, body[start..].as_mut_ptr() as *mut c_void, avail, &mut got).map_err(|e| e.to_string())?;
-                body.truncate(start + got as usize);
-                if body.len() > 1024 * 1024 {
-                    return Err("ответ GitHub слишком большой".into());
-                }
-            }
-            Ok((code, body))
-        }
-    }
 
     fn xml_escape(s: &str) -> String {
         s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")

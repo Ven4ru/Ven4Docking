@@ -6,7 +6,15 @@ use serde_json::{json, Map, Value};
 pub const BLOCK_TYPES: &[&str] = &[
     "clock", "weather", "cpu", "gpu", "ram", "disks", "net", "ai", "apps", "media", "servers", "phone", "power", "keys", "mixer", "obs",
     "notify",
+    // 1.2
+    "status", "system", "alerts", "call", "venchik", "timer", "guest", "calendar", "github", "youtube", "game", "qr",
 ];
+
+/// Automation rules of a layout at most.
+pub const MAX_AUTO: usize = 20;
+/// Repositories (block `github`) and channels (block `youtube`) polled at most.
+pub const MAX_REPOS: usize = 5;
+pub const MAX_CHANNELS: usize = 3;
 
 /// Buttons of the `power` block when its opts do not list them.
 pub const POWER_BUTTONS: &[&str] = &["lock", "sleep", "restart", "shutdown"];
@@ -50,6 +58,63 @@ pub struct Screen {
     pub blocks: Vec<Block>,
 }
 
+/// «When → show a screen» (spec 1.2 §5). The only thing a rule can do is to show a screen of this layout.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct AutoRule {
+    pub id: String,
+    #[serde(default = "on")]
+    pub enabled: bool,
+    pub screen: String,
+    pub when: AutoWhen,
+}
+
+fn on() -> bool {
+    true
+}
+
+/// Condition of a rule; only the fields of its `kind` are used.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+pub struct AutoWhen {
+    /// process | time | call | alert | game
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exe: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+    /// 1 = Monday … 7 = Sunday; none = every day
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub days: Option<Vec<u8>>,
+    /// warn (any alert) | bad
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<String>,
+}
+
+impl AutoWhen {
+    fn valid(&self) -> bool {
+        let time = |t: &Option<String>| t.as_deref().is_some_and(|t| crate::settings::parse_hhmm(t).is_some());
+        match self.kind.as_str() {
+            "process" => self.exe.as_deref().is_some_and(valid_exe_name),
+            "time" => time(&self.from) && time(&self.to) && self.days.as_ref().is_none_or(|d| d.len() <= 7 && d.iter().all(|x| (1..=7).contains(x))),
+            "alert" => self.level.as_deref().is_none_or(|l| l == "warn" || l == "bad"),
+            "call" | "game" => true,
+            _ => false,
+        }
+    }
+}
+
+/// "owner/name" of a GitHub repository.
+pub fn valid_repo(r: &str) -> bool {
+    let ok = |s: &str| !s.is_empty() && s.len() <= 100 && s != "." && s != ".." && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'));
+    matches!(r.split_once('/'), Some((o, n)) if ok(o) && ok(n))
+}
+
+/// "UC" + 22 characters.
+pub fn valid_channel(c: &str) -> bool {
+    c.len() == 24 && c.starts_with("UC") && c.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
 /// Exe name without a path.
 pub fn valid_exe_name(n: &str) -> bool {
     let n = n.trim();
@@ -64,6 +129,9 @@ pub struct Layout {
     pub orientation: String,
     pub grid: Grid,
     pub screens: Vec<Screen>,
+    /// Automation (1.2), in order of priority.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub auto: Vec<AutoRule>,
 }
 
 fn landscape() -> String {
@@ -82,6 +150,8 @@ pub enum LayoutError {
     AppScreens(usize),
     /// `forApp` is not an exe name
     ForApp(String),
+    /// automation rules: too many, a duplicate id, an unknown screen or a bad condition
+    Auto(String),
     Grid,
     Orientation,
 }
@@ -96,6 +166,7 @@ impl LayoutError {
             LayoutError::Screens(n) => json!({"error": "screens", "count": n}),
             LayoutError::AppScreens(n) => json!({"error": "appScreens", "count": n}),
             LayoutError::ForApp(s) => json!({"error": "forApp", "screens": [s]}),
+            LayoutError::Auto(r) => json!({"error": "auto", "rules": [r]}),
             LayoutError::Grid => json!({"error": "grid"}),
             LayoutError::Orientation => json!({"error": "orientation"}),
         }
@@ -142,7 +213,64 @@ impl Layout {
                 }
             }
         }
+        self.validate_auto()
+    }
+
+    fn validate_auto(&self) -> Result<(), LayoutError> {
+        if self.auto.len() > MAX_AUTO {
+            return Err(LayoutError::Auto(self.auto[MAX_AUTO].id.clone()));
+        }
+        let mut ids = std::collections::HashSet::new();
+        for r in &self.auto {
+            let screen = self.screens.iter().any(|s| s.id == r.screen);
+            if r.id.is_empty() || r.id.len() > 64 || !ids.insert(r.id.as_str()) || !screen || !r.when.valid() {
+                return Err(LayoutError::Auto(r.id.clone()));
+            }
+        }
         Ok(())
+    }
+
+    /// An enabled automation rule with this condition?
+    pub fn has_auto(&self, kind: &str) -> bool {
+        self.auto.iter().any(|r| r.enabled && r.when.kind == kind)
+    }
+
+    /// Some `kind` block whose opts have `key: true` (`default` when the key is missing).
+    pub fn block_flag(&self, kind: &str, key: &str, default: bool) -> bool {
+        self.blocks_of(kind).any(|b| b.opts.get(key).and_then(Value::as_bool).unwrap_or(default))
+    }
+
+    /// Valid repositories of the `github` blocks, without repeats.
+    pub fn repos(&self) -> Vec<String> {
+        let mut v: Vec<String> = Vec::new();
+        for r in self.blocks_of("github").filter_map(|b| b.opts.get("repos").and_then(Value::as_array)).flatten().filter_map(Value::as_str) {
+            if valid_repo(r) && !v.iter().any(|x| x.eq_ignore_ascii_case(r)) && v.len() < MAX_REPOS {
+                v.push(r.to_string());
+            }
+        }
+        v
+    }
+
+    /// Valid channels of the `youtube` blocks, without repeats.
+    pub fn channels(&self) -> Vec<String> {
+        let mut v: Vec<String> = Vec::new();
+        for c in self.blocks_of("youtube").filter_map(|b| b.opts.get("channel").and_then(Value::as_str)) {
+            if valid_channel(c) && !v.iter().any(|x| x == c) && v.len() < MAX_CHANNELS {
+                v.push(c.to_string());
+            }
+        }
+        v
+    }
+
+    /// Programs whose running state the panel needs: program screens and `process` rules.
+    pub fn watched_exes(&self) -> Vec<String> {
+        let mut v = self.app_screens();
+        for n in self.auto.iter().filter(|r| r.enabled && r.when.kind == "process").filter_map(|r| r.when.exe.as_deref()).map(str::trim) {
+            if !v.iter().any(|x| x.eq_ignore_ascii_case(n)) {
+                v.push(n.to_string());
+            }
+        }
+        v
     }
 
     /// Block types used on any screen.

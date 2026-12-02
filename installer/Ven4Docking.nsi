@@ -7,6 +7,8 @@
 ;   makensis /DVERSION=1.0.0 /DSTAGE=<папка с файлами> /DOUTFILE=<путь к Setup.exe> installer\Ven4Docking.nsi
 ; Обновление из редактора: Setup.exe /S /RELAUNCH=1 — без вопросов, потом снова запускаются агент и редактор.
 ; STAGE: ven4docking-agent.exe, Ven4Docking.exe + файлы редактора, panel\, apk\ven4docking.apk + latest.json.
+; Модуль «Камера» установщик не ставит — его ставит редактор в modules\camera\; при удалении Ven4Docking
+; модуль уходит вместе с папкой, а регистрацию виртуальной камеры снимает агент с правами администратора.
 
 Unicode true
 ManifestDPIAware true
@@ -247,6 +249,25 @@ Section "-un.Main"
     Call un.FirewallAnyRule
     ${If} $0 == 1
       MessageBox MB_OK|MB_ICONEXCLAMATION "Правило брандмауэра «${FW_RULE}» не удалено — права администратора не получены.$\r$\nЕго можно удалить вручную: «Брандмауэр Защитника Windows» → «Дополнительные параметры» → «Правила для входящих подключений»." /SD IDOK
+    ${EndIf}
+  ${EndIf}
+
+  ; модуль «Камера»: DLL в %ProgramData%\Ven4Docking\vcam и CLSID в HKLM снимает сам агент с правами
+  ; администратора («--camera remove», как правило брандмауэра) — до удаления папки. На Windows 10 регистрации нет.
+  ReadEnvStr $1 "PROGRAMDATA"
+  ReadRegStr $2 HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion" "CurrentBuildNumber"
+  StrCpy $0 0
+  ${If} ${FileExists} "$1\Ven4Docking\vcam\*.*"
+    StrCpy $0 1
+  ${ElseIf} ${FileExists} "$INSTDIR\modules\camera\module.json"
+  ${AndIf} $2 >= 22000
+    StrCpy $0 1
+  ${EndIf}
+  ${If} $0 == 1
+    DetailPrint "Удаляю камеру «Ven4Docking» (нужны права администратора)…"
+    ExecShellWait "runas" "$INSTDIR\${AGENT_EXE}" "--camera remove" SW_HIDE
+    ${If} ${FileExists} "$1\Ven4Docking\vcam\*.*"
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Камера «Ven4Docking» не удалена — права администратора не получены.$\r$\nОна перестанет работать без Ven4Docking; чтобы убрать её полностью, установите Ven4Docking и удалите модуль в редакторе («Модули» → «Камера» → «Удалить»)." /SD IDOK
     ${EndIf}
   ${EndIf}
 

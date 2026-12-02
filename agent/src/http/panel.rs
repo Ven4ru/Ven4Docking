@@ -9,7 +9,7 @@ use crate::state::AppState;
 use axum::body::Bytes;
 use axum::extract::Query;
 use axum::http::{HeaderMap, StatusCode};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
@@ -42,7 +42,14 @@ pub async fn layout(st: St, headers: HeaderMap) -> Response {
     o.insert("night".into(), phone.and_then(|p| p.night.clone()).map(|n| serde_json::to_value(n).unwrap()).unwrap_or(Value::Null));
     o.insert("dimWhenPcOffline".into(), json!(phone.map(|p| p.dim_when_pc_offline).unwrap_or(true)));
     o.insert("burnInShift".into(), json!(phone.map(|p| p.burn_in_shift).unwrap_or(true)));
-    o.insert("theme".into(), json!(cfg.theme));
+    o.insert("theme".into(), json!(phone.and_then(|p| p.theme.as_deref()).unwrap_or(&cfg.theme)));
+    o.insert("language".into(), json!(cfg.language));
+    o.insert("saver".into(), phone.and_then(|p| p.saver.as_ref()).filter(|s| s.enabled).map(|s| serde_json::to_value(s).unwrap()).unwrap_or(Value::Null));
+    o.insert("accentFromCover".into(), json!(phone.is_some_and(|p| p.accent_from_cover)));
+    let hide = phone.and_then(|p| p.guest_hide.clone()).unwrap_or_else(|| crate::settings::GUEST_HIDE.iter().map(|s| s.to_string()).collect());
+    o.insert("guestHide".into(), json!(hide));
+    let a = cfg.alerts_cfg();
+    o.insert("alerts".into(), json!({"enabled": a.enabled, "flash": a.flash, "sound": a.sound}));
     o.insert("weather".into(), cfg.weather.as_ref().map(|w| serde_json::to_value(w).unwrap()).unwrap_or(Value::Null));
     let apps: Vec<Value> = cfg.apps.iter().map(|a| json!({"id": a.id, "title": a.title, "icon": icon_url(&st, &a.id, &a.icon)})).collect();
     o.insert("apps".into(), Value::Array(apps));
@@ -52,6 +59,8 @@ pub async fn layout(st: St, headers: HeaderMap) -> Response {
     o.insert("actions".into(), Value::Array(actions));
     o.insert("wol".into(), wol.map(|(mac, broadcast)| json!({"mac": mac, "broadcast": broadcast})).unwrap_or(Value::Null));
     o.insert("notify".into(), json!({"nightFlash": cfg.notify_cfg().night_flash}));
+    drop(cfg);
+    o.insert("camera".into(), crate::camera::http::layout_value(&st, &phone_id));
     ok_json(v)
 }
 
@@ -59,15 +68,35 @@ pub async fn layout(st: St, headers: HeaderMap) -> Response {
 /// `running` only with program screens.
 fn key_allowed(l: &Layout, key: &str) -> bool {
     match key {
-        "audio" => l.has_block("mixer") || l.has_block("keys"),
+        "audio" => l.has_block("mixer") || l.has_block("keys") || l.has_block("call"),
         "obs" => l.has_block("obs"),
         "notify" => l.has_block("notify"),
-        "running" => !l.app_screens().is_empty(),
+        "running" => !l.watched_exes().is_empty(),
+        "status" => l.has_block("status"),
+        "system" => l.has_block("system"),
+        "ramTop" => l.block_flag("ram", "top", false),
+        "call" => l.has_block("call") || l.has_auto("call"),
+        "game" => l.has_block("game") || l.has_auto("game"),
+        "calendar" => l.has_block("calendar"),
+        "github" => l.has_block("github"),
+        "youtube" => l.has_block("youtube"),
+        "qr" => l.has_block("qr"),
         _ => true,
     }
 }
 
-/// GET /api/v1/state?blocks=cpu,gpu,... — only the requested keys; missing data -> null + errors.<key>.
+/// Only this phone's repositories and channels of a shared list.
+fn own_items(v: &Value, field: &str, own: &[String]) -> Value {
+    v.as_array().map(|a| a.iter().filter(|x| x[field].as_str().is_some_and(|n| own.iter().any(|o| o == n))).cloned().collect()).unwrap_or(Value::Null)
+}
+
+/// `have=cpu:1a2b3c4d,ram:…` — fingerprints the panel already has.
+fn parse_have(s: &str) -> HashMap<&str, &str> {
+    s.split(',').filter_map(|p| p.split_once(':')).take(64).collect()
+}
+
+/// GET /api/v1/state?blocks=cpu,gpu,...[&have=cpu:1a2b3c4d,...] — only the requested keys; missing data -> null +
+/// errors.<key>. Keys whose fingerprint is in `have` are left out (1.2); `sig` and `ages` come for all of them.
 pub async fn state(st: St, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
     let phone_id = match phone_from(&st, &headers) {
         Ok(p) => p,
@@ -99,6 +128,7 @@ pub async fn state(st: St, headers: HeaderMap, Query(q): Query<HashMap<String, S
     let paused = st.paused();
     let data = st.data.lock().unwrap().clone();
     let mut done: Vec<&str> = Vec::new();
+    let mut ages = Map::new();
     for b in blocks {
         let key = state_key(b).unwrap();
         if done.contains(&key) {
@@ -110,6 +140,13 @@ pub async fn state(st: St, headers: HeaderMap, Query(q): Query<HashMap<String, S
             errors.insert(key.into(), json!("агент на паузе"));
             continue;
         }
+        if let Some(d) = data.get(key).filter(|_| key != "running" && key != "servers") {
+            ages.insert(key.into(), json!(crate::util::round1(d.t.elapsed().as_secs_f64())));
+        }
+        if key == "qr" {
+            out.insert(key.into(), st.qr_value());
+            continue;
+        }
         if key == "servers" {
             let cfg_has = !st.cfg.read().unwrap().servers.is_empty();
             let snap = st.watch.snapshot();
@@ -117,20 +154,32 @@ pub async fn state(st: St, headers: HeaderMap, Query(q): Query<HashMap<String, S
                 out.insert(key.into(), Value::Null);
                 errors.insert(key.into(), json!("серверы подключаются…"));
             } else {
-                out.insert(key.into(), Value::Array(snap));
+                // the age in steps of 5 s: otherwise the list would change on every request
+                let snap = snap.into_iter().map(|mut s| {
+                    if let Some(a) = s["age"].as_u64() {
+                        s["age"] = json!(a / 5 * 5);
+                    }
+                    s
+                });
+                out.insert(key.into(), snap.collect());
             }
             continue;
         }
         if key == "running" {
             // only names from this phone's program screens, spelled as in its layout
             let on: Vec<String> = data.get(key).and_then(|d| d.value.as_array().cloned()).unwrap_or_default().iter().filter_map(|x| x.as_str().map(String::from)).collect();
-            let list: Vec<Value> = l.app_screens().into_iter().filter(|n| on.iter().any(|r| r.eq_ignore_ascii_case(n))).map(Value::from).collect();
+            let list: Vec<Value> = l.watched_exes().into_iter().filter(|n| on.iter().any(|r| r.eq_ignore_ascii_case(n))).map(Value::from).collect();
             out.insert(key.into(), Value::Array(list));
             continue;
         }
         match data.get(key) {
             Some(d) => {
-                out.insert(key.into(), d.value.clone());
+                let v = match key {
+                    "github" => own_items(&d.value, "repo", &l.repos()),
+                    "youtube" => own_items(&d.value, "channel", &l.channels()),
+                    _ => d.value.clone(),
+                };
+                out.insert(key.into(), v);
                 if let Some(e) = &d.err {
                     errors.insert(key.into(), json!(e));
                 }
@@ -141,8 +190,80 @@ pub async fn state(st: St, headers: HeaderMap, Query(q): Query<HashMap<String, S
             }
         }
     }
+    let have = q.get("have").map(|s| parse_have(s)).unwrap_or_default();
+    let mut sig = Map::new();
+    for key in done {
+        let Some(v) = out.get(key) else { continue };
+        let f = format!("{:08x}", crate::util::fnv1a(v.to_string().as_bytes()));
+        if have.get(key) == Some(&f.as_str()) {
+            out.remove(key);
+        }
+        sig.insert(key.into(), json!(f));
+    }
+    // the camera state comes in every answer (it is small and must not wait for `have`), but it is listed in `sig`
+    // like every key: the panel takes from an answer only the keys named there
+    if let Some(c) = crate::camera::http::state_value(&st, &phone_id) {
+        sig.insert("camera".into(), json!(format!("{:08x}", crate::util::fnv1a(c.to_string().as_bytes()))));
+        out.insert("camera".into(), c);
+    }
+    out.insert("sig".into(), Value::Object(sig));
+    out.insert("ages".into(), Value::Object(ages));
     out.insert("errors".into(), Value::Object(errors));
     ok_json(Value::Object(out))
+}
+
+/// GET /api/v1/cover?k=<fingerprint>[&blur=1] — album cover of the current track (memory only), only with a `media`
+/// block and only the current picture.
+pub async fn cover(st: St, headers: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Response {
+    let (_, l) = match phone_layout(&st, &headers) {
+        Ok(x) => x,
+        Err(r) => return r,
+    };
+    if !l.has_block("media") {
+        return err(StatusCode::FORBIDDEN, "not in layout");
+    }
+    let c = st.cover.lock().unwrap().clone();
+    match c.filter(|c| q.get("k") == Some(&c.k) && !st.paused()) {
+        Some(c) => {
+            let body = if q.get("blur").is_some_and(|b| b == "1") { c.blur.clone() } else { c.jpeg.clone() };
+            ([(axum::http::header::CONTENT_TYPE, "image/jpeg"), (axum::http::header::X_CONTENT_TYPE_OPTIONS, "nosniff")], body).into_response()
+        }
+        None => err(StatusCode::NOT_FOUND, "no cover"),
+    }
+}
+
+#[derive(Deserialize)]
+struct AlertReq {
+    op: String,
+    id: String,
+}
+
+/// POST /api/v1/alert {"op":"ack","id"} — «Понял»: silent until the condition passes.
+pub async fn alert(st: St, headers: HeaderMap, body: Bytes) -> Response {
+    let phone_id = match phone_from(&st, &headers) {
+        Ok(p) => p,
+        Err(r) => return r,
+    };
+    let req: AlertReq = match parse_body(&body) {
+        Ok(r) => r,
+        Err(r) => return r,
+    };
+    if req.op != "ack" {
+        return err(StatusCode::BAD_REQUEST, "bad op");
+    }
+    let items = {
+        let mut a = st.alerts.lock().unwrap();
+        if !a.ack(&req.id) {
+            return err(StatusCode::NOT_FOUND, "unknown alert");
+        }
+        a.items()
+    };
+    // the other panels see it without waiting for the next evaluation
+    if let Some(d) = st.data.lock().unwrap().get_mut("alerts") {
+        d.value["items"] = Value::Array(items);
+    }
+    tracing::info!("alert acknowledged (phone {phone_id})");
+    ok_json(json!({"ok": true}))
 }
 
 #[derive(Deserialize)]
@@ -200,7 +321,8 @@ pub async fn media(st: St, headers: HeaderMap, body: Bytes) -> Response {
     }
 }
 
-/// POST /api/v1/phone {battery, temp, charging, webview, android, model, launcherVersion}
+/// POST /api/v1/phone {battery, temp, charging, webview, android, model, launcherVersion} — from the launcher;
+/// {panelError} — from the panel page: goes to the journal only (the launcher has no console).
 pub async fn phone(st: St, headers: HeaderMap, body: Bytes) -> Response {
     let phone_id = match phone_from(&st, &headers) {
         Ok(p) => p,
@@ -220,7 +342,13 @@ pub async fn phone(st: St, headers: HeaderMap, body: Bytes) -> Response {
         }
     }
     let mut phones = st.phones.lock().unwrap();
-    let e = phones.entry(phone_id).or_default();
+    let e = phones.entry(phone_id.clone()).or_default();
+    if let Some(msg) = obj.get("panelError").and_then(Value::as_str) {
+        if e.last_panel_error.is_none_or(|t| t.elapsed() >= std::time::Duration::from_secs(10)) {
+            e.last_panel_error = Some(std::time::Instant::now());
+            tracing::warn!("panel error (phone {phone_id}): {}", crate::status_d::clean(msg, 300));
+        }
+    }
     e.info.extend(info);
     e.last_seen = Some(unix_now());
     ok_json(json!({"ok": true}))
@@ -323,7 +451,9 @@ pub async fn audio(st: St, headers: HeaderMap, body: Bytes) -> Response {
         Ok(r) => r,
         Err(r) => return r,
     };
-    if !l.has_block("mixer") {
+    // the call block has only the microphone and the output device
+    let allowed = l.has_block("mixer") || (l.has_block("call") && matches!(req.op.as_str(), "mic" | "output"));
+    if !allowed {
         return err(StatusCode::FORBIDDEN, "not in layout");
     }
     let op = match (req.op.as_str(), req.id, req.pid, req.value, req.muted) {

@@ -1,0 +1,53 @@
+{
+  "format": "ven4docking-layout",
+  "formatVersion": 1,
+  "name": "Стример",
+  "layout": {
+    "version": 0,
+    "orientation": "landscape",
+    "grid": {
+      "cols": 8,
+      "rows": 4
+    },
+    "screens": [
+      {
+        "id": "s1",
+        "name": "Главный",
+        "blocks": [
+          {"id": "b1", "type": "clock", "x": 0, "y": 0, "w": 3, "h": 2, "opts": {"weather": true, "h24": true}},
+          {"id": "b2", "type": "alerts", "x": 3, "y": 0, "w": 5, "h": 2, "opts": {"max": 5}},
+          {"id": "b3", "type": "notify", "x": 0, "y": 2, "w": 3, "h": 2, "opts": {"max": 5}},
+          {"id": "b4", "type": "youtube", "x": 3, "y": 2, "w": 5, "h": 1, "opts": {"channel": ""}},
+          {"id": "b5", "type": "apps", "x": 3, "y": 3, "w": 5, "h": 1, "opts": {"apps": []}}
+        ]
+      },
+      {
+        "id": "s2",
+        "name": "Эфир",
+        "blocks": [
+          {"id": "b6", "type": "obs", "x": 0, "y": 0, "w": 5, "h": 2, "opts": {"stream": true, "record": true, "scenes": true, "audio": true, "stats": true}},
+          {"id": "b7", "type": "cpu", "x": 5, "y": 0, "w": 3, "h": 2, "opts": {"cores": false, "style": "ring"}},
+          {"id": "b8", "type": "mixer", "x": 0, "y": 2, "w": 3, "h": 2, "opts": {"output": true, "mic": true, "apps": true}},
+          {"id": "b9", "type": "keys", "x": 3, "y": 2, "w": 2, "h": 2, "opts": {"actions": []}},
+          {"id": "b10", "type": "gpu", "x": 5, "y": 2, "w": 3, "h": 2, "opts": {"style": "ring"}}
+        ]
+      }
+    ],
+    "auto": [
+      {
+        "id": "a1",
+        "enabled": true,
+        "screen": "s2",
+        "when": {
+          "kind": "process",
+          "exe": "obs64.exe"
+        }
+      }
+    ]
+  },
+  "theme": "neon",
+  "screensEn": [
+    "Main",
+    "On air"
+  ]
+}

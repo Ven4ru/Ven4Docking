@@ -30,8 +30,13 @@ pub fn router() -> Router<Arc<AppState>> {
         .route("/obs/test", post(obs_test))
         .route("/processes", get(processes))
         .route("/wol", get(wol))
+        .route("/status-d", get(status_d))
+        .route("/calendar/test", post(calendar_test))
+        .route("/qr", post(qr))
+        .route("/alerts", get(alerts))
         .route("/status", get(status))
         .route("/reload", post(reload))
+        .route("/camera", get(crate::camera::http::admin_get).post(crate::camera::http::admin_post))
         .fallback(|| async { err(StatusCode::NOT_FOUND, "no such admin api") })
 }
 
@@ -325,6 +330,56 @@ async fn obs_test(st: St, body: Bytes) -> Response {
 async fn processes() -> Response {
     let list = tokio::task::spawn_blocking(crate::platform::windowed_processes).await.unwrap_or_default();
     ok_json(Value::Array(list.into_iter().map(|(name, title)| json!({"name": name, "title": title})).collect()))
+}
+
+/// Files of status.d: folder, valid items, what is wrong with the others.
+async fn status_d(st: St) -> Response {
+    let st2 = st.0.clone();
+    let scan = tokio::task::spawn_blocking(move || st2.scan_status()).await.unwrap_or_default();
+    let now = crate::ai::unix_now();
+    let items: Vec<Value> = scan.items.iter().map(|i| i.view(now)).collect();
+    let errors: Vec<Value> = scan.errors.iter().map(|(f, e)| json!({"file": f, "error": e})).collect();
+    ok_json(json!({"dir": st.paths.status_d.to_string_lossy(), "items": items, "errors": errors}))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CalendarReq {
+    url_dpapi: String,
+}
+
+/// Body: {urlDpapi} -> {ok, count | error}. The link itself is never written anywhere.
+async fn calendar_test(body: Bytes) -> Response {
+    let req: CalendarReq = match parse_body(&body) {
+        Ok(r) => r,
+        Err(r) => return r,
+    };
+    let v = tokio::task::spawn_blocking(move || crate::feeds::test_calendar(&req.url_dpapi)).await.unwrap_or_else(|e| json!({"ok": false, "error": e.to_string()}));
+    ok_json(v)
+}
+
+#[derive(Deserialize)]
+struct QrReq {
+    text: String,
+}
+
+/// Shows a link as a QR code on the panels with the `qr` block for 30 min; an empty text removes it.
+async fn qr(st: St, body: Bytes) -> Response {
+    let req: QrReq = match parse_body(&body) {
+        Ok(r) => r,
+        Err(r) => return r,
+    };
+    let t = req.text.trim();
+    let lower = t.to_ascii_lowercase();
+    if !t.is_empty() && (t.len() > 512 || t.chars().any(|c| c.is_control()) || !(lower.starts_with("http://") || lower.starts_with("https://"))) {
+        return err(StatusCode::BAD_REQUEST, "http(s) link up to 512 bytes");
+    }
+    *st.qr.lock().unwrap() = (!t.is_empty()).then(|| (t.to_string(), crate::ai::unix_now()));
+    ok_json(json!({"ok": true}))
+}
+
+async fn alerts(st: St) -> Response {
+    ok_json(json!({"items": st.alerts.lock().unwrap().items()}))
 }
 
 /// Detected adapter for wake-on-LAN (not `config.wol`): {mac, broadcast, adapter, wakeEnabled}.

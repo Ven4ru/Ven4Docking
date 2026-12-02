@@ -1,0 +1,25 @@
+{
+  "format": "ven4docking-layout",
+  "formatVersion": 1,
+  "name": "Только приложения",
+  "layout": {
+    "version": 0,
+    "orientation": "landscape",
+    "grid": {
+      "cols": 8,
+      "rows": 4
+    },
+    "screens": [
+      {
+        "id": "s1",
+        "name": "Приложения",
+        "blocks": [
+          {"id": "b1", "type": "apps", "x": 0, "y": 0, "w": 8, "h": 4, "opts": {"apps": []}}
+        ]
+      }
+    ]
+  },
+  "screensEn": [
+    "Apps"
+  ]
+}

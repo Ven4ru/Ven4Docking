@@ -16,6 +16,10 @@
         <DataTemplate DataType="{x:Type vm:ButtonsViewModel}"><v:ButtonsView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ServersViewModel}"><v:ServersView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:NotifyViewModel}"><v:NotifyView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AlertsViewModel}"><v:AlertsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:IntegrationsViewModel}"><v:IntegrationsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ModulesViewModel}"><v:ModulesView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:CameraViewModel}"><v:CameraView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:AiViewModel}"><v:AiView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:AboutViewModel}"><v:AboutView/></DataTemplate>
@@ -24,6 +28,7 @@
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Margin" Value="8,2"/>
             <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+            <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource Vis}}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">

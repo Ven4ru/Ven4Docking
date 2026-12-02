@@ -1,0 +1,28 @@
+{
+  "ages": {
+    "alerts": 0.0
+  },
+  "alerts": {
+    "items": [
+      {
+        "acked": false,
+        "id": "status:drill",
+        "kind": "status",
+        "level": "bad",
+        "name": "Учебная тревога",
+        "since": 1796192457.0,
+        "target": "drill",
+        "text": "проверка"
+      }
+    ],
+    "quiet": false
+  },
+  "errors": {},
+  "host": "DEMO-PC",
+  "layoutVersion": 0,
+  "sig": {
+    "alerts": "40cfba2d"
+  },
+  "time": 1796192457.0,
+  "uptime": 86400
+}

@@ -1,13 +1,14 @@
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Ven4Docking.Core.Admin;
 using Ven4Docking.Core.Models;
+using Ven4Docking.Core.Sharing;
 using Ven4Docking.Core.Validation;
 using Ven4Docking.Editor.Services;
+using Ven4Docking.Editor.Themes;
 
 namespace Ven4Docking.Editor.ViewModels;
 
@@ -169,15 +170,11 @@ public sealed partial class ScreensViewModel : SectionBase
     [ObservableProperty] private string _optsError = "";
     [ObservableProperty] private string _message = "";
 
-    public ObservableCollection<CheckItem> OptionChoices { get; } = new();
-
     public double PreviewWidth => Session.Layout.Grid.Cols * CellW;
     public double PreviewHeight => Session.Layout.Grid.Rows * CellH;
     public int Cols => Session.Layout.Grid.Cols;
     public int Rows => Session.Layout.Grid.Rows;
     public bool HasIssues => Session.Issues.Count > 0;
-
-    public IReadOnlyList<Choice> Templates => LayoutTemplates.All.Select(t => new Choice(t, Loc.T("Template_" + t))).ToList();
 
     /// <summary>Raised with the layout JSON whenever the preview should re-render.</summary>
     public event Action<string>? PreviewLayout;
@@ -208,7 +205,18 @@ public sealed partial class ScreensViewModel : SectionBase
         return null;
     }
 
-    public string LayoutJson => JsonDefaults.Serialize(Session.Layout, indented: false);
+    /// <summary>What the preview shows: the edited layout (or the one being picked) in the theme of the phone.</summary>
+    public string LayoutJson
+    {
+        get
+        {
+            var node = (JsonObject)JsonNode.Parse(JsonDefaults.Serialize(_pickedLayout ?? Session.Layout, indented: false))!;
+            string? own = Session.Config.Phones.FirstOrDefault(p => p.Id == CurrentPhoneId)?.Theme;
+            node["theme"] = (IsPicking && ApplyTheme ? _plan?.Theme : null) ?? own ?? Session.Config.Theme ?? ThemeManager.Teal;
+            node["language"] = Loc.Instance.Language;
+            return node.ToJsonString();
+        }
+    }
 
     // ---------- rebuild ----------
 
@@ -218,11 +226,15 @@ public sealed partial class ScreensViewModel : SectionBase
         string? keepBlock = SelectedBlock?.Id;
         Palette = BlockTypes.All.Select(t => new PaletteItem { Type = t }).ToList();
         OnPropertyChanged(nameof(Palette));
-        OnPropertyChanged(nameof(Templates));
+        Gallery = LayoutGallery.Ids.Select(i => new GalleryItem(i)).ToList();
+        OnPropertyChanged(nameof(Gallery));
+        if (IsPicking) ClosePicking();
+        IsExporting = false;
         Screens.Clear();
         foreach (var s in Session.Layout.Screens) Screens.Add(new ScreenItem(this, s));
         SelectedScreen = Screens.FirstOrDefault(s => s.Model.Id == keepScreen) ?? Screens.FirstOrDefault();
         SelectedBlock = SelectedScreen?.Blocks.FirstOrDefault(b => b.Id == keepBlock);
+        RebuildAuto();
         OnPropertyChanged(nameof(PreviewWidth));
         OnPropertyChanged(nameof(PreviewHeight));
         OnPropertyChanged(nameof(PreviewSource));
@@ -237,6 +249,8 @@ public sealed partial class ScreensViewModel : SectionBase
                 b.IsInvalid = invalid.Contains(b.Id);
         IssuesText = Session.Issues.Count == 0 ? "" : string.Join("\n", Session.Issues.Select(DescribeIssue).Distinct());
         OnPropertyChanged(nameof(HasIssues));
+        ShowAutoProblems();
+        foreach (var r in AutoRules) r.RefreshScreens();
         PreviewLayout?.Invoke(LayoutJson);
     }
 
@@ -250,6 +264,7 @@ public sealed partial class ScreensViewModel : SectionBase
             IssueKinds.Screens => Loc.T("Issue_Screens"),
             IssueKinds.ProgramScreens => Loc.F("Issue_ProgramScreens", LayoutScreen.MaxProgramScreens),
             IssueKinds.NoMainScreen => Loc.T("Issue_NoMainScreen"),
+            IssueKinds.Auto => DescribeAutoIssue(i),
             _ => Loc.F("Issue_Other", i.Kind),
         };
     }
@@ -303,6 +318,8 @@ public sealed partial class ScreensViewModel : SectionBase
         if (value is not null && SelectedScreen is not null) SelectedScreen.ForApp = value.Name;
     }
 
+    public override void Deactivated() => CancelPicking();
+
     partial void OnSelectedScreenChanged(ScreenItem? value)
     {
         PickedProgram = null;
@@ -323,13 +340,7 @@ public sealed partial class ScreensViewModel : SectionBase
         LoadOptions();
         DeleteBlockCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(HasSelection));
-        OnPropertyChanged(nameof(ClockWeather));
-        OnPropertyChanged(nameof(Clock24));
-        OnPropertyChanged(nameof(IsClock));
         OnPropertyChanged(nameof(OptionChoicesTitle));
-        OnPropertyChanged(nameof(IsNotify));
-        OnPropertyChanged(nameof(NotifyMax));
-        OnPropertyChanged(nameof(FlagChoicesTitle));
         OnPropertyChanged(nameof(OptionsHint));
     }
 
@@ -368,6 +379,7 @@ public sealed partial class ScreensViewModel : SectionBase
         int i = Screens.IndexOf(SelectedScreen);
         Session.Layout.Screens.Remove(SelectedScreen.Model);
         Screens.RemoveAt(i);
+        RemoveAutoRulesOf(SelectedScreen.Model.Id);
         SelectedScreen = Screens[Math.Min(i, Screens.Count - 1)];
         Session.NotifyLayoutChanged();
     }
@@ -394,17 +406,6 @@ public sealed partial class ScreensViewModel : SectionBase
         SelectedScreen = item;
         MoveScreenUpCommand.NotifyCanExecuteChanged();
         MoveScreenDownCommand.NotifyCanExecuteChanged();
-        Session.NotifyLayoutChanged();
-    }
-
-    [RelayCommand]
-    private void ApplyTemplate(string template)
-    {
-        Session.Checkpoint();
-        var t = LayoutTemplates.Create(template, Loc.Instance.Language);
-        t.Version = Session.Layout.Version;
-        Session.Layout = t;
-        Rebuild();
         Session.NotifyLayoutChanged();
     }
 
@@ -472,157 +473,5 @@ public sealed partial class ScreensViewModel : SectionBase
         SelectedScreen.RefreshCount();
         SelectedBlock = null;
         Session.NotifyLayoutChanged();
-    }
-
-    // ---------- block options ----------
-
-    public bool IsClock => SelectedBlock?.Type == BlockTypes.Clock;
-
-    public bool ClockWeather
-    {
-        get => GetBool("weather", true);
-        set => SetOpt("weather", value);
-    }
-
-    public bool Clock24
-    {
-        get => GetBool("h24", true);
-        set => SetOpt("h24", value);
-    }
-
-    public string OptionChoicesTitle => SelectedBlock?.Type switch
-    {
-        BlockTypes.Apps => Loc.T("Opts_Apps"),
-        BlockTypes.Servers => Loc.T("Opts_Servers"),
-        BlockTypes.Ai => Loc.T("Opts_Sources"),
-        BlockTypes.Media => Loc.T("Opts_Buttons"),
-        BlockTypes.Power => Loc.T("Opts_PowerButtons"),
-        BlockTypes.Keys => Loc.T("Opts_Actions"),
-        _ => "",
-    };
-
-    /// <summary>On/off parts of «Микшер» and «OBS»: each is a boolean in opts, true when absent.</summary>
-    public ObservableCollection<CheckItem> FlagChoices { get; } = new();
-
-    public string FlagChoicesTitle => SelectedBlock?.Type is BlockTypes.Mixer or BlockTypes.Obs ? Loc.T("Opts_Show") : "";
-
-    /// <summary>A note under the options of the new blocks (what the block needs to work).</summary>
-    public string OptionsHint => SelectedBlock?.Type switch
-    {
-        BlockTypes.Power => Loc.T("Opts_PowerHint"),
-        BlockTypes.Keys => Loc.T("Opts_KeysHint"),
-        BlockTypes.Obs => Loc.T("Opts_ObsHint"),
-        BlockTypes.Notify => Loc.T("Opts_NotifyHint"),
-        _ => "",
-    };
-
-    public bool IsNotify => SelectedBlock?.Type == BlockTypes.Notify;
-
-    /// <summary>«Сколько уведомлений» of the notify block (opts.max).</summary>
-    public string NotifyMax
-    {
-        get => (SelectedBlock?.Model.Opts["max"] is JsonValue v && v.TryGetValue<int>(out int n) ? n : BlockTypes.NotifyDefaultMax).ToString();
-        set
-        {
-            if (!int.TryParse(value, out int n))
-            {
-                OnPropertyChanged();
-                return;
-            }
-            n = Math.Clamp(n, 1, BlockTypes.NotifyMaxLimit);
-            SetOpt("max", n);
-            OnPropertyChanged();
-        }
-    }
-
-    private bool GetBool(string key, bool fallback)
-    {
-        if (SelectedBlock?.Model.Opts[key] is JsonValue v && v.TryGetValue<bool>(out bool b)) return b;
-        return fallback;
-    }
-
-    private void SetOpt(string key, JsonNode? value)
-    {
-        if (SelectedBlock is null) return;
-        Session.Checkpoint();
-        SelectedBlock.Model.Opts[key] = value;
-        OptsText = SelectedBlock.Model.Opts.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
-        Session.NotifyLayoutChanged();
-    }
-
-    private void LoadOptions()
-    {
-        OptionChoices.Clear();
-        FlagChoices.Clear();
-        OptsError = "";
-        var b = SelectedBlock;
-        if (b is null)
-        {
-            OptsText = "";
-            return;
-        }
-        OptsText = b.Model.Opts.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
-
-        var flags = b.Type switch
-        {
-            BlockTypes.Mixer => BlockTypes.MixerParts,
-            BlockTypes.Obs => BlockTypes.ObsParts,
-            _ => Array.Empty<string>(),
-        };
-        foreach (var f in flags)
-        {
-            bool on = b.Model.Opts[f] is not JsonValue fv || !fv.TryGetValue<bool>(out bool fb) || fb;
-            FlagChoices.Add(new CheckItem(f, Loc.T($"Opts_{b.Type}_{f}"), on, c => SetOpt(c.Id, c.IsChecked)));
-        }
-
-        (string Key, IEnumerable<(string Id, string Title)> All)? spec = b.Type switch
-        {
-            BlockTypes.Apps => ("apps", Session.Config.Apps.Select(a => (a.Id, a.Title))),
-            BlockTypes.Servers => ("servers", Session.Config.Servers.Select(s => (s.Id, s.Name))),
-            BlockTypes.Ai => ("sources", AiSettings.KnownSources.Select(s => (s, Loc.T("Ai_" + s)))),
-            BlockTypes.Media => ("buttons", new[] { "prev", "playpause", "next", "stop", "volup", "voldown", "mute" }.Select(s => (s, Loc.T("Media_" + s)))),
-            BlockTypes.Power => ("buttons", BlockTypes.PowerButtons.Select(s => (s, Loc.T("Power_" + s)))),
-            BlockTypes.Keys => ("actions", (Session.Config.Actions ?? new List<ActionEntry>())
-                .Select(a => (a.Id, string.IsNullOrEmpty(a.Title) ? a.Id : a.Title))),
-            _ => null,
-        };
-        if (spec is null) return;
-
-        string key = spec.Value.Key;
-        var selected = (b.Model.Opts[key] as JsonArray)?.Select(n => n?.ToString() ?? "").ToHashSet() ?? new HashSet<string>();
-        foreach (var (id, title) in spec.Value.All)
-            OptionChoices.Add(new CheckItem(id, title, selected.Contains(id), _ => WriteChoices(key)));
-    }
-
-    private void WriteChoices(string key)
-    {
-        var arr = new JsonArray(OptionChoices.Where(c => c.IsChecked).Select(c => (JsonNode?)JsonValue.Create(c.Id)).ToArray());
-        SetOpt(key, arr);
-    }
-
-    [RelayCommand]
-    private void ApplyOpts()
-    {
-        if (SelectedBlock is null) return;
-        try
-        {
-            if (JsonNode.Parse(OptsText) is not JsonObject o)
-            {
-                OptsError = Loc.T("Opts_NotObject");
-                return;
-            }
-            Session.Checkpoint();
-            SelectedBlock.Model.Opts = o;
-            OptsError = "";
-            LoadOptions();
-            OnPropertyChanged(nameof(ClockWeather));
-            OnPropertyChanged(nameof(Clock24));
-            OnPropertyChanged(nameof(NotifyMax));
-            Session.NotifyLayoutChanged();
-        }
-        catch (JsonException e)
-        {
-            OptsError = e.Message;
-        }
     }
 }

@@ -9,7 +9,7 @@ const SHIFTS = [[0, 0], [2, 1], [1, 2], [-1, 1]];
 
 export function createNight(shiftEl) {
   let cfg = { night: null, dimWhenPcOffline: true, burnInShift: true };
-  let wakeUntil = 0, flashUntil = 0, flashTimer = null, pcOffline = false, lastDim = null, shift = 0;
+  let wakeUntil = 0, flashUntil = 0, flashTimer = null, pcOffline = false, lastDim = null, shift = 0, held = false;
 
   function inNight(now) {
     const n = cfg.night;
@@ -23,7 +23,7 @@ export function createNight(shiftEl) {
   function apply() {
     const night = inNight(new Date());
     const now = Date.now();
-    const dim = (night || (pcOffline && cfg.dimWhenPcOffline)) && now > wakeUntil && now > flashUntil;
+    const dim = !held && (night || (pcOffline && cfg.dimWhenPcOffline)) && now > wakeUntil && now > flashUntil;
     if (dim === lastDim) return;
     lastDim = dim;
     const level = cfg.night && cfg.night.brightness != null ? +cfg.night.brightness : 0.02;
@@ -52,6 +52,7 @@ export function createNight(shiftEl) {
   setInterval(doShift, SHIFT_MS);
 
   return {
+    isNight: () => inNight(new Date()),
     configure(layout) {
       cfg = {
         night: layout.night || null,
@@ -62,6 +63,8 @@ export function createNight(shiftEl) {
       apply();
     },
     setOffline(v) { if (pcOffline !== v) { pcOffline = v; apply(); } },
+    /** While the camera films (or asks), nothing is dimmed: the red frame must stay visible. */
+    hold(v) { if (held !== !!v) { held = !!v; apply(); } },
     /** Undims for ms (only matters while dimmed), then the usual rule applies again. */
     flash(ms) {
       flashUntil = Date.now() + ms;

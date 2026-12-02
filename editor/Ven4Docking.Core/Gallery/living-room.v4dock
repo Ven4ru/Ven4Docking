@@ -1,0 +1,40 @@
+{
+  "format": "ven4docking-layout",
+  "formatVersion": 1,
+  "name": "Гостиная",
+  "layout": {
+    "version": 0,
+    "orientation": "landscape",
+    "grid": {
+      "cols": 8,
+      "rows": 4
+    },
+    "screens": [
+      {
+        "id": "s1",
+        "name": "Гостиная",
+        "blocks": [
+          {"id": "b1", "type": "clock", "x": 0, "y": 0, "w": 4, "h": 2, "opts": {"weather": true, "h24": true}},
+          {"id": "b2", "type": "weather", "x": 4, "y": 0, "w": 2, "h": 2, "opts": {}}, {"id": "b3", "type": "venchik", "x": 6, "y": 0, "w": 2, "h": 2, "opts": {"caption": true}},
+          {"id": "b4", "type": "media", "x": 0, "y": 2, "w": 4, "h": 2, "opts": {"buttons": ["prev", "playpause", "next"], "cover": true}},
+          {"id": "b5", "type": "qr", "x": 4, "y": 2, "w": 2, "h": 2, "opts": {"text": ""}},
+          {"id": "b6", "type": "guest", "x": 6, "y": 2, "w": 1, "h": 1, "opts": {}}, {"id": "b7", "type": "phone", "x": 6, "y": 3, "w": 2, "h": 1, "opts": {"hotTemp": 45}}
+        ]
+      },
+      {
+        "id": "s2",
+        "name": "Таймер",
+        "blocks": [
+          {"id": "b8", "type": "timer", "x": 0, "y": 0, "w": 4, "h": 4, "opts": {"mode": "timer", "minutes": 10, "break": 5}},
+          {"id": "b9", "type": "calendar", "x": 4, "y": 0, "w": 4, "h": 2, "opts": {"days": 7, "max": 5}},
+          {"id": "b10", "type": "notify", "x": 4, "y": 2, "w": 4, "h": 2, "opts": {"max": 5}}
+        ]
+      }
+    ]
+  },
+  "theme": "paper",
+  "screensEn": [
+    "Living room",
+    "Timer"
+  ]
+}

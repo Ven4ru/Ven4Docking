@@ -6,7 +6,7 @@ using Ven4Docking.Editor.ViewModels;
 namespace Ven4Docking.Editor;
 
 /// <summary>
-/// Command line: <c>--section Phones|Screens|Apps|Buttons|Servers|Ai|Notify|Settings|About</c> opens a section,
+/// Command line: <c>--section Phones|Screens|Apps|Buttons|Servers|Ai|Notify|Alerts|Integrations|Modules|Camera|Settings|About</c> opens a section,
 /// <c>--wizard</c> opens the phone wizard (used for screenshots and by the tray menu of the agent),
 /// <c>--update</c> opens «О программе» and checks for a newer release (tray menu of the agent; installing needs the button).
 /// Environment: VEN4DOCKING_HOME (data folder), VEN4DOCKING_ADB_ONLY (adb serial prefix guard),

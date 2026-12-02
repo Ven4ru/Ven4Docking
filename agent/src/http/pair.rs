@@ -191,6 +191,10 @@ pub fn new_phone(id: &str, name: &str, model: Option<&str>, android: Option<&str
         night: Some(crate::config::Night { from: "23:00".into(), to: "07:00".into(), brightness: 0.02 }),
         dim_when_pc_offline: true,
         burn_in_shift: true,
+        theme: None,
+        accent_from_cover: false,
+        saver: None,
+        guest_hide: None,
         extra: Default::default(),
     }
 }

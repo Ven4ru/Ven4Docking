@@ -1,6 +1,7 @@
 // Shared block frame: a card with a header, a body and an error line.
 // A block that did not get its data shows the reason; other blocks keep working.
 import { h } from '../util.js';
+import { T } from '../i18n.js';
 
 export function frame(el, type, title) {
   const card = h('div', 'card blk blk-' + type);
@@ -19,7 +20,8 @@ export function frame(el, type, title) {
     error(text) {
       if (text === errShown) return;
       errShown = text;
-      err.textContent = text || '';
+      // reasons from the agent are Russian too: known ones have a translation
+      err.textContent = text ? T(text) : '';
       card.className = 'card blk blk-' + type + (text ? ' has-err' : '');
     },
   };
@@ -33,7 +35,7 @@ export function reason(state, errors, keys) {
   for (let i = 0; i < keys.length; i++) {
     if (state && state[keys[i]] != null) return null;
   }
-  return 'Нет данных от ПК';
+  return T('Нет данных от ПК');
 }
 
 /** Font size for big numbers that fits a w×h box. */

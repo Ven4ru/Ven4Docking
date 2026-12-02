@@ -114,6 +114,9 @@ public sealed partial class EditorSession : ObservableObject
         Restored?.Invoke();
     }
 
+    /// <summary>The layout or the config was replaced as a whole: every section rebuilds its items.</summary>
+    public void RaiseRestored() => Restored?.Invoke();
+
     private string Snapshot() => new JsonObject
     {
         ["config"] = JsonNode.Parse(JsonDefaults.Serialize(Config, indented: false)),
@@ -197,6 +200,9 @@ public sealed partial class EditorSession : ObservableObject
     /// <summary>Error of <see cref="SaveAsync"/> when an action of «Кнопки» would be refused by the agent.</summary>
     public const string ActionsError = "actions";
 
+    /// <summary>Error of <see cref="SaveAsync"/> when a 1.2 setting would be refused; the first block is the section.</summary>
+    public const string ConfigError = "config";
+
     /// <summary>Saves config and the current layout. Refuses (and highlights) an invalid layout, spec §11.</summary>
     public async Task<SaveResult> SaveAsync()
     {
@@ -206,6 +212,10 @@ public sealed partial class EditorSession : ObservableObject
         var actionIssues = ActionValidator.Validate(Config);
         if (actionIssues.Count > 0)
             return new SaveResult(false, ActionsError, actionIssues.Select(i => i.ActionId).Distinct().ToList());
+
+        var configIssues = ConfigValidator.Validate(Config);
+        if (configIssues.Count > 0)
+            return new SaveResult(false, ConfigError, new[] { configIssues[0].Section, Loc.T("ConfigIssue_" + configIssues[0].Kind) });
 
         string phoneId = CurrentPhone?.Id ?? PhoneChoice.DraftId;
         SaveResult result;

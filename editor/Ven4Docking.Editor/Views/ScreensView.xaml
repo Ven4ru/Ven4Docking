@@ -3,6 +3,18 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:Ven4Docking.Editor.Services"
              xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf">
+    <UserControl.Resources>
+        <!-- an app or an action of an imported file: the text shows exactly what it would do -->
+        <DataTemplate x:Key="ImportItemTemplate">
+            <StackPanel Margin="0,0,0,8">
+                <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Title}">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                </CheckBox>
+                <TextBox Text="{Binding Details, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Style="{StaticResource Mono}"
+                         MaxHeight="140" VerticalScrollBarVisibility="Auto" Margin="26,2,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
     <Grid Margin="20,16,20,16">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="256"/>
@@ -11,7 +23,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- Left: screens + palette -->
-        <DockPanel Grid.Column="0" Margin="0,0,16,0">
+        <DockPanel Grid.Column="0" Margin="0,0,16,0" Visibility="{Binding IsPicking, Converter={StaticResource Vis}, ConverterParameter=invert}">
             <TextBlock DockPanel.Dock="Top" Text="{l:L Screens_Title}" Style="{StaticResource H2}"/>
             <StackPanel DockPanel.Dock="Top">
                 <ListBox ItemsSource="{Binding Screens}" SelectedItem="{Binding SelectedScreen}" MaxHeight="200">
@@ -51,20 +63,11 @@
                     <Button Style="{StaticResource IconButton}" Content="&#xE70D;" Command="{Binding MoveScreenDownCommand}" ToolTip="{l:L Common_Down}" Margin="0,0,4,0"/>
                     <Button Style="{StaticResource IconButton}" Content="&#xE74D;" Command="{Binding DeleteScreenCommand}" ToolTip="{l:L Screens_Delete}"/>
                 </StackPanel>
-                <TextBlock Text="{l:L Screens_Templates}" Style="{StaticResource Hint}" Margin="0,12,0,4"/>
-                <ItemsControl ItemsSource="{Binding Templates}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button Height="26" Padding="8,0" Margin="0,0,4,4" FontWeight="Normal"
-                                    Content="{Binding Title}"
-                                    Command="{Binding DataContext.ApplyTemplateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding Id}"/>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <WrapPanel Margin="0,10,0,0">
+                    <Button Height="28" Padding="10,0" Margin="0,0,4,4" Content="{l:L Gallery_Open}" Command="{Binding OpenGalleryCommand}" ToolTip="{l:L Gallery_OpenHint}"/>
+                    <Button Height="28" Padding="10,0" Margin="0,0,4,4" Content="{l:L Import_Open}" Command="{Binding ImportLayoutCommand}" ToolTip="{l:L Import_OpenHint}"/>
+                    <Button Height="28" Padding="10,0" Margin="0,0,4,4" Content="{l:L Export_Open}" Command="{Binding OpenExportCommand}" ToolTip="{l:L Export_OpenHint}"/>
+                </WrapPanel>
                 <TextBlock Text="{l:L Screens_Palette}" Style="{StaticResource H2}" Margin="0,14,0,2"/>
                 <TextBlock Text="{l:L Screens_PaletteHint}" Style="{StaticResource Hint}" Margin="0,0,0,8"/>
             </StackPanel>
@@ -93,14 +96,50 @@
             </ScrollViewer>
         </DockPanel>
 
+        <!-- Left while a layout is being picked: the gallery -->
+        <DockPanel Grid.Column="0" Margin="0,0,16,0" Visibility="{Binding IsPicking, Converter={StaticResource Vis}}">
+            <TextBlock DockPanel.Dock="Top" Text="{l:L Gallery_Title}" Style="{StaticResource H2}"
+                       Visibility="{Binding IsImport, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+            <TextBlock DockPanel.Dock="Top" Text="{l:L Import_Title}" Style="{StaticResource H2}"
+                       Visibility="{Binding IsImport, Converter={StaticResource Vis}}"/>
+            <TextBlock DockPanel.Dock="Top" Text="{l:L Import_Subtitle}" Style="{StaticResource Hint}"
+                       Visibility="{Binding IsImport, Converter={StaticResource Vis}}"/>
+            <TextBlock DockPanel.Dock="Top" Text="{l:L Gallery_Subtitle}" Style="{StaticResource Hint}" Margin="0,0,0,8"
+                       Visibility="{Binding IsImport, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
+            <ListBox ItemsSource="{Binding Gallery}" SelectedItem="{Binding SelectedGallery}"
+                     Visibility="{Binding IsImport, Converter={StaticResource Vis}, ConverterParameter=invert}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding Hint}" Style="{StaticResource Hint}" FontSize="11"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
         <!-- Center: phone preview with grid overlay -->
         <DockPanel Grid.Column="1">
-            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10" Visibility="{Binding IsPicking, Converter={StaticResource Vis}, ConverterParameter=invert}">
                 <TextBlock Style="{StaticResource H2}" Margin="0">
                     <Run Text="{l:L Screens_Preview}"/><Run Text=" · "/><Run Text="{Binding SelectedScreen.Name, Mode=OneWay}"/>
                 </TextBlock>
                 <TextBlock Text="{l:L Screens_PreviewHint}" Style="{StaticResource Hint}"/>
             </StackPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" Visibility="{Binding IsPicking, Converter={StaticResource Vis}}">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource IconButton}" Content="&#xE76B;" Margin="8,0,4,0" Command="{Binding PickedPrevCommand}" ToolTip="{l:L Gallery_Prev}"/>
+                    <Button Style="{StaticResource IconButton}" Content="&#xE76C;" Margin="0,0,12,0" Command="{Binding PickedNextCommand}" ToolTip="{l:L Gallery_Next}"/>
+                    <Button Content="{l:L Gallery_Cancel}" Command="{Binding CancelPickingCommand}" Margin="0,0,8,0"/>
+                    <Button Content="{l:L Gallery_Apply}" Command="{Binding ApplyPickedCommand}" Style="{StaticResource PrimaryButton}" Padding="16,0"
+                            ToolTip="{l:L Gallery_ApplyHint}"/>
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding PickedTitle}" Style="{StaticResource H2}" Margin="0" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding PickedScreenText}" Style="{StaticResource Hint}"/>
+                </StackPanel>
+            </DockPanel>
             <!-- No WebView2 Runtime: a compact notice above the frame (inside it, the text collided with the grid lines). -->
             <Border x:Name="NoWebViewNote" DockPanel.Dock="Top" Style="{StaticResource WarnNote}" Padding="10,6" Margin="0,0,0,10"
                     HorizontalAlignment="Center" Visibility="Collapsed">
@@ -120,7 +159,7 @@
             <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" Foreground="{DynamicResource StatusWarning}" Margin="0,8,0,0"
                        Visibility="{Binding Message, Converter={StaticResource Vis}}"/>
 
-            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" VerticalAlignment="Top" HorizontalAlignment="Center">
+            <Viewbox DockPanel.Dock="Top" Stretch="Uniform" StretchDirection="DownOnly" VerticalAlignment="Top" HorizontalAlignment="Center">
                 <Border Background="#05070B" CornerRadius="22" Padding="16" BorderBrush="#2A3240" BorderThickness="2">
                     <Grid Width="{Binding PreviewWidth}" Height="{Binding PreviewHeight}" ClipToBounds="True">
                         <!-- WebView2CompositionControl is created in code only when the runtime is installed:
@@ -128,8 +167,10 @@
                         <ContentControl x:Name="PreviewHost" Focusable="False"/>
                         <!-- Plain panel background without WebView2; the explanation is NoWebViewNote above the frame. -->
                         <Border x:Name="NoWebView" Background="#0B0E14" Visibility="Collapsed"/>
-                        <Canvas x:Name="GridLines" IsHitTestVisible="False"/>
+                        <Canvas x:Name="GridLines" IsHitTestVisible="False"
+                                Visibility="{Binding IsPicking, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
                         <Canvas x:Name="Overlay" Background="Transparent" AllowDrop="True"
+                                Visibility="{Binding IsPicking, Converter={StaticResource Vis}, ConverterParameter=invert}"
                                 DragOver="Overlay_DragOver" Drop="Overlay_Drop" MouseLeftButtonDown="Overlay_MouseDown">
                             <ItemsControl ItemsSource="{Binding SelectedScreen.Blocks}">
                                 <ItemsControl.ItemsPanel>
@@ -184,10 +225,120 @@
                     </Grid>
                 </Border>
             </Viewbox>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                <StackPanel>
+                    <!-- picked layout: what comes with it -->
+                    <StackPanel Visibility="{Binding IsPicking, Converter={StaticResource Vis}}">
+                        <Border Style="{StaticResource WarnNote}" Visibility="{Binding HasImportItems, Converter={StaticResource Vis}}">
+                            <StackPanel>
+                                <TextBlock Text="{l:L Import_ItemsTitle}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{l:L Import_ItemsHint}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,8"/>
+                                <ItemsControl ItemsSource="{Binding ImportApps}" ItemTemplate="{StaticResource ImportItemTemplate}"/>
+                                <ItemsControl ItemsSource="{Binding ImportActions}" ItemTemplate="{StaticResource ImportItemTemplate}"/>
+                            </StackPanel>
+                        </Border>
+                        <CheckBox Content="{Binding PickedThemeText}" IsChecked="{Binding ApplyTheme}" Margin="0,0,0,8"
+                                  Visibility="{Binding PickedThemeText, Converter={StaticResource Vis}}"/>
+                        <TextBlock Text="{Binding PickedAutoText}" Style="{StaticResource Hint}" Margin="0,0,0,8"
+                                   Visibility="{Binding PickedAutoText, Converter={StaticResource Vis}}"/>
+                        <Border Style="{StaticResource Card}" Visibility="{Binding DroppedText, Converter={StaticResource Vis}}">
+                            <StackPanel>
+                                <TextBlock Text="{l:L Import_Dropped}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                <TextBlock Text="{Binding DroppedText}" Style="{StaticResource Hint}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- export -->
+                    <Border Style="{StaticResource Card}" Visibility="{Binding IsExporting, Converter={StaticResource Vis}}">
+                        <StackPanel>
+                            <TextBlock Text="{l:L Export_Title}" Style="{StaticResource H2}"/>
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock DockPanel.Dock="Left" Text="{l:L Export_Name}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBox Text="{Binding ExportName, UpdateSourceTrigger=PropertyChanged}" MaxLength="64"/>
+                            </DockPanel>
+                            <CheckBox Content="{l:L Export_Actions}" IsChecked="{Binding ExportActions}"/>
+                            <TextBlock Text="{Binding ExportList}" Style="{StaticResource Hint}" Margin="26,0,0,0"/>
+                            <TextBlock Text="{l:L Export_ActionsHint}" Style="{StaticResource Hint}" Margin="26,0,0,6"/>
+                            <CheckBox Content="{l:L Export_Qr}" IsChecked="{Binding ExportQr}" Visibility="{Binding ExportHasQr, Converter={StaticResource Vis}}"/>
+                            <TextBlock Text="{l:L Export_Never}" Style="{StaticResource Hint}" Margin="0,4,0,10"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="{l:L Export_Save}" Command="{Binding SaveExportCommand}" Style="{StaticResource PrimaryButton}" Padding="16,0" Margin="0,0,8,0"/>
+                                <Button Content="{l:L Gallery_Cancel}" Command="{Binding CancelExportCommand}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- automation: when → show a screen -->
+                    <Border Style="{StaticResource Card}" Visibility="{Binding IsPicking, Converter={StaticResource Vis}, ConverterParameter=invert}">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{l:L Auto_Add}" Command="{Binding AddAutoRuleCommand}"/>
+                                <TextBlock Text="{Binding AutoTitle}" Style="{StaticResource H2}" Margin="0" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <TextBlock Text="{l:L Auto_Hint}" Style="{StaticResource Hint}" Margin="0,4,0,0"/>
+                            <ItemsControl ItemsSource="{Binding AutoRules}" Margin="0,8,0,0" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="8" Margin="0,0,0,6" CornerRadius="6" BorderThickness="1"
+                                                Background="{DynamicResource SurfaceRaised}" BorderBrush="{DynamicResource BorderBrush}">
+                                            <DockPanel>
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="8,0,0,0">
+                                                    <Button Style="{StaticResource IconButton}" Content="&#xE70E;" ToolTip="{l:L Common_Up}" Margin="0,0,4,0"
+                                                            Command="{Binding DataContext.AutoRuleUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                                    <Button Style="{StaticResource IconButton}" Content="&#xE70D;" ToolTip="{l:L Common_Down}" Margin="0,0,4,0"
+                                                            Command="{Binding DataContext.AutoRuleDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                                    <Button Style="{StaticResource IconButton}" Content="&#xE74D;" ToolTip="{l:L Common_Delete}"
+                                                            Command="{Binding DataContext.DeleteAutoRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                                </StackPanel>
+                                                <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Enabled}" ToolTip="{l:L Auto_Enabled}" VerticalAlignment="Top" Margin="0,6,4,0"/>
+                                                <StackPanel>
+                                                    <WrapPanel>
+                                                        <ComboBox Width="140" Margin="0,0,6,4" ItemsSource="{Binding Kinds}" SelectedValuePath="Id" SelectedValue="{Binding Kind}"
+                                                                  AutomationProperties.Name="{l:L Auto_When}">
+                                                            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}"/></DataTemplate></ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <TextBox Width="130" Margin="0,0,6,4" Text="{Binding Exe, UpdateSourceTrigger=LostFocus}" ToolTip="{l:L Auto_ExeHint}"
+                                                                 Visibility="{Binding IsProcess, Converter={StaticResource Vis}}"/>
+                                                        <StackPanel Orientation="Horizontal" Margin="0,0,6,4" Visibility="{Binding IsTime, Converter={StaticResource Vis}}">
+                                                            <TextBox Width="60" Text="{Binding From, UpdateSourceTrigger=LostFocus}" ToolTip="{l:L Auto_From}"/>
+                                                            <TextBlock Text="–" VerticalAlignment="Center" Margin="4,0"/>
+                                                            <TextBox Width="60" Text="{Binding To, UpdateSourceTrigger=LostFocus}" ToolTip="{l:L Auto_To}"/>
+                                                        </StackPanel>
+                                                        <ComboBox Width="130" Margin="0,0,6,4" ItemsSource="{Binding Levels}" SelectedValuePath="Id" SelectedValue="{Binding Level}"
+                                                                  Visibility="{Binding IsAlert, Converter={StaticResource Vis}}">
+                                                            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}"/></DataTemplate></ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <TextBlock Text="→" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                                                        <ComboBox Width="120" Margin="0,0,0,4" ItemsSource="{Binding ScreenChoices}" SelectedValuePath="Id" SelectedValue="{Binding Screen}"
+                                                                  AutomationProperties.Name="{l:L Auto_Screen}">
+                                                            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                    </WrapPanel>
+                                                    <ItemsControl ItemsSource="{Binding Days}" Visibility="{Binding IsTime, Converter={StaticResource Vis}}">
+                                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate><CheckBox Content="{Binding Title}" IsChecked="{Binding IsChecked}" Margin="0,0,10,0"/></DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <TextBlock Text="{Binding Problem}" Foreground="{DynamicResource StatusDanger}" FontSize="11" TextWrapping="Wrap"
+                                                               Visibility="{Binding Problem, Converter={StaticResource Vis}}"/>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
         </DockPanel>
 
         <!-- Right: block properties -->
-        <Border Grid.Column="2" Style="{StaticResource Card}" Margin="16,0,0,0" VerticalAlignment="Stretch">
+        <Border Grid.Column="2" Style="{StaticResource Card}" Margin="16,0,0,0" VerticalAlignment="Stretch"
+                Visibility="{Binding IsPicking, Converter={StaticResource Vis}, ConverterParameter=invert}">
             <Grid>
                 <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource Vis}, ConverterParameter=invert}">
                     <TextBlock Text="{l:L Props_Title}" Style="{StaticResource H2}"/>
@@ -217,10 +368,36 @@
                             <TextBox Grid.Row="2" Grid.Column="4" Text="{Binding SelectedBlock.H, UpdateSourceTrigger=LostFocus}"/>
                         </Grid>
 
-                        <StackPanel Visibility="{Binding IsClock, Converter={StaticResource Vis}}" Margin="0,0,0,8">
-                            <CheckBox Content="{l:L Opts_ClockWeather}" IsChecked="{Binding ClockWeather}"/>
-                            <CheckBox Content="{l:L Opts_Clock24}" IsChecked="{Binding Clock24}"/>
-                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding OptionFields}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,6">
+                                        <CheckBox Content="{Binding Title}" IsChecked="{Binding Flag}" Visibility="{Binding IsFlag, Converter={StaticResource Vis}}"/>
+                                        <DockPanel Visibility="{Binding IsNumber, Converter={StaticResource Vis}}">
+                                            <TextBox DockPanel.Dock="Right" Width="64" Text="{Binding Number, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{Binding Title}"/>
+                                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        </DockPanel>
+                                        <StackPanel Visibility="{Binding IsChoice, Converter={StaticResource Vis}}">
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                                            <ComboBox ItemsSource="{Binding Choices}" SelectedValuePath="Id" SelectedValue="{Binding Choice}" AutomationProperties.Name="{Binding Title}">
+                                                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}"/></DataTemplate></ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Visibility="{Binding IsText, Converter={StaticResource Vis}}">
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                                            <TextBox Text="{Binding Text, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{Binding Title}"/>
+                                        </StackPanel>
+                                        <StackPanel Visibility="{Binding IsLines, Converter={StaticResource Vis}}">
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                                            <TextBox Text="{Binding Lines, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" Height="72" VerticalScrollBarVisibility="Auto"
+                                                     AutomationProperties.Name="{Binding Title}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource StatusDanger}" FontSize="11" TextWrapping="Wrap"
+                                                   Visibility="{Binding Error, Converter={StaticResource Vis}}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
 
                         <StackPanel Visibility="{Binding OptionChoicesTitle, Converter={StaticResource Vis}}" Margin="0,0,0,8">
                             <TextBlock Text="{Binding OptionChoicesTitle}" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
@@ -233,22 +410,6 @@
                             </ItemsControl>
                             <TextBlock Text="{l:L Opts_EmptyList}" Style="{StaticResource Hint}"
                                        Visibility="{Binding OptionChoices.Count, Converter={StaticResource Vis}, ConverterParameter=invert}"/>
-                        </StackPanel>
-
-                        <StackPanel Visibility="{Binding FlagChoicesTitle, Converter={StaticResource Vis}}" Margin="0,0,0,8">
-                            <TextBlock Text="{Binding FlagChoicesTitle}" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
-                            <ItemsControl ItemsSource="{Binding FlagChoices}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <CheckBox Content="{Binding Title}" IsChecked="{Binding IsChecked}"/>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-
-                        <StackPanel Visibility="{Binding IsNotify, Converter={StaticResource Vis}}" Margin="0,0,0,8" Orientation="Horizontal">
-                            <TextBlock Text="{l:L Opts_NotifyMax}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBox Width="60" Text="{Binding NotifyMax, UpdateSourceTrigger=LostFocus}"/>
                         </StackPanel>
 
                         <TextBlock Text="{Binding OptionsHint}" Style="{StaticResource Hint}" Margin="0,0,0,8"

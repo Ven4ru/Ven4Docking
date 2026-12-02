@@ -3,6 +3,8 @@
 //! Flags: --no-tray (headless), --console (log to stderr too).
 //!        --firewall add|remove: only change the firewall rules «Ven4Docking» for this exe and exit
 //!        (needs elevation; exit code 0 = done). No tray, server or data folder in this mode.
+//!        --camera install|remove: register / unregister the virtual camera source of the «Камера» module
+//!        (needs elevation; exit code 0 = done).
 //! Env: VEN4DOCKING_HOME (data dir), VEN4DOCKING_PORT (override config port),
 //!      VEN4DOCKING_PANEL_DIR, VEN4DOCKING_APK_DIR,
 //!      VEN4DOCKING_LISTEN (address to listen on, default 0.0.0.0; 127.0.0.1 for development builds and
@@ -10,13 +12,17 @@
 
 use std::net::SocketAddr;
 use std::sync::Arc;
-use ven4docking_agent::{config, discovery, firewall, http, logging, metrics, obs, platform, poll, state::AppState, update};
+use ven4docking_agent::{config, discovery, feeds, firewall, http, logging, metrics, obs, platform, poll, state::AppState, update};
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if let Some(i) = args.iter().position(|a| a == "--firewall") {
         let action = args.get(i + 1).map(String::as_str).unwrap_or("");
         std::process::exit(firewall::run_cli(action));
+    }
+    if let Some(i) = args.iter().position(|a| a == "--camera") {
+        let action = args.get(i + 1).map(String::as_str).unwrap_or("");
+        std::process::exit(ven4docking_agent::camera::install::run_cli(action));
     }
     let no_tray = args.iter().any(|a| a == "--no-tray");
     let console = args.iter().any(|a| a == "--console");
@@ -25,6 +31,7 @@ fn main() {
     let _ = std::fs::create_dir_all(&paths.home);
     let _ = std::fs::create_dir_all(&paths.layouts);
     let _ = std::fs::create_dir_all(&paths.icons);
+    let _ = std::fs::create_dir_all(&paths.status_d);
     logging::init(paths.log.clone(), console);
 
     let (mut cfg, load_err) = match config::Config::load_or_create(&paths.config) {
@@ -75,6 +82,7 @@ fn main() {
                 tokio::spawn(discovery::run(listen_ip, st_rt.discovery_port, st_rt.port));
                 tokio::spawn(obs::run(st_rt.clone()));
                 tokio::spawn(update::run(st_rt.clone()));
+                tokio::spawn(feeds::run(st_rt.clone()));
                 let listener = match tokio::net::TcpListener::bind((listen_ip, st_rt.port)).await {
                     Ok(l) => l,
                     Err(e) => {

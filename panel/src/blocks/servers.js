@@ -2,6 +2,7 @@
 // opts: {servers: ["site", ...] (default: all), cpuWarn, cpuHot, ramWarn, ramHot, diskWarn, diskHot}
 import { h, esc, fmtB, levelColor, ago, upFmt, clamp } from '../util.js';
 import { frame, reason } from './common.js';
+import { T } from '../i18n.js';
 
 function sbar(lbl, pct, txt, warn, hot) {
   return '<div class="bar"><span class="bl">' + lbl + '</span><div class="track"><div class="fill" style="width:'
@@ -9,7 +10,7 @@ function sbar(lbl, pct, txt, warn, hot) {
 }
 
 export function render(el, opts) {
-  const f = frame(el, 'servers', 'Серверы');
+  const f = frame(el, 'servers', T('Серверы'));
   const grid = h('div', 'sv-grid');
   f.body.appendChild(grid);
   let html = '', cardW = '100%', baseCols = 1, fitFor = '';
@@ -45,26 +46,26 @@ export function render(el, opts) {
       const list = (s.servers || []).filter((x) => !opts.servers || !opts.servers.length || opts.servers.indexOf(x.id) >= 0);
       if (!list.length) {
         f.aux.textContent = '';
-        const e = '<div class="empty">Серверы не заданы: добавьте их в Ven4Docking на ПК</div>';
+        const e = '<div class="empty">' + T('Серверы не заданы: добавьте их в Ven4Docking на ПК') + '</div>';
         if (e !== html) grid.innerHTML = html = e;
         return;
       }
       let ok = 0;
       list.forEach((x) => { if (x.status === 'ok') ok++; });
-      f.aux.textContent = ok === list.length ? 'все ' + list.length + ' в норме' : 'в норме ' + ok + ' из ' + list.length;
+      f.aux.textContent = ok === list.length ? T('все ') + list.length + T(' в норме') : T('в норме ') + ok + T(' из ') + list.length;
       f.aux.style.color = ok === list.length ? 'var(--ok)' : 'var(--warn)';
       const out = list.map((x) => {
         const m = x.m || {};
         const col = x.status === 'ok' ? 'var(--ok)' : x.status === 'noagent' ? 'var(--warn)' : 'var(--hot)';
         const pc = x.ping == null || x.ping >= 400 ? 'var(--hot)' : x.ping >= 150 ? 'var(--warn)' : 'var(--text)';
-        const ping = x.ping == null ? 'нет пинга' : x.ping + ' мс' + (x.pingKind === 'tcp' ? '*' : '');
-        const bars = sbar('ЦП', m.cpu, m.cpu == null ? '—' : '<b>' + Math.round(m.cpu) + '%</b>', o('cpuWarn', 70), o('cpuHot', 90))
-          + sbar('ОЗУ', m.ramPct, m.ramPct == null ? '—' : '<b>' + Math.round(m.ramPct) + '%</b> ' + fmtB(m.ramTotal), o('ramWarn', 85), o('ramHot', 95))
-          + sbar('Диск', m.diskPct, m.diskPct == null ? '—' : '<b>' + Math.round(m.diskPct) + '%</b> ' + fmtB(m.diskTotal), o('diskWarn', 80), o('diskHot', 90));
+        const ping = x.ping == null ? T('нет пинга') : x.ping + T(' мс') + (x.pingKind === 'tcp' ? '*' : '');
+        const bars = sbar(T('ЦП'), m.cpu, m.cpu == null ? '—' : '<b>' + Math.round(m.cpu) + '%</b>', o('cpuWarn', 70), o('cpuHot', 90))
+          + sbar(T('ОЗУ'), m.ramPct, m.ramPct == null ? '—' : '<b>' + Math.round(m.ramPct) + '%</b> ' + fmtB(m.ramTotal), o('ramWarn', 85), o('ramHot', 95))
+          + sbar(T('Диск'), m.diskPct, m.diskPct == null ? '—' : '<b>' + Math.round(m.diskPct) + '%</b> ' + fmtB(m.diskTotal), o('diskWarn', 80), o('diskHot', 90));
         const ft = x.status === 'ok'
-          ? '<div class="ft num">LA ' + (m.load ? (+m.load[0]).toFixed(2) : '—') + ' · ядер ' + (m.cores || '—') + ' · вкл. ' + upFmt(m.uptime) + '</div>'
-          : '<div class="ft bad">' + esc(x.err || (x.status === 'down' ? 'не отвечает' : 'нет данных'))
-            + (x.age != null ? ' · данные ' + ago(x.age) + ' назад' : '') + '</div>';
+          ? '<div class="ft num">LA ' + (m.load ? (+m.load[0]).toFixed(2) : '—') + T(' · ядер ') + (m.cores || '—') + T(' · вкл. ') + upFmt(m.uptime) + '</div>'
+          : '<div class="ft bad">' + esc(x.err || (x.status === 'down' ? T('не отвечает') : T('нет данных')))
+            + (x.age != null ? T(' · данные ') + ago(x.age) + T(' назад') : '') + '</div>';
         return '<div class="sv-cell" style="width:' + cardW + '"><div class="sv' + (x.status === 'down' ? ' down' : '') + (x.status !== 'ok' ? ' old' : '') + '">'
           + '<div class="sv-hd"><i class="dot" style="background:' + col + '"></i><span class="nm">' + esc(x.name) + '</span>'
           + '<span class="pg num" style="color:' + pc + '">' + ping + '</span></div><div class="bars">' + bars + '</div>' + ft + '</div></div>';

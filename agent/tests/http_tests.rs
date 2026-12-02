@@ -153,7 +153,7 @@ async fn layout_put_validates_and_bumps_version() {
 #[tokio::test]
 async fn state_returns_only_requested_keys_with_errors() {
     let e = env("state");
-    let media = MediaInfo { title: "T".into(), artist: "A".into(), app: "chrome".into(), playing: true, can_next: false, can_prev: false, can_play_pause: true };
+    let media = MediaInfo { title: "T".into(), artist: "A".into(), app: "chrome".into(), playing: true, can_next: false, cover: None, can_prev: false, can_play_pause: true };
     e.st.set_block("media", serde_json::to_value(&media).unwrap(), None);
     e.st.set_block("cpu", json!({"load": 6.1, "cores": [5, 12], "freqMhz": 3500, "temp": null, "boardTemp": 27.9}), None);
     let (s, v) = call(&e.st, "192.168.1.50", "GET", "/api/v1/state?blocks=cpu,gpu,media", &[("authorization", &bearer(&e.token))], None).await;

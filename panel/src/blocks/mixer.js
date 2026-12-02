@@ -4,6 +4,7 @@
 // A slider follows the finger and sends at most 5 times a second (POST /api/v1/audio).
 import { h, esc, clamp } from '../util.js';
 import { frame, reason, press } from './common.js';
+import { T } from '../i18n.js';
 
 const SEND_MS = 200;
 const HOLD_MS = 1500; // after a change the panel keeps its own value until the PC has caught up
@@ -15,7 +16,7 @@ const MIC_OFF = MIC + '<path d="M4.3 3 3 4.3 19.7 21l1.3-1.3z"/>';
 function svg(p) { return '<svg viewBox="0 0 24 24">' + p + '</svg>'; }
 
 export function render(el, opts, ctx) {
-  const f = frame(el, 'mixer', 'Микшер');
+  const f = frame(el, 'mixer', T('Микшер'));
   const show = (k) => opts[k] !== false;
   const out = h('div', 'mx-row mx-out');
   out.setAttribute('role', 'button');
@@ -37,7 +38,7 @@ export function render(el, opts, ctx) {
 
   out.addEventListener('click', () => {
     if (!audio || !audio.outputs || !audio.outputs.length) return;
-    let html = '<div class="pk-hd">Вывод звука</div>';
+    let html = '<div class="pk-hd">' + T('Вывод звука') + '</div>';
     audio.outputs.forEach((o, i) => {
       const on = audio.output && audio.output.id === o.id;
       html += '<div class="pk-it' + (on ? ' on' : '') + '" data-i="' + i + '">' + esc(o.name) + '</div>';
@@ -64,7 +65,7 @@ export function render(el, opts, ctx) {
   function paintMic() {
     mic.className = 'mx-row mx-mic' + (micMuted ? ' off' : '');
     mic.querySelector('.ic').innerHTML = svg(micMuted ? MIC_OFF : MIC);
-    mic.querySelector('.tg').textContent = micMuted ? 'выкл' : 'вкл';
+    mic.querySelector('.tg').textContent = micMuted ? T('выкл') : T('вкл');
   }
 
   // ---------- program rows ----------
@@ -134,7 +135,7 @@ export function render(el, opts, ctx) {
     for (let i = 0; i < els.length; i++) {
       if (els[i].getBoundingClientRect().bottom > bottom) { els[i].style.display = 'none'; hidden++; }
     }
-    if (hidden) f.aux.textContent = 'ещё ' + hidden;
+    if (hidden) f.aux.textContent = T('ещё ') + hidden;
   }
 
   return {
@@ -144,10 +145,10 @@ export function render(el, opts, ctx) {
       if (why) return;
       audio = s.audio;
       const now = Date.now();
-      out.querySelector('.nm').textContent = audio.output && audio.output.name ? audio.output.name : 'Нет устройства вывода';
+      out.querySelector('.nm').textContent = audio.output && audio.output.name ? audio.output.name : T('Нет устройства вывода');
       mic.style.display = audio.mic ? '' : 'none';
       if (audio.mic) {
-        mic.querySelector('.nm').textContent = audio.mic.name || 'Микрофон';
+        mic.querySelector('.nm').textContent = audio.mic.name || T('Микрофон');
         if (now > micHold) micMuted = !!audio.mic.muted;
         paintMic();
       }
@@ -158,7 +159,7 @@ export function render(el, opts, ctx) {
         sig = nsig;
         list.innerHTML = '';
         Object.keys(rows).forEach((k) => { if (!apps.some((a) => String(a.pid) === k)) delete rows[k]; });
-        if (!apps.length) list.appendChild(h('div', 'empty', 'Сейчас ничего не звучит'));
+        if (!apps.length) list.appendChild(h('div', 'empty', T('Сейчас ничего не звучит')));
         apps.forEach((a) => {
           if (!rows[a.pid]) rows[a.pid] = makeRow(a);
           list.appendChild(rows[a.pid].el);

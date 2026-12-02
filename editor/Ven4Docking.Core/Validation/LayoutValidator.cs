@@ -14,10 +14,16 @@ public static class IssueKinds
     public const string ProgramScreens = "programScreens";
     /// <summary>Every screen is a program screen: nothing to show in the normal swipe order.</summary>
     public const string NoMainScreen = "noMainScreen";
+    /// <summary>Broken rules of «Автоматика»; same word as the agent's answer.</summary>
+    public const string Auto = "auto";
 }
 
 /// <summary>One problem that blocks saving. <see cref="BlockIds"/> are the blocks to highlight.</summary>
-public sealed record LayoutIssue(string Kind, string? ScreenId, IReadOnlyList<string> BlockIds);
+public sealed record LayoutIssue(string Kind, string? ScreenId, IReadOnlyList<string> BlockIds)
+{
+    /// <summary>Rules of «Автоматика» with a problem (only for <see cref="IssueKinds.Auto"/>).</summary>
+    public IReadOnlyList<string> RuleIds { get; init; } = Array.Empty<string>();
+}
 
 /// <summary>
 /// Same rules as the agent (spec §4): blocks do not overlap and stay inside the grid, 1–10 screens;
@@ -68,6 +74,9 @@ public static class LayoutValidator
                         new[] { screen.Blocks[i].Id, screen.Blocks[j].Id }));
             }
         }
+        var badRules = AutoValidator.BadRules(layout);
+        if (badRules.Count > 0)
+            issues.Add(new LayoutIssue(IssueKinds.Auto, null, Array.Empty<string>()) { RuleIds = badRules });
         return issues;
     }
 

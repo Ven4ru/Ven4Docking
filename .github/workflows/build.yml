@@ -1,4 +1,6 @@
 # Ven4Docking: checks and build on every push/PR to main; a tag vX.Y.Z also publishes a GitHub release.
+# The optional camera module (vcam/ + android/camera/) is packed by build.ps1 into Ven4Docking-Camera-X.Y.Z.zip
+# when both parts exist; the release then carries it next to the installer (the editor installs it from there).
 # Packaging reuses build.ps1 (same layout as local builds), the agent is built for x86_64-pc-windows-msvc
 # (agent/.cargo/config.toml defaults to the gnu target for machines without Visual Studio).
 #
@@ -60,7 +62,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             agent/target
-          key: cargo-${{ runner.os }}-${{ hashFiles('agent/Cargo.lock') }}
+            vcam/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('agent/Cargo.lock', 'vcam/Cargo.lock') }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -95,11 +98,16 @@ jobs:
       - name: Agent tests
         working-directory: agent
         run: cargo test --target $env:AGENT_TARGET
+      - name: Camera DLL tests
+        if: hashFiles('vcam/Cargo.toml') != ''
+        working-directory: vcam
+        run: cargo test --target $env:AGENT_TARGET
       - name: Panel lint
         working-directory: panel
         run: |
           npm ci --no-audit --no-fund
           npm run lint
+          npm test
       - name: Editor tests
         run: dotnet test editor/Ven4Docking.Editor.sln -c Release
       - name: Launcher tests
@@ -117,7 +125,7 @@ jobs:
           "ANDROID_KEYSTORE_FILE=$ks" >> $env:GITHUB_ENV
 
       # ---------------------------------------------------------------- build + package
-      - name: Build (agent, panel, editor, APK, installer, zip)
+      - name: Build (agent, panel, editor, APK, camera module, installer, zip)
         env:
           ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -133,6 +141,7 @@ jobs:
           path: |
             dist/Ven4Docking-Setup-*.exe
             dist/Ven4Docking-*.zip
+            dist/Ven4Docking-Camera-*.zip
             dist/ven4docking-launcher-*.apk
             dist/SHA256SUMS
           if-no-files-found: error
@@ -155,8 +164,15 @@ jobs:
         run: |
           cd dist
           sha256sum -c SHA256SUMS
+          shopt -s nullglob
+          # the camera module package is optional: uploaded when the build made it
+          files=(Ven4Docking-Setup-*.exe Ven4Docking-[0-9]*.zip ven4docking-launcher-*.apk Ven4Docking-Camera-*.zip SHA256SUMS)
+          notes="Установщик для Windows 10/11 — Ven4Docking-Setup-*.exe. Лаунчер для телефона ставится из редактора (мастер «Подключить телефон»). Контрольные суммы — SHA256SUMS."
+          if compgen -G "Ven4Docking-Camera-*.zip" > /dev/null; then
+            notes="$notes Модуль «Камера» (Ven4Docking-Camera-*.zip) ставится из редактора: «Модули» → «Камера» → «Установить»."
+          fi
           gh release create "${{ github.ref_name }}" \
             --repo "${{ github.repository }}" \
             --title "Ven4Docking ${{ github.ref_name }}" \
-            --notes "Установщик для Windows 10/11 — Ven4Docking-Setup-*.exe. Лаунчер для телефона ставится из редактора (мастер «Подключить телефон»). Контрольные суммы — SHA256SUMS." \
-            Ven4Docking-Setup-*.exe Ven4Docking-*.zip ven4docking-launcher-*.apk SHA256SUMS
+            --notes "$notes" \
+            "${files[@]}"

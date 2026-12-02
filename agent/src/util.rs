@@ -60,6 +60,11 @@ pub fn host_name() -> String {
     sysinfo::System::host_name().unwrap_or_else(|_| std::env::var("COMPUTERNAME").unwrap_or_else(|_| "PC".into()))
 }
 
+/// FNV-1a 32: fingerprint of a JSON value or a picture (not a security hash).
+pub fn fnv1a(data: &[u8]) -> u32 {
+    data.iter().fold(0x811c_9dc5, |h, b| (h ^ *b as u32).wrapping_mul(0x0100_0193))
+}
+
 pub fn round1(x: f64) -> f64 {
     (x * 10.0).round() / 10.0
 }

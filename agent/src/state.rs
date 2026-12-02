@@ -12,7 +12,7 @@ use crate::servers::Watch;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Instant;
 
 /// What a phone reported about itself (POST /api/v1/phone), kept in memory.
@@ -21,13 +21,20 @@ pub struct PhoneStatus {
     pub info: serde_json::Map<String, Value>,
     pub last_seen: Option<f64>,
     pub last_state: Option<Instant>,
+    /// last error of the panel page written to the journal (at most one per 10 s)
+    pub last_panel_error: Option<Instant>,
 }
+
+/// How long a link sent from the editor stays on the panels.
+pub const QR_LIFE: f64 = 1800.0;
 
 /// Latest value of a data block + error text when there is no value.
 #[derive(Debug, Clone)]
 pub struct BlockData {
     pub value: Value,
     pub err: Option<String>,
+    /// when it was measured (the panel shows the age of old data)
+    pub t: Instant,
 }
 
 pub struct AppState {
@@ -63,12 +70,20 @@ pub struct AppState {
     pub wol: Mutex<Option<(Instant, Option<crate::wol::Adapter>)>>,
     /// Latest release seen by the update check.
     pub update: Mutex<crate::update::UpdateState>,
+    /// 1.2: alert states, files of status.d, album cover, link sent from the editor (text, unix time).
+    pub alerts: Mutex<crate::alerts::Engine>,
+    pub status_dir: Mutex<crate::status_d::StatusDir>,
+    pub cover: Mutex<Option<Arc<crate::metrics::cover::Cover>>>,
+    pub qr: Mutex<Option<(String, f64)>>,
+    /// 1.3: module «Камера» (nothing runs while it is off).
+    pub camera: crate::camera::Camera,
 }
 
 impl AppState {
     pub fn new(paths: Paths, cfg: Config, admin_key: String, actions: Box<dyn Actions>) -> AppState {
         let port = cfg.port;
         let (obs_tx, obs_rx) = tokio::sync::mpsc::channel(8);
+        let camera = crate::camera::Camera::new(paths.camera_module.clone(), paths.home.join("networks.json"));
         let st = AppState {
             paths,
             port,
@@ -95,6 +110,11 @@ impl AppState {
             obs_rx: Mutex::new(Some(obs_rx)),
             wol: Mutex::new(None),
             update: Mutex::new(Default::default()),
+            alerts: Mutex::new(Default::default()),
+            status_dir: Mutex::new(Default::default()),
+            cover: Mutex::new(None),
+            qr: Mutex::new(None),
+            camera,
         };
         st.load_layouts();
         st
@@ -172,7 +192,28 @@ impl AppState {
     }
 
     pub fn set_block(&self, key: &'static str, value: Value, err: Option<String>) {
-        self.data.lock().unwrap().insert(key, BlockData { value, err });
+        self.data.lock().unwrap().insert(key, BlockData { value, err, t: Instant::now() });
+    }
+
+    pub fn has_value(&self, key: &str) -> bool {
+        self.data.lock().unwrap().get(key).is_some_and(|d| !d.value.is_null())
+    }
+
+    /// Reads status.d (only changed files); the editor asks for it too.
+    pub fn scan_status(&self) -> crate::status_d::Scan {
+        self.status_dir.lock().unwrap().scan(&self.paths.status_d, crate::ai::unix_now())
+    }
+
+    /// Link sent from the editor, while it is not older than 30 min.
+    pub fn qr_value(&self) -> Value {
+        let mut q = self.qr.lock().unwrap();
+        if q.as_ref().is_some_and(|(_, t)| crate::ai::unix_now() - t > QR_LIFE) {
+            *q = None;
+        }
+        match q.as_ref() {
+            Some((text, t)) => serde_json::json!({"text": text, "ts": t}),
+            None => Value::Null,
+        }
     }
 
     /// Agent's own CPU (% of the whole machine since the previous call) and working set.

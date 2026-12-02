@@ -102,6 +102,77 @@ public sealed partial class PhoneCard : ObservableObject
         get => Entry?.BurnInShift ?? true;
         set => Edit(e => e.BurnInShift = value);
     }
+
+    // ---------- 1.2: panel theme, screen saver, guest mode ----------
+
+    /// <summary>«Как в программе» is the empty id.</summary>
+    public IReadOnlyList<Choice> Themes { get; } = new[] { new Choice("", Loc.T("PanelTheme_default")) }
+        .Concat(PanelThemes.All.Select(t => new Choice(t, Loc.T("PanelTheme_" + t)))).ToList();
+
+    public string Theme
+    {
+        get => PanelThemes.IsKnown(Entry?.Theme) ? Entry!.Theme! : "";
+        set
+        {
+            if (value is null || value == Theme) return;
+            Edit(e => e.Theme = value.Length == 0 ? null : value);
+        }
+    }
+
+    public bool AccentFromCover
+    {
+        get => Entry?.AccentFromCover ?? false;
+        set => Edit(e => e.AccentFromCover = value);
+    }
+
+    private void EditSaver(Action<SaverSettings> change, [System.Runtime.CompilerServices.CallerMemberName] string? prop = null) =>
+        Edit(e => change(e.Saver ??= new SaverSettings()), prop);
+
+    public bool SaverEnabled
+    {
+        get => Entry?.Saver?.Enabled ?? false;
+        set => EditSaver(s => s.Enabled = value);
+    }
+
+    public string SaverAfter
+    {
+        get => (Entry?.Saver ?? new SaverSettings()).AfterMin.ToString();
+        set
+        {
+            if (int.TryParse(value, out int n) && Math.Clamp(n, SaverSettings.MinAfter, SaverSettings.MaxAfter).ToString() != SaverAfter)
+                EditSaver(s => s.AfterMin = Math.Clamp(n, SaverSettings.MinAfter, SaverSettings.MaxAfter));
+            OnPropertyChanged();
+        }
+    }
+
+    public bool SaverVenchik
+    {
+        get => Entry?.Saver?.Venchik ?? true;
+        set => EditSaver(s => s.Venchik = value);
+    }
+
+    public bool SaverWeather
+    {
+        get => Entry?.Saver?.Weather ?? true;
+        set => EditSaver(s => s.Weather = value);
+    }
+
+    private IReadOnlyList<CheckItem>? _guestItems;
+
+    /// <summary>What the guest mode hides on this phone.</summary>
+    public IReadOnlyList<CheckItem> GuestItems
+    {
+        get
+        {
+            if (_guestItems is not null) return _guestItems;
+            var hidden = Entry?.GuestHide ?? GuestHide.Default;
+            return _guestItems = GuestHide.Choices
+                .Select(t => new CheckItem(t, Loc.T("Block_" + t), hidden.Contains(t), _ => WriteGuest())).ToList();
+        }
+    }
+
+    private void WriteGuest() =>
+        Edit(e => e.GuestHide = GuestItems.Where(i => i.IsChecked).Select(i => i.Id).ToList(), nameof(GuestItems));
 }
 
 public sealed class PairItem

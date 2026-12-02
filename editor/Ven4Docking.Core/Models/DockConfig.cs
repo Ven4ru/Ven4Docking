@@ -24,6 +24,15 @@ public sealed class DockConfig
     public NotifySettings? Notify { get; set; }
     public WolSettings? Wol { get; set; }
 
+    // 1.2 (spec 1.2 §4)
+    public AlertSettings? Alerts { get; set; }
+    public CallSettings? Call { get; set; }
+    public GameSettings? Games { get; set; }
+    public CalendarSettings? Calendar { get; set; }
+
+    // 1.3 (spec 1.3 §11): phones allowed to stream their camera, only with the camera module installed
+    public CameraSettings? Camera { get; set; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
 
@@ -92,6 +101,12 @@ public sealed class PhoneEntry
     public NightSettings? Night { get; set; }
     public bool? DimWhenPcOffline { get; set; }
     public bool? BurnInShift { get; set; }
+
+    // 1.2. Theme null = config.theme; Saver null = off; GuestHide null = the usual set.
+    public string? Theme { get; set; }
+    public bool? AccentFromCover { get; set; }
+    public SaverSettings? Saver { get; set; }
+    public List<string>? GuestHide { get; set; }
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }

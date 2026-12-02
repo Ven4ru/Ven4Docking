@@ -11,10 +11,13 @@
 
 Ven4Docking превращает старый телефон на Android в постоянно включённую панель рядом с компьютером:
 часы и погода, загрузка процессора и видеокарты, память, диски, сеть, что сейчас играет, состояние ваших серверов,
-лимиты нейросетей, кнопки запуска приложений и медиакнопки. Экраны листаются свайпом, ночью панель приглушается.
+лимиты нейросетей, кнопки запуска приложений и медиакнопки, тревоги, звонки, календарь и талисман Венчик. Экраны листаются свайпом,
+ночью панель приглушается.
 
 <p align="center"><img src="docs/screenshots/panel-main.png" width="800" alt="Главный экран панели: часы и погода, процессор, видеокарта, память, сеть, диски, нейросети, медиа и приложения"></p>
 <p align="center"><img src="docs/screenshots/panel-servers.png" width="800" alt="Экран серверов: пинг, процессор, память и диск каждого сервера"></p>
+<p align="center"><img src="docs/screenshots/panel-day.png" width="800" alt="Экран «Рабочий день»: календарь, звонок, Венчик, помодоро, сборки GitHub и QR-ссылка"></p>
+<p align="center"><img src="docs/screenshots/panel-themes.png" width="800" alt="Темы панели «Неон», «Терминал», «Бумага» и заставка"></p>
 <p align="center"><img src="docs/screenshots/editor.png" width="800" alt="Редактор: экраны и блоки на сетке с живым предпросмотром"></p>
 
 Состоит из трёх частей:
@@ -49,20 +52,37 @@ Ven4Docking превращает старый телефон на Android в п�
 ## Экраны, блоки и приложения
 
 - **Экраны** — у каждого телефона до 10 экранов, сетка 8×4. Перетащите блок из палитры, двигайте и растягивайте его, справа — настройки блока. «Сохранить» — и панель на телефоне перестроится без перезагрузки. Блоки не могут пересекаться — редактор подсветит ошибку.
-- **Блоки:** часы, погода, процессор, видеокарта, память, диски, сеть, нейросети, приложения, медиа, серверы, телефон (заряд и температура), питание, кнопки, микшер, OBS, уведомления. Любой блок можно поставить несколько раз или не ставить совсем.
+- **Блоки:** часы, погода, процессор, видеокарта, память, диски, сеть, нейросети, приложения, медиа, серверы, телефон (заряд и температура), питание, кнопки, микшер, OBS, уведомления, состояние, перезагрузка, тревоги, звонок, Венчик, таймер, гость, календарь, GitHub, YouTube, игра, ссылка (QR). Любой блок можно поставить несколько раз или не ставить совсем.
 - **Приложения** — добавляются из меню «Пуск», как exe-файл, ссылка или команда с параметрами; значки извлекаются сами, порядок меняется перетаскиванием. Телефон может запускать только то, что есть в этом списке.
 - **Кнопки** — сочетания клавиш, заготовленный текст, цепочки шагов (клавиши, текст, паузы, запуск приложения), выключение микрофона и переключение вывода звука (наушники ↔ колонки). Есть готовый шаблон для Discord. Нажатия не доходят до окон, запущенных от имени администратора, и часть игр с античитом их не принимает.
 - **Питание** — блокировка, сон, перезагрузка и выключение; кнопку нужно удерживать 2 секунды, у перезагрузки и выключения есть 10 секунд на отмену. Если ПК выключен, на телефоне есть кнопка «Включить ПК» (Wake-on-LAN: надёжнее по кабелю, включение по сети должно быть разрешено в BIOS/UEFI).
 - **Экраны программ** — экран можно привязать к программе (например, `obs64.exe`): пока она запущена, на панели появляется плашка «открыть». Для OBS есть свой блок: стрим и запись, сцены, звук источников, потерянные кадры (через встроенный в OBS 28+ WebSocket; пароль хранится зашифрованным средствами Windows).
 - **Уведомления** — уведомления Windows на панели только от выбранных приложений; для каждого — счётчик, заголовок или текст целиком, общий режим «на стене только счётчики».
 - **Серверы** — по SSH с вашим ключом из `%USERPROFILE%\.ssh` и проверкой `known_hosts`; «Проверить подключение» объясняет ошибку понятными словами.
+- **Тревоги** — сервер не отвечает, перегрев, заканчивается место, проблема в файле состояния: полоса поверх экрана, вспышка и (по желанию) звук, кнопка «Понял». Пороги, задержка и тихие часы — в разделе «Тревоги».
+- **Автоматика** — «когда → показать экран»: запущена программа или игра, идёт звонок, есть тревога, настало время. Ничего, кроме переключения экрана, автоматика не делает.
+- **Звонок** — какая программа занимает микрофон и сколько, выключатель микрофона и выбор вывода звука. Сам звук и окна программ не читаются.
+- **Файлы состояния** — любая программа может положить файл в `%APPDATA%\Ven4Docking\status.d` и появиться на панели: [описание](docs/status-d.md).
+- **Календарь** — по вашей ссылке ICS (https); ссылка хранится зашифрованной средствами Windows, есть режим «только занятость». **GitHub** — сборки и выпуски публичных хранилищ без входа. **YouTube** — последний ролик канала по RSS.
+- **Гость** — одно касание прячет личные блоки, вернуть — удержание 2 секунды. **Заставка** — большие часы, погода и Венчик. **Темы панели** — тёмная, бирюзовая, зелёная, светлая, «Терминал», «Неон», «Бумага», акцент по обложке трека.
+- **Галерея и обмен** — готовые раскладки, экспорт и импорт файлом `.v4dock`. Пароли, ключи, серверы и ссылки в файл не попадают; при импорте видно, что именно будет запускаться, и без вашего согласия не добавится ни одна программа или кнопка.
 - **Настройки** — тема (как у Ven4Tools), язык (русский/английский), город для погоды, автозапуск агента, порт, OBS, включение по сети.
 - **Обновления** — агент раз в сутки проверяет выпуски на GitHub и сообщает о новой версии; редактор ставит её по кнопке (с проверкой контрольной суммы). Новый лаунчер на телефон ставит редактор — кнопка «Обновить лаунчер» в разделе «Телефоны», по кабелю или через отладку по Wi-Fi; сам лаунчер ничего не скачивает и не устанавливает.
+
+## Камера телефона как веб-камера (модуль, 1.3)
+
+Необязательный модуль «Камера»: камера телефона на стене становится камерой «Ven4Docking» в Zoom, Teams, Discord, Telegram и браузере. Только видео (720p 30 кадров/с или 480p 15), без звука и без записи.
+
+- **Ставится из редактора**: «Модули» → «Камера» → «Установить» — на ПК (Windows 11 один раз попросит права администратора, чтобы зарегистрировать камеру) и на телефон по adb. Своих ярлыков и значка в списке приложений у модуля нет; удаляется там же. Без модуля Ven4Docking работает как раньше, а у лаунчера нет разрешения на камеру.
+- **Включается только человеком**: «Включить» в редакторе — и «Да» на телефоне, или удержание кнопки блока «Камера» на панели. Пока камера работает, на панели красная рамка и полоса «Идёт съёмка», на телефоне — уведомление. Камера сама выключается, если программа на ПК минуту не берёт кадры, пропала связь, погас экран, телефон перегрелся или прошло 4 часа.
+- **Сеть**: в частной сети камера работает сразу. Если Windows отметила сеть как общедоступную, редактор один раз спросит «Это ваша сеть?» и запомнит её по роутеру — другая сеть с тем же именем останется закрытой.
+- **Windows 10**: виртуальной камеры нет — редактор покажет, как взять поток в OBS по локальному адресу.
+- Видео декодирует видеокарта ПК (без неё — процессор). Кадры не пишутся ни на диск, ни в журнал и уходят только на этот ПК.
 
 ## Приватность
 
 - Никакой телеметрии и аналитики.
-- Сеть наружу — только: [open-meteo.com](https://open-meteo.com) (погода и поиск города), GitHub Releases (проверка обновлений), `dl.google.com` (platform-tools, только с согласия), SSH к вашим собственным серверам.
+- Сеть наружу — только: [open-meteo.com](https://open-meteo.com) (погода и поиск города), GitHub Releases (проверка обновлений), `dl.google.com` (platform-tools, только с согласия), SSH к вашим собственным серверам, а если вы поставили такие блоки — ваша ссылка календаря, `api.github.com` (без входа) и RSS `www.youtube.com`.
 - Агент отвечает только устройствам из локальной сети; телефон входит по своему токену (на ПК хранится только хеш). API редактора доступен только с самого ПК (`127.0.0.1`) по ключу из `%APPDATA%\Ven4Docking\admin.key`.
 - Уведомления Windows агент читает, только если вы включили это в редакторе (по умолчанию выключено), и отдаёт только привязанным телефонам и только от выбранных приложений; текст — лишь там, где вы это разрешили.
 - Все настройки и журналы — в `%APPDATA%\Ven4Docking` на вашем ПК.
@@ -77,7 +97,7 @@ Ven4Docking превращает старый телефон на Android в п�
 
 ```powershell
 ./build.ps1          # агент, панель, редактор, APK, установщик и zip -> dist\
-./build.ps1 -Test    # то же + cargo test, npm run lint, dotnet test, тесты лаунчера (JVM)
+./build.ps1 -Test    # то же + cargo test, npm run lint и npm test, dotnet test, тесты лаунчера (JVM)
 ```
 
 Результат: `dist\Ven4Docking-Setup-X.Y.Z.exe`, `dist\Ven4Docking-X.Y.Z.zip` (копия установленной папки), `dist\ven4docking-launcher-X.Y.Z.apk`, `dist\SHA256SUMS`.
@@ -113,7 +133,7 @@ Ven4Docking превращает старый телефон на Android в п�
 
 ## Семейство Ven4verse
 
-Ven4Docking — часть семейства Ven4verse: [ven4tools.ru](https://ven4tools.ru).
+Ven4Docking — часть семейства [Ven4verse](https://ven4tools.ru/ven4verse.html).
 
 ---
 
@@ -122,7 +142,8 @@ Ven4Docking — часть семейства Ven4verse: [ven4tools.ru](https://
 ## English
 
 **Ven4Docking turns an old Android phone into a wall-mounted touch panel for your PC:** clock and weather, CPU/GPU load,
-memory, disks, network, now playing, the state of your servers, AI usage limits, app launch buttons and media keys.
+memory, disks, network, now playing, the state of your servers, AI usage limits, app launch buttons, media keys, alerts,
+calls, calendar and Venchik the mascot.
 Screens are swiped, the panel dims at night.
 
 Three parts:
@@ -157,20 +178,37 @@ Uninstall via Settings → Apps. Your settings (`%APPDATA%\Ven4Docking`) are kep
 ### Screens, blocks and apps
 
 - **Screens** — up to 10 per phone, an 8×4 grid. Drag a block from the palette, move and resize it, block settings are on the right. Save — the phone panel rebuilds without reloading. Blocks may not overlap; the editor highlights the problem.
-- **Blocks:** clock, weather, CPU, GPU, memory, disks, network, AI limits, apps, media, servers, phone (battery and temperature), power, buttons, mixer, OBS, notifications. Any block can be used several times or not at all.
+- **Blocks:** clock, weather, CPU, GPU, memory, disks, network, AI limits, apps, media, servers, phone (battery and temperature), power, buttons, mixer, OBS, notifications, status, restart, alerts, call, Venchik, timer, guest, calendar, GitHub, YouTube, game, link (QR). Any block can be used several times or not at all.
 - **Apps** — from the Start menu, an exe, a link or a command with arguments; icons are extracted automatically, reorder by dragging. The phone can launch only what is in this list.
 - **Buttons** — key combinations, canned text, step chains (keys, text, pauses, app launch), microphone mute and audio output switching (headphones ↔ speakers). A ready-made Discord template is included. Key presses do not reach windows running as administrator, and some games with anti-cheat ignore them.
 - **Power** — lock, sleep, restart and shut down; hold a button for 2 seconds, restart and shutdown can be cancelled within 10 seconds. When the PC is off, the phone shows "Turn on PC" (Wake-on-LAN: more reliable over a cable, wake on LAN must be enabled in BIOS/UEFI).
 - **Program screens** — a screen can be bound to a program (e.g. `obs64.exe`): while it runs, the panel shows an "open" plate. OBS has its own block: stream and recording, scenes, source audio, dropped frames (through the WebSocket built into OBS 28+; the password is stored encrypted by Windows).
 - **Notifications** — Windows notifications on the panel only from the apps you pick; per app — a counter, the title or the full text, plus a "counters only on the wall" mode.
 - **Servers** — over SSH with your key from `%USERPROFILE%\.ssh` and a `known_hosts` check; "Test connection" explains failures in plain words.
+- **Alerts** — a server is down, overheating, low disk space, a problem in a status file: a bar over the screen, a flash and (optionally) a sound, "Got it" button. Limits, delays and quiet hours are in the Alerts section.
+- **Automation** — "when → show a screen": a program or a game runs, a call is on, there is an alert, it is time. Switching the screen is all it can do.
+- **Call** — which program uses the microphone and for how long, a mic switch and the output device. No audio or windows are read.
+- **Status files** — any program can drop a file into `%APPDATA%\Ven4Docking\status.d` and appear on the panel: [format](docs/status-d.md).
+- **Calendar** — by your ICS link (https), stored encrypted by Windows, with a "busy only" mode. **GitHub** — builds and releases of public repositories, no sign-in. **YouTube** — the newest video of a channel by RSS.
+- **Guest** — one tap hides private blocks, hold for 2 seconds to bring them back. **Screen saver** — a big clock, weather and Venchik. **Panel themes** — dark, teal, green, light, Terminal, Neon, Paper, accent from the album cover.
+- **Gallery and sharing** — ready layouts, export and import as a `.v4dock` file. Passwords, keys, servers and links never get into it; on import you see exactly what would be launched, and nothing is added without your consent.
 - **Settings** — theme (as in Ven4Tools), language (Russian/English), weather city, agent autostart, port, OBS, wake on LAN.
 - **Updates** — the agent checks GitHub releases once a day and tells you about a new version; the editor installs it with one button (checksum verified). The editor also installs the new launcher on the phone — "Update launcher" under Phones, over a cable or wireless debugging; the launcher itself never downloads or installs anything.
+
+### Phone camera as a webcam (module, 1.3)
+
+The optional "Camera" module turns the phone on the wall into the "Ven4Docking" camera for Zoom, Teams, Discord, Telegram and browsers. Video only (720p 30 fps or 480p 15), no sound, no recording.
+
+- **Installed from the editor**: Modules → Camera → Install — on the PC (Windows 11 asks for administrator rights once to register the camera) and on the phone over adb. No shortcuts and no icon in the app list; removed in the same place. Without the module Ven4Docking works as before, and the launcher has no camera permission.
+- **Turned on only by a person**: "Turn on" in the editor and "Yes" on the phone, or holding the Camera block button on the panel. While it runs, the panel shows a red frame and a "Camera is on" bar, the phone shows a notification. It turns itself off if no PC program takes frames for a minute, the connection drops, the screen goes off, the phone overheats or after 4 hours.
+- **Network**: on a private network the camera works at once. If Windows marks the network as public, the editor asks once "Is this your network?" and remembers it by the router — another network with the same name stays closed.
+- **Windows 10**: there is no virtual camera — the editor shows how to take the stream into OBS by a local address.
+- The PC's video card decodes the video (the processor without one). Frames are never written to disk or to logs and go only to this PC.
 
 ### Privacy
 
 - No telemetry or analytics.
-- Outgoing network: [open-meteo.com](https://open-meteo.com) (weather, city search), GitHub Releases (update check), `dl.google.com` (platform-tools, only with consent), SSH to your own servers. Nothing else.
+- Outgoing network: [open-meteo.com](https://open-meteo.com) (weather, city search), GitHub Releases (update check), `dl.google.com` (platform-tools, only with consent), SSH to your own servers, and, if you add such blocks, your calendar link, `api.github.com` (no sign-in) and `www.youtube.com` RSS. Nothing else.
 - The agent answers only devices on the local network; a phone signs in with its own token (the PC keeps only a hash). The editor API is reachable only from the PC itself (`127.0.0.1`) with the key in `%APPDATA%\Ven4Docking\admin.key`.
 - The agent reads Windows notifications only if you turn this on in the editor (off by default), and serves them only to paired phones and only from the apps you pick; the text — only where you allowed it.
 - All settings and logs stay in `%APPDATA%\Ven4Docking` on your PC.
@@ -183,7 +221,7 @@ Needs Rust (stable), Node.js 20+, .NET 10 SDK, JDK 17+ with the Android SDK (`AN
 
 ```powershell
 ./build.ps1          # agent, panel, editor, APK, installer and zip -> dist\
-./build.ps1 -Test    # the same + cargo test, npm run lint, dotnet test, launcher JVM tests
+./build.ps1 -Test    # the same + cargo test, npm run lint and npm test, dotnet test, launcher JVM tests
 ```
 
 Output: `dist\Ven4Docking-Setup-X.Y.Z.exe`, `dist\Ven4Docking-X.Y.Z.zip` (a copy of the installed folder), `dist\ven4docking-launcher-X.Y.Z.apk`, `dist\SHA256SUMS`.
@@ -217,4 +255,4 @@ That's the panel's night mode (23:00–07:00 by default). Hours and brightness a
 
 ### The Ven4verse family
 
-Ven4Docking is part of the Ven4verse family: [ven4tools.ru](https://ven4tools.ru).
+Ven4Docking is part of the [Ven4verse](https://ven4tools.ru/ven4verse.html) family.

@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Camera module: a separate APK without a launcher icon. The launcher binds to its CameraService
+// (signature permission), so it must be signed with the same key as the launcher.
+android {
+    namespace 'ru.ven4tools.docking.camera'
+    compileSdk 34
+    buildToolsVersion '34.0.0'
+
+    defaultConfig {
+        applicationId 'ru.ven4tools.docking.camera'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.3.0'
+    }
+
+    // Same signing scheme as android/app: release key from the environment (CI), otherwise the debug key.
+    def releaseKeystore = System.getenv('ANDROID_KEYSTORE_FILE')
+    signingConfigs {
+        release {
+            if (releaseKeystore) {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASS')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASS') ?: System.getenv('ANDROID_KEYSTORE_PASS')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig releaseKeystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    // JVM unit tests (src/test) only; nothing is added to the APK
+    testImplementation 'junit:junit:4.13.2'
+    // real org.json for the tests (android.jar has only stubs)
+    testImplementation 'org.json:json:20240303'
+}

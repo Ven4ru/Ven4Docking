@@ -4,6 +4,7 @@
 // muted (state.audio.mic.muted), an output button shows the current device (state.audio.output.name).
 import { h } from '../util.js';
 import { tiles, iconEl } from './common.js';
+import { T } from '../i18n.js';
 
 const GLYPHS = {
   keys: '<path fill-rule="evenodd" d="M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm2 3v2h2V9zm4 0v2h2V9zm4 0v2h2V9zm4 0v2h2V9zM7 13.5v2h10v-2z"/>',
@@ -34,7 +35,7 @@ export function render(el, opts, ctx) {
   const items = [];
   let micMuted = null, micHold = 0;
 
-  if (!list.length) wrap.appendChild(h('div', 'empty', 'Кнопки не выбраны: добавьте их в Ven4Docking на ПК'));
+  if (!list.length) wrap.appendChild(h('div', 'empty', T('Кнопки не выбраны: добавьте их в Ven4Docking на ПК')));
   list.forEach((a) => {
     const it = h('div', 'ks ks-' + a.kind);
     it.setAttribute('role', 'button');
@@ -77,7 +78,7 @@ export function render(el, opts, ctx) {
       const au = s.audio;
       if (Date.now() > micHold) micMuted = au && au.mic ? !!au.mic.muted : null;
       items.forEach((x) => {
-        if (x.a.kind === 'mic') x.sub.textContent = micMuted == null ? '' : micMuted ? 'выключен' : 'включён';
+        if (x.a.kind === 'mic') x.sub.textContent = micMuted == null ? '' : micMuted ? T('выключен') : T('включён');
         else if (x.a.kind === 'audioOut') x.sub.textContent = au && au.output && au.output.name ? au.output.name : '';
         paint(x);
       });

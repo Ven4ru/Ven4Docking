@@ -116,18 +116,8 @@ pub fn parse_iso8601(s: &str) -> Option<f64> {
         }
         _ => return None,
     };
-    let days = days_from_civil(y, mo, d);
+    let days = crate::ics::days_from_civil(y, mo, d);
     Some((days * 86400 + h * 3600 + mi * 60 + se - offset) as f64 + frac)
-}
-
-fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = if y >= 0 { y } else { y - 399 } / 400;
-    let yoe = y - era * 400;
-    let mp = (m + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146097 + doe - 719468
 }
 
 pub fn unix_now() -> f64 {

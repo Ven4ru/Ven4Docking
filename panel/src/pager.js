@@ -5,6 +5,13 @@ import { h, forEach } from './util.js';
 export function createPager(pagerEl, trackEl, dotsEl, onChange) {
   let count = 1, page = 0;
   let sx = null, sy = 0, dx = 0, dragging = false, swallowClick = false;
+  let manual = null; // the person changed the page (swipe, dot, arrow)
+
+  function byHand(p) {
+    const was = page;
+    go(p);
+    if (manual && page !== was) manual();
+  }
 
   function setTransform(v) {
     trackEl.style.webkitTransform = v;
@@ -27,7 +34,7 @@ export function createPager(pagerEl, trackEl, dotsEl, onChange) {
     if (count > 1) {
       for (let i = 0; i < count; i++) {
         const d = h('i');
-        d.addEventListener('click', ((k) => () => go(k))(i));
+        d.addEventListener('click', ((k) => () => byHand(k))(i));
         dotsEl.appendChild(d);
       }
     }
@@ -53,7 +60,7 @@ export function createPager(pagerEl, trackEl, dotsEl, onChange) {
   function end() {
     if (dragging) {
       const t = pagerEl.clientWidth * 0.15;
-      go(dx < -t ? page + 1 : dx > t ? page - 1 : page);
+      byHand(dx < -t ? page + 1 : dx > t ? page - 1 : page);
     }
     sx = null; dragging = false;
   }
@@ -84,10 +91,10 @@ export function createPager(pagerEl, trackEl, dotsEl, onChange) {
     if (swallowClick) { e.stopPropagation(); e.preventDefault(); swallowClick = false; }
   }, true);
   window.addEventListener('keydown', (e) => {
-    if (e.keyCode === 39) go(page + 1);
-    if (e.keyCode === 37) go(page - 1);
+    if (e.keyCode === 39) byHand(page + 1);
+    if (e.keyCode === 37) byHand(page - 1);
   });
   window.addEventListener('resize', () => go(page, false));
 
-  return { setCount, go, page: () => page, count: () => count };
+  return { onManual(fn) { manual = fn; }, setCount, go, page: () => page, count: () => count };
 }

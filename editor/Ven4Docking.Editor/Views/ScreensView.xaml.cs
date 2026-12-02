@@ -174,7 +174,7 @@ html,body{margin:0;height:100%;background:#0B0E14;font-family:Segoe UI,sans-seri
 #n{position:absolute;right:16px;bottom:10px;font-size:18px;color:#5B6B82}
 </style></head><body><div id="g"></div><div id="n"></div><script>
 var names=__NAMES__;document.getElementById('n').textContent=__NOTE__;
-var sample={clock:'12:45',weather:'+3°',cpu:'12%',gpu:'40°C',ram:'53%',disks:'57%',net:'0.9 MB/s',ai:'15%',apps:'',media:'▶',servers:'49 ms',phone:'82%'};
+var sample={timer:'25:00',calendar:'10:00',game:'▶',qr:'▦',venchik:'◕‿◕',clock:'12:45',weather:'+3°',cpu:'12%',gpu:'40°C',ram:'53%',disks:'57%',net:'0.9 MB/s',ai:'15%',apps:'',media:'▶',servers:'49 ms',phone:'82%'};
 var cur=null,idx=0;
 function render(){if(!cur)return;var l=cur,s=l.screens[idx]||l.screens[0],g=document.getElementById('g');g.innerHTML='';if(!s)return;
 var cw=window.innerWidth/l.grid.cols,ch=window.innerHeight/l.grid.rows;

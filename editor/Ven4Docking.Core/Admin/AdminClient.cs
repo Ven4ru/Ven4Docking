@@ -28,6 +28,11 @@ public sealed class AdminClient : IDisposable
 {
     public const string KeyHeader = "X-Admin-Key";
 
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>The agent downloads the calendar for up to 20 s (spec 1.2 §8).</summary>
+    private static readonly TimeSpan CalendarTimeout = TimeSpan.FromSeconds(30);
+
     private readonly HttpClient _http;
     private readonly Func<string?> _key;
 
@@ -41,7 +46,7 @@ public sealed class AdminClient : IDisposable
     {
         var http = handler is null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
         http.BaseAddress = new Uri($"http://127.0.0.1:{port}/");
-        http.Timeout = TimeSpan.FromSeconds(10);
+        http.Timeout = CalendarTimeout + TimeSpan.FromSeconds(5); // each request has its own, shorter limit
         return new AdminClient(http, keyProvider);
     }
 
@@ -86,7 +91,8 @@ public sealed class AdminClient : IDisposable
             try
             {
                 var err = JsonNode.Parse(body) as JsonObject;
-                var blocks = (err?["blocks"] as JsonArray)?.Select(n => n?.GetValue<string>() ?? "").ToList();
+                // «auto» names rules, everything else names blocks
+                var blocks = ((err?["blocks"] ?? err?["rules"]) as JsonArray)?.Select(n => n?.GetValue<string>() ?? "").ToList();
                 return new SaveResult(false, err?["error"]?.GetValue<string>() ?? "bad-request", blocks);
             }
             catch (JsonException) { return new SaveResult(false, "bad-request"); }
@@ -143,6 +149,46 @@ public sealed class AdminClient : IDisposable
     public async Task<WolInfo> GetWolAsync(CancellationToken ct = default) =>
         await GetAsync<WolInfo>("admin/wol", ct).ConfigureAwait(false) ?? new WolInfo();
 
+    // ---- 1.2 ----
+
+    public async Task<StatusDResponse> GetStatusDAsync(CancellationToken ct = default) =>
+        await GetAsync<StatusDResponse>("admin/status-d", ct).ConfigureAwait(false) ?? new StatusDResponse();
+
+    /// <summary>POST /admin/calendar/test {urlDpapi}: the link travels encrypted, as in config.json.</summary>
+    public async Task<CalendarTestResult> TestCalendarAsync(string urlDpapi, CancellationToken ct = default) =>
+        await SendAsync<CalendarTestResult>(HttpMethod.Post, "admin/calendar/test", new { urlDpapi }, ct, CalendarTimeout).ConfigureAwait(false)
+        ?? new CalendarTestResult { Ok = false, Error = "empty response" };
+
+    /// <summary>POST /admin/qr {text}: shows a link on the «QR» blocks; an empty text removes it.</summary>
+    public Task SendQrAsync(string text, CancellationToken ct = default) =>
+        SendAsync(HttpMethod.Post, "admin/qr", new { text }, ct);
+
+    public async Task<AlertsResponse> GetAlertsAsync(CancellationToken ct = default) =>
+        await GetAsync<AlertsResponse>("admin/alerts", ct).ConfigureAwait(false) ?? new AlertsResponse();
+
+    // ---- 1.3: camera module (an agent without it answers 404: AdminException.AgentTooOld) ----
+
+    public async Task<CameraStatus> GetCameraAsync(CancellationToken ct = default) =>
+        await GetAsync<CameraStatus>("admin/camera", ct).ConfigureAwait(false) ?? new CameraStatus();
+
+    /// <summary>POST /admin/camera {op:"start", phone}: the phone asks «Включить камеру для ПК?»; state becomes «asking».</summary>
+    public async Task<CameraOpResult> StartCameraAsync(string phoneId, CancellationToken ct = default) =>
+        await SendAsync<CameraOpResult>(HttpMethod.Post, "admin/camera", new { op = "start", phone = phoneId }, ct).ConfigureAwait(false)
+        ?? new CameraOpResult { Ok = false, Error = "empty response" };
+
+    public async Task<CameraOpResult> StopCameraAsync(CancellationToken ct = default) =>
+        await SendAsync<CameraOpResult>(HttpMethod.Post, "admin/camera", new { op = "stop" }, ct).ConfigureAwait(false)
+        ?? new CameraOpResult { Ok = false, Error = "empty response" };
+
+    /// <summary>POST /admin/camera {op:"trustNetwork", gatewayMac}: «Это ваша сеть? Запомнить» for the network shown.</summary>
+    public async Task<CameraOpResult> TrustNetworkAsync(string gatewayMac, CancellationToken ct = default) =>
+        await SendAsync<CameraOpResult>(HttpMethod.Post, "admin/camera", new { op = "trustNetwork", gatewayMac }, ct).ConfigureAwait(false)
+        ?? new CameraOpResult { Ok = false, Error = "empty response" };
+
+    public async Task<CameraOpResult> ForgetNetworkAsync(string gatewayMac, CancellationToken ct = default) =>
+        await SendAsync<CameraOpResult>(HttpMethod.Post, "admin/camera", new { op = "forgetNetwork", gatewayMac }, ct).ConfigureAwait(false)
+        ?? new CameraOpResult { Ok = false, Error = "empty response" };
+
     // ---- plumbing ----
 
     private async Task<T?> GetAsync<T>(string path, CancellationToken ct)
@@ -158,14 +204,14 @@ public sealed class AdminClient : IDisposable
         await EnsureOk(resp, ct).ConfigureAwait(false);
     }
 
-    private async Task<T?> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
+    private async Task<T?> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct, TimeSpan? timeout = null)
     {
-        using var resp = await RawAsync(method, path, body, ct).ConfigureAwait(false);
+        using var resp = await RawAsync(method, path, body, ct, timeout).ConfigureAwait(false);
         await EnsureOk(resp, ct).ConfigureAwait(false);
         return await resp.Content.ReadFromJsonAsync<T>(JsonDefaults.Options, ct).ConfigureAwait(false);
     }
 
-    private async Task<HttpResponseMessage> RawAsync(HttpMethod method, string path, object? body, CancellationToken ct)
+    private async Task<HttpResponseMessage> RawAsync(HttpMethod method, string path, object? body, CancellationToken ct, TimeSpan? timeout = null)
     {
         using var req = new HttpRequestMessage(method, path);
         string? key = _key();
@@ -179,9 +225,11 @@ public sealed class AdminClient : IDisposable
             };
             req.Content = new StringContent(json, Encoding.UTF8, "application/json");
         }
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(timeout ?? DefaultTimeout);
         try
         {
-            return await _http.SendAsync(req, ct).ConfigureAwait(false);
+            return await _http.SendAsync(req, limit.Token).ConfigureAwait(false);
         }
         catch (HttpRequestException e) { throw new AdminException(null, e.Message, e); }
         catch (TaskCanceledException e) when (!ct.IsCancellationRequested) { throw new AdminException(null, "timeout", e); }
