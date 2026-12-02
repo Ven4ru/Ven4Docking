@@ -839,4 +839,20 @@ public class CameraStringsTests
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    [Theory]
+    // installed here, the agent does not see it yet: «Агент пока не видит модуль» — ask again
+    [InlineData(true, true, false, false, true)]
+    // the agent caught up: stop asking
+    [InlineData(true, true, false, true, false)]
+    // removed here, the agent still sees it
+    [InlineData(false, true, false, true, true)]
+    [InlineData(false, true, false, false, false)]
+    // agent offline or an agent without the camera (1.2): nothing to wait for
+    [InlineData(true, false, false, false, false)]
+    [InlineData(true, true, true, false, false)]
+    public void Modules_asks_the_agent_again_until_it_catches_up(bool installedHere, bool agentOnline, bool agentWithoutCamera, bool agentSees, bool lags)
+    {
+        Assert.Equal(lags, CameraModule.AgentLagsBehind(installedHere, agentOnline, agentWithoutCamera, agentSees));
+    }
 }

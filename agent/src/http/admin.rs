@@ -275,6 +275,8 @@ async fn firewall_state(st: &AppState) -> &'static str {
 
 async fn reload(st: St) -> Response {
     *st.firewall.lock().unwrap() = None;
+    // «Модули» calls reload right after installing or removing the camera module
+    st.camera.forget_module();
     match Config::load_or_create(&st.paths.config) {
         Ok(c) => {
             *st.cfg.write().unwrap() = c;

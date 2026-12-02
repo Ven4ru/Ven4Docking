@@ -64,6 +64,8 @@ public sealed partial class ModulesViewModel : SectionBase
 {
     private CancellationTokenSource? _cts;
     private bool _registerPending;
+    private readonly DispatcherTimer _lagTimer;
+    private bool _refreshing;
 
     public ModulesViewModel(EditorSession session) : base(session)
     {
@@ -71,7 +73,20 @@ public sealed partial class ModulesViewModel : SectionBase
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), session.Paths.IsOverridden, session.Paths.Home,
             moduleDirOverride: Environment.GetEnvironmentVariable(CameraModule.ModuleDirVariable));
         Installed = ModuleManifest.ReadInstalled(Location.InstallRoot);
+        // after «Установить» / «Удалить» the agent catches up within seconds: ask it again until it does
+        _lagTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _lagTimer.Tick += async (_, _) =>
+        {
+            if (_refreshing || Busy || !AgentLagsBehind) return;
+            _refreshing = true;
+            try { await RefreshAsync(); }
+            finally { _refreshing = false; }
+        };
     }
+
+    /// <summary>The module folder and the agent disagree for now (see <see cref="CameraModule.AgentLagsBehind"/>).</summary>
+    public bool AgentLagsBehind =>
+        CameraModule.AgentLagsBehind(IsInstalled, Session.AgentOnline, AgentNoCamera, AgentCamera?.ModuleInstalled == true);
 
     public ModuleLocation Location { get; }
     public int WindowsBuild { get; } = CameraModule.CurrentWindowsBuild;
@@ -152,7 +167,13 @@ public sealed partial class ModulesViewModel : SectionBase
         foreach (var r in PhoneRows) r.OnLanguageChanged();
     }
 
-    public override void Activated() => _ = RefreshAsync();
+    public override void Activated()
+    {
+        _lagTimer.Start();
+        _ = RefreshAsync();
+    }
+
+    public override void Deactivated() => _lagTimer.Stop();
 
     /// <summary>Reads module.json of the Ven4Docking folder and asks the agent (404 = an agent without the camera).</summary>
     public async Task RefreshAsync()

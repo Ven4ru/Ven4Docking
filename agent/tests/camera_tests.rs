@@ -277,6 +277,28 @@ async fn without_module_everything_is_off() {
 }
 
 #[tokio::test]
+async fn reload_sees_a_just_installed_module() {
+    // «Модули» installs the module and calls /admin/reload: the agent must not wait 10 s to notice it (1.3.1)
+    let e = env("reloadmod", false);
+    let installed = |v: &Value| v["module"]["installed"].as_bool();
+    let (_, v) = call(&e.st, "127.0.0.1", "GET", "/admin/camera", &[("x-admin-key", KEY)], None).await;
+    assert_eq!(installed(&v), Some(false));
+    std::fs::write(e.dir.join("module").join("module.json"), r#"{"id":"camera","version":"1.3.1","minVen4Docking":"1.3.1","files":{}}"#).unwrap();
+    let (_, v) = call(&e.st, "127.0.0.1", "GET", "/admin/camera", &[("x-admin-key", KEY)], None).await;
+    assert_eq!(installed(&v), Some(false), "read at most every 10 s on its own");
+    let (s, _) = call(&e.st, "127.0.0.1", "POST", "/admin/reload", &[("x-admin-key", KEY)], None).await;
+    assert_eq!(s, StatusCode::OK);
+    let (_, v) = call(&e.st, "127.0.0.1", "GET", "/admin/camera", &[("x-admin-key", KEY)], None).await;
+    assert_eq!(installed(&v), Some(true));
+    assert_eq!(v["module"]["version"], "1.3.1");
+    // and removal is noticed the same way
+    std::fs::remove_file(e.dir.join("module").join("module.json")).unwrap();
+    call(&e.st, "127.0.0.1", "POST", "/admin/reload", &[("x-admin-key", KEY)], None).await;
+    let (_, v) = call(&e.st, "127.0.0.1", "GET", "/admin/camera", &[("x-admin-key", KEY)], None).await;
+    assert_eq!(installed(&v), Some(false));
+}
+
+#[tokio::test]
 async fn editor_request_goes_to_the_phone() {
     let e = env("ask", true);
     let (s, v) = call(&e.st, "127.0.0.1", "GET", "/admin/camera", &[("x-admin-key", KEY)], None).await;
