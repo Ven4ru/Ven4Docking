@@ -127,7 +127,7 @@ pub async fn admin_get(st: St) -> Response {
         "vcamRegistered": registered,
         "state": i.phase.name(),
         "phone": i.phase.phone(),
-        "w": null, "h": null, "fps": null, "kbps": null,
+        "w": null, "h": null, "fps": null, "kbps": null, "decoder": null,
         "obsUrl": null,
         "error": i.error,
     });
@@ -136,6 +136,9 @@ pub async fn admin_get(st: St) -> Response {
         v["h"] = json!(s.h);
         v["fps"] = json!(s.stats.fps10.load(Ordering::Relaxed) as f64 / 10.0);
         v["kbps"] = json!(s.stats.kbps.load(Ordering::Relaxed));
+        if matches!(s.sink, Sink::Vcam(_)) {
+            v["decoder"] = json!(if s.stats.hw_decoder.load(Ordering::Relaxed) { "hardware" } else { "software" });
+        }
         if let Sink::Ts(h) = &s.sink {
             v["obsUrl"] = json!(format!("http://127.0.0.1:{}/camera/{}.ts", st.port, h.number));
         }

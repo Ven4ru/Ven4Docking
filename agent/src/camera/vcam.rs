@@ -91,7 +91,8 @@ fn worker(rx: Receiver<Job>, ready: SyncSender<Result<(), String>>, stats: Arc<S
         let mut dec = super::decode::Decoder::new().map_err(|e| format!("H.264 decoder: {e}"))?;
         let cam = create_camera()?;
         let _ = ready.send(Ok(()));
-        tracing::info!("camera: virtual camera on");
+        tracing::info!("camera: virtual camera on, decoder: {}", dec.adapter().unwrap_or("software"));
+        stats.hw_decoder.store(dec.hardware(), Ordering::Relaxed);
         let mut rotated = Vec::new();
         let mut waiting_key = true;
         loop {
@@ -118,6 +119,7 @@ fn worker(rx: Receiver<Job>, ready: SyncSender<Result<(), String>>, stats: Arc<S
                     };
                     if let Err(e) = dec.push(&job.data, (job.time_us * 10) as i64, &mut sink) {
                         tracing::warn!("camera: decode: {e}");
+                        stats.hw_decoder.store(dec.hardware(), Ordering::Relaxed);
                         stats.need_key.store(true, Ordering::Relaxed);
                         let _ = ctl.send(Ctl::Key);
                     }

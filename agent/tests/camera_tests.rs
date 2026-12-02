@@ -524,6 +524,46 @@ fn decoder_gives_nv12() {
     assert!((40..220).contains(&mean_y), "a real picture, mean luma {mean_y}");
 }
 
+#[cfg(windows)]
+fn decode_fixture(d: &mut ven4docking_agent::camera::decode::Decoder) -> Vec<Vec<u8>> {
+    let mut pics = Vec::new();
+    for (i, (_, au)) in split_access_units(FIXTURE).iter().enumerate() {
+        d.push(au, i as i64 * 333_333, &mut |pic: &[u8], w: usize, h: usize| {
+            assert_eq!((w, h), (320, 240));
+            pics.push(pic.to_vec());
+        })
+        .unwrap();
+    }
+    pics
+}
+
+#[cfg(windows)]
+#[test]
+fn hardware_decoder_matches_software() {
+    use ven4docking_agent::camera::decode::Decoder;
+    use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        ven4docking_agent::camera::mf::startup().unwrap();
+    }
+    let mut sw = Decoder::with(false).unwrap();
+    assert!(!sw.hardware());
+    // without a video card that decodes H.264 (CI, virtual machines) the agent decodes in software
+    assert!(Decoder::new().is_ok());
+    let Ok(mut hw) = Decoder::with(true) else {
+        eprintln!("no H.264 video card here: hardware path not checked");
+        return;
+    };
+    assert!(hw.hardware());
+    let (a, b) = (decode_fixture(&mut sw), decode_fixture(&mut hw));
+    // the hardware path hands pictures out one frame behind
+    assert!(b.len() + 1 >= a.len() && b.len() >= 55, "software {} / hardware {}", a.len(), b.len());
+    for (i, (x, y)) in a.iter().zip(&b).enumerate() {
+        let diff = x.iter().zip(y).map(|(p, q)| (*p as i32 - *q as i32).unsigned_abs() as u64).sum::<u64>() / x.len() as u64;
+        assert!(diff <= 2, "frame {i}: mean difference {diff}");
+    }
+}
+
 #[test]
 fn rotation_round_trip() {
     use ven4docking_agent::camera::shm::rotate_nv12;
@@ -586,7 +626,7 @@ fn media_foundation_is_loaded_at_run_time() {
                 continue;
             }
             let text = std::fs::read_to_string(&p).unwrap();
-            for f in ["MFStartup(", "MFShutdown(", "MFCreateSample(", "MFCreateMemoryBuffer(", "MFCreateMediaType(", "MFCreateVirtualCamera("] {
+            for f in ["MFStartup(", "MFShutdown(", "MFCreateSample(", "MFCreateMemoryBuffer(", "MFCreateMediaType(", "MFCreateVirtualCamera(", "MFCreateDXGIDeviceManager("] {
                 assert!(!text.contains(f), "{} calls {f} directly", p.display());
             }
         }

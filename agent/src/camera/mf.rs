@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 use windows::core::{s, w, Interface, Result, GUID, HRESULT, PCSTR, PCWSTR};
 use windows::Win32::Foundation::{E_NOTIMPL, HMODULE};
 use windows::Win32::Media::MediaFoundation::{
-    IMFMediaBuffer, IMFMediaType, IMFSample, IMFVirtualCamera, MFVirtualCameraAccess_CurrentUser, MFVirtualCameraLifetime_Session,
+    IMFDXGIDeviceManager, IMFMediaBuffer, IMFMediaType, IMFSample, IMFVirtualCamera, MFVirtualCameraAccess_CurrentUser, MFVirtualCameraLifetime_Session,
     MFVirtualCameraType_SoftwareCameraSource, MFSTARTUP_FULL, MF_VERSION,
 };
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
@@ -16,6 +16,7 @@ type FnStartup = unsafe extern "system" fn(u32, u32) -> HRESULT;
 type FnShutdown = unsafe extern "system" fn() -> HRESULT;
 type FnOut = unsafe extern "system" fn(*mut *mut c_void) -> HRESULT;
 type FnBuffer = unsafe extern "system" fn(u32, *mut *mut c_void) -> HRESULT;
+type FnDxgiManager = unsafe extern "system" fn(*mut u32, *mut *mut c_void) -> HRESULT;
 type FnVcam = unsafe extern "system" fn(i32, i32, i32, PCWSTR, PCWSTR, *const GUID, u32, *mut *mut c_void) -> HRESULT;
 
 struct Plat {
@@ -24,6 +25,7 @@ struct Plat {
     sample: FnOut,
     media_type: FnOut,
     buffer: FnBuffer,
+    dxgi_manager: FnDxgiManager,
 }
 
 fn lib(name: PCWSTR) -> Option<HMODULE> {
@@ -48,6 +50,7 @@ fn plat() -> Result<&'static Plat> {
                 sample: sym(h, s!("MFCreateSample"))?,
                 media_type: sym(h, s!("MFCreateMediaType"))?,
                 buffer: sym(h, s!("MFCreateMemoryBuffer"))?,
+                dxgi_manager: sym(h, s!("MFCreateDXGIDeviceManager"))?,
             })
         }
     })
@@ -94,6 +97,14 @@ pub fn create_media_type() -> Result<IMFMediaType> {
 pub fn create_memory_buffer(len: u32) -> Result<IMFMediaBuffer> {
     let p = plat()?;
     unsafe { out(|o| (p.buffer)(len, o)) }
+}
+
+/// `MFCreateDXGIDeviceManager`: the manager and its reset token.
+pub fn create_dxgi_device_manager() -> Result<(IMFDXGIDeviceManager, u32)> {
+    let p = plat()?;
+    let mut token = 0u32;
+    let m = unsafe { out(|o| (p.dxgi_manager)(&mut token, o))? };
+    Ok((m, token))
 }
 
 /// `MFCreateVirtualCamera(SoftwareCameraSource, Session, CurrentUser, name, source CLSID)`.

@@ -117,6 +117,8 @@ pub struct Stats {
     pub decoded: AtomicU64,
     pub dropped: AtomicU64,
     pub need_key: AtomicBool,
+    /// H.264 decoding of the virtual camera: on the video card
+    pub hw_decoder: AtomicBool,
     consumer_ms: AtomicU64,
     /// measured once a second by the connection
     pub fps10: AtomicU32,
@@ -138,6 +140,7 @@ impl Stats {
             decoded: AtomicU64::new(0),
             dropped: AtomicU64::new(0),
             need_key: AtomicBool::new(false),
+            hw_decoder: AtomicBool::new(false),
             consumer_ms: AtomicU64::new(0),
             fps10: AtomicU32::new(0),
             kbps: AtomicU32::new(0),
