@@ -1,5 +1,6 @@
 //! HTTP side of the camera: editor API, phone API, the phone's WebSocket and the MPEG-TS stream for OBS.
 
+use super::net::{self, NetInfo, Verdict};
 use super::proto::{self, Frame};
 use super::ts::Muxer;
 use super::{drop_session, random_hex, CameraCfg, Ctl, Phase, Request, Session, Sink, Stats};
@@ -12,7 +13,7 @@ use axum::response::{IntoResponse, Response};
 use futures_util::{SinkExt, StreamExt};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
@@ -112,10 +113,40 @@ pub fn state_value(st: &AppState, phone: &str) -> Option<Value> {
     allowed(st, phone).then(|| st.camera.phone_state(phone))
 }
 
+/// The camera works only on a network Windows marks private, or on a public one the person confirmed in the editor
+/// (spec 1.3 §8, variant 1). `peer`: the phone's address (`None` — the PC's default network). Refused: 403 with
+/// the network, which the editor then asks about.
+async fn check_network(st: &AppState, peer: Option<IpAddr>) -> Result<(), Response> {
+    match st.camera.network(peer).await {
+        Some(n) if net::verdict(&n, &st.camera.trusted_networks()) == Verdict::Open => Ok(()),
+        Some(n) => {
+            let verdict = net::verdict(&n, &st.camera.trusted_networks());
+            tracing::info!("camera: refused on the public network «{}» (not confirmed in the editor)", n.name);
+            st.camera.note_refused_network(n.clone());
+            Err((StatusCode::FORBIDDEN, axum::Json(json!({"error": "network not confirmed", "network": network_value(&n, verdict)}))).into_response())
+        }
+        None => Err(err(StatusCode::FORBIDDEN, "network unknown")),
+    }
+}
+
+fn network_value(n: &NetInfo, verdict: Verdict) -> Value {
+    json!({"name": n.name, "category": n.category, "gatewayMac": n.gateway_mac, "verdict": verdict})
+}
+
+/// The network the editor shows: the one a phone was just refused on, otherwise the PC's default one.
+async fn shown_network(st: &AppState) -> Option<NetInfo> {
+    match st.camera.refused_network() {
+        Some(n) => Some(n),
+        None => st.camera.network(None).await,
+    }
+}
+
 // ---- editor ----
 
 pub async fn admin_get(st: St) -> Response {
     let cam = &st.camera;
+    let shown = shown_network(&st).await;
+    let trusted = cam.trusted_networks();
     cam.tick();
     let module = cam.module();
     let mode = cam.mode();
@@ -130,6 +161,8 @@ pub async fn admin_get(st: St) -> Response {
         "w": null, "h": null, "fps": null, "kbps": null, "decoder": null,
         "obsUrl": null,
         "error": i.error,
+        "network": shown.as_ref().map(|n| network_value(n, net::verdict(n, &trusted))),
+        "trustedNetworks": trusted,
     });
     if let Phase::On(s) = &i.phase {
         v["w"] = json!(s.w);
@@ -151,6 +184,8 @@ struct AdminOp {
     op: String,
     #[serde(default)]
     phone: Option<String>,
+    #[serde(default, rename = "gatewayMac")]
+    gateway_mac: Option<String>,
 }
 
 pub async fn admin_post(st: St, body: Bytes) -> Response {
@@ -174,6 +209,9 @@ pub async fn admin_post(st: St, body: Bytes) -> Response {
             if !st.cfg.read().unwrap().phones.iter().any(|p| p.id == phone) || !allowed(&st, &phone) {
                 return err(StatusCode::BAD_REQUEST, "camera not allowed for this phone");
             }
+            if let Err(r) = check_network(&st, None).await {
+                return r;
+            }
             let c = cam_cfg(&st);
             st.camera.tick();
             let mut i = st.camera.inner.lock().unwrap();
@@ -184,6 +222,28 @@ pub async fn admin_post(st: St, body: Bytes) -> Response {
             i.phase = Phase::Asking { phone, req, until: Instant::now() + proto::ASK_TTL };
             i.error = None;
             ok_json(json!({"ok": true, "state": "asking"}))
+        }
+        // «Это ваша сеть? Запомнить»: only the network shown right now, by its gateway MAC
+        "trustNetwork" => {
+            let Some(mac) = b.gateway_mac.as_deref().and_then(net::parse_mac) else { return err(StatusCode::BAD_REQUEST, "bad gatewayMac") };
+            let Some(n) = shown_network(&st).await else { return err(StatusCode::CONFLICT, "network unknown") };
+            if n.gateway_mac.as_deref() != Some(mac.as_str()) {
+                return err(StatusCode::CONFLICT, "network changed");
+            }
+            match st.camera.trust_network(net::TrustedNet { gateway_mac: mac, name: n.name.clone() }) {
+                Ok(()) => {
+                    tracing::info!("camera: network «{}» confirmed in the editor", n.name);
+                    ok_json(json!({"ok": true}))
+                }
+                Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, &format!("networks.json: {e}")),
+            }
+        }
+        "forgetNetwork" => {
+            let Some(mac) = b.gateway_mac.as_deref().and_then(net::parse_mac) else { return err(StatusCode::BAD_REQUEST, "bad gatewayMac") };
+            match st.camera.forget_network(&mac) {
+                Ok(found) => ok_json(json!({"ok": true, "forgotten": found})),
+                Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, &format!("networks.json: {e}")),
+            }
         }
         _ => err(StatusCode::BAD_REQUEST, "bad op"),
     }
@@ -206,11 +266,14 @@ struct StartBody {
 }
 
 /// POST /api/v1/camera/start — after the person agreed on the panel; gives a one-time number (30 s).
-pub async fn phone_start(st: St, headers: HeaderMap, body: Bytes) -> Response {
+pub async fn phone_start(st: St, ConnectInfo(addr): ConnectInfo<SocketAddr>, headers: HeaderMap, body: Bytes) -> Response {
     let phone = match phone_allowed(&st, &headers) {
         Ok(p) => p,
         Err(r) => return r,
     };
+    if let Err(r) = check_network(&st, Some(addr.ip())).await {
+        return r;
+    }
     let b: StartBody = match parse_body(&body) {
         Ok(b) => b,
         Err(r) => return r,
@@ -249,12 +312,15 @@ pub async fn phone_stop(st: St, headers: HeaderMap) -> Response {
 }
 
 /// GET /api/v1/camera (WebSocket upgrade). Checks before the connection opens: token (401), camera allowed (403),
-/// no other camera (409), a start number was given to this phone (403).
+/// the network (403), no other camera (409), a start number was given to this phone (403).
 pub async fn ws(st: St, headers: HeaderMap, mut req: axum::extract::Request) -> Response {
     let phone = match phone_allowed(&st, &headers) {
         Ok(p) => p,
         Err(r) => return r,
     };
+    if let Err(r) = check_network(&st, crate::http::peer(&req).map(|a| a.ip())).await {
+        return r;
+    }
     st.camera.tick();
     {
         let i = st.camera.inner.lock().unwrap();

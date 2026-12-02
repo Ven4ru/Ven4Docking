@@ -16,6 +16,28 @@
                 </DockPanel>
             </Border>
 
+            <!-- a public network: «Это ваша сеть? Запомнить» (spec 1.3 §8, variant 1) -->
+            <Border Style="{StaticResource WarnNote}" Margin="0,0,0,12" Visibility="{Binding NetworkAsk, Converter={StaticResource Vis}}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="&#xE701;" Style="{StaticResource Icon}" Foreground="{DynamicResource StatusWarning}"
+                               VerticalAlignment="Top" Margin="0,1,10,0"/>
+                    <Button DockPanel.Dock="Right" Content="{l:L Camera_NetworkRemember}" Command="{Binding TrustNetworkCommand}"
+                            Style="{StaticResource PrimaryButton}" Margin="12,0,0,0" Padding="14,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding NetworkAskText}" TextWrapping="Wrap" FontSize="13" AutomationProperties.Name="{Binding NetworkAskText}"/>
+                </DockPanel>
+            </Border>
+            <Border Style="{StaticResource WarnNote}" Margin="0,0,0,12" Visibility="{Binding NetworkClosed, Converter={StaticResource Vis}}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="&#xE701;" Style="{StaticResource Icon}" Foreground="{DynamicResource StatusWarning}"
+                               VerticalAlignment="Top" Margin="0,1,10,0"/>
+                    <TextBlock Text="{Binding NetworkClosedText}" TextWrapping="Wrap" FontSize="13" AutomationProperties.Name="{Binding NetworkClosedText}"/>
+                </DockPanel>
+            </Border>
+            <DockPanel Margin="0,0,0,10" Visibility="{Binding NetworkTrusted, Converter={StaticResource Vis}}">
+                <Button DockPanel.Dock="Right" Content="{l:L Camera_NetworkForget}" Command="{Binding ForgetNetworkCommand}" Padding="12,0"/>
+                <TextBlock Text="{Binding NetworkTrustedText}" Style="{StaticResource Hint}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+
             <!-- state and on/off -->
             <Border Style="{StaticResource Card}" Visibility="{Binding ShowControls, Converter={StaticResource Vis}}">
                 <StackPanel>

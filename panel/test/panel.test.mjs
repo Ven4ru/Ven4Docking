@@ -255,6 +255,9 @@ test('camera: what the block shows', () => {
   assert.equal(v({ agent: { state: 'asking', request: { id: 'x' } } }).text, 'Ждёт ответа на телефоне');
   assert.equal(blockView({ demo: true, agent: { state: 'on', fps: 30 } }).text, 'Идёт съёмка', 'the demo needs no launcher');
   assert.equal(startError({ status: 409 }), 'На ПК уже работает камера');
+  assert.equal(startError({ status: 403, body: { error: 'network not confirmed' } }), 'Сеть не подтверждена: ответьте на ПК в редакторе, ваша ли это сеть');
+  assert.equal(startError({ status: 403, body: { error: 'network unknown' } }), 'ПК не определил сеть');
+  assert.equal(startError({ status: 403, body: { error: 'camera not allowed' } }), 'Камера не разрешена для этого телефона');
   assert.equal(startError(new Error('timeout')), 'Не вышло');
   setLang('en');
   assert.equal(v({ module: { installed: false } }).text, 'The camera module is not installed (Ven4Docking on the PC → Modules)');

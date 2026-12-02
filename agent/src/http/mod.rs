@@ -35,7 +35,7 @@ pub fn parse_body<T: DeserializeOwned>(body: &[u8]) -> Result<T, Response> {
     serde_json::from_slice(body).map_err(|e| (StatusCode::BAD_REQUEST, Json(json!({"error": "badJson", "detail": e.to_string()}))).into_response())
 }
 
-fn peer(req: &Request) -> Option<SocketAddr> {
+pub(crate) fn peer(req: &Request) -> Option<SocketAddr> {
     req.extensions()
         .get::<ConnectInfo<SocketAddr>>()
         .map(|c| c.0)

@@ -15,6 +15,7 @@ pub mod decode;
 pub mod mf;
 pub mod http;
 pub mod install;
+pub mod net;
 pub mod proto;
 pub mod shm;
 pub mod ts;
@@ -223,7 +224,19 @@ pub struct Camera {
     pub inner: Mutex<Inner>,
     next_id: AtomicU64,
     build: std::sync::OnceLock<u32>,
+    /// networks.json: public networks the person confirmed as theirs
+    networks_path: PathBuf,
+    trusted: Mutex<Vec<net::TrustedNet>>,
+    /// tests: the network every check sees
+    net_override: Mutex<Option<net::NetInfo>>,
+    /// the last network a phone was refused on (the editor asks about it)
+    refused_net: Mutex<Option<(Instant, net::NetInfo)>>,
+    net_cache: Mutex<Option<(Instant, Option<std::net::IpAddr>, Option<net::NetInfo>)>>,
 }
+
+/// How long a probed network is reused and how long the editor keeps asking about a refused one.
+const NET_CACHE: Duration = Duration::from_secs(5);
+const REFUSED_NET: Duration = Duration::from_secs(600);
 
 /// Random hex (one-time numbers, request ids).
 pub fn random_hex(bytes: usize) -> String {
@@ -275,13 +288,76 @@ fn windows_build() -> u32 {
 }
 
 impl Camera {
-    pub fn new(dir: PathBuf) -> Camera {
+    /// `dir`: the module folder; `networks_path`: networks.json in the agent's home.
+    pub fn new(dir: PathBuf, networks_path: PathBuf) -> Camera {
+        let trusted = net::load(&networks_path);
         Camera {
             dir,
             inner: Mutex::new(Inner { phase: Phase::Off, error: None, module: None, module_at: None }),
             next_id: AtomicU64::new(1),
             build: std::sync::OnceLock::new(),
+            networks_path,
+            trusted: Mutex::new(trusted),
+            net_override: Mutex::new(None),
+            refused_net: Mutex::new(None),
+            net_cache: Mutex::new(None),
         }
+    }
+
+    /// The network toward `peer` (the phone's address) or of the default route; probed at most every 5 s.
+    pub async fn network(&self, peer: Option<std::net::IpAddr>) -> Option<net::NetInfo> {
+        if let Some(n) = self.net_override.lock().unwrap().clone() {
+            return Some(n);
+        }
+        if let Some((at, p, n)) = self.net_cache.lock().unwrap().clone() {
+            if p == peer && at.elapsed() < NET_CACHE {
+                return n;
+            }
+        }
+        let n = tokio::task::spawn_blocking(move || net::probe(peer)).await.ok().flatten();
+        *self.net_cache.lock().unwrap() = Some((Instant::now(), peer, n.clone()));
+        n
+    }
+
+    /// Tests: every network check sees `n` (`None` — the real network again).
+    pub fn override_network(&self, n: Option<net::NetInfo>) {
+        *self.net_override.lock().unwrap() = n;
+    }
+
+    pub fn trusted_networks(&self) -> Vec<net::TrustedNet> {
+        self.trusted.lock().unwrap().clone()
+    }
+
+    /// Remembers a public network as the person's own (by its gateway MAC).
+    pub fn trust_network(&self, t: net::TrustedNet) -> std::io::Result<()> {
+        let mut list = self.trusted.lock().unwrap();
+        let mut next: Vec<net::TrustedNet> = list.iter().filter(|x| !x.gateway_mac.eq_ignore_ascii_case(&t.gateway_mac)).cloned().collect();
+        next.push(t);
+        net::save(&self.networks_path, &next)?;
+        *list = next;
+        *self.refused_net.lock().unwrap() = None;
+        Ok(())
+    }
+
+    /// Forgets a remembered network; `false` when it was not in the list.
+    pub fn forget_network(&self, gateway_mac: &str) -> std::io::Result<bool> {
+        let mut list = self.trusted.lock().unwrap();
+        let next: Vec<net::TrustedNet> = list.iter().filter(|x| !x.gateway_mac.eq_ignore_ascii_case(gateway_mac)).cloned().collect();
+        if next.len() == list.len() {
+            return Ok(false);
+        }
+        net::save(&self.networks_path, &next)?;
+        *list = next;
+        Ok(true)
+    }
+
+    pub fn note_refused_network(&self, n: net::NetInfo) {
+        *self.refused_net.lock().unwrap() = Some((Instant::now(), n));
+    }
+
+    /// The network a phone was refused on in the last 10 minutes.
+    pub fn refused_network(&self) -> Option<net::NetInfo> {
+        self.refused_net.lock().unwrap().as_ref().filter(|(at, _)| at.elapsed() < REFUSED_NET).map(|(_, n)| n.clone())
     }
 
     /// module.json, read again at most every 10 s (the editor installs the module while the agent runs).

@@ -180,6 +180,15 @@ public sealed class AdminClient : IDisposable
         await SendAsync<CameraOpResult>(HttpMethod.Post, "admin/camera", new { op = "stop" }, ct).ConfigureAwait(false)
         ?? new CameraOpResult { Ok = false, Error = "empty response" };
 
+    /// <summary>POST /admin/camera {op:"trustNetwork", gatewayMac}: «Это ваша сеть? Запомнить» for the network shown.</summary>
+    public async Task<CameraOpResult> TrustNetworkAsync(string gatewayMac, CancellationToken ct = default) =>
+        await SendAsync<CameraOpResult>(HttpMethod.Post, "admin/camera", new { op = "trustNetwork", gatewayMac }, ct).ConfigureAwait(false)
+        ?? new CameraOpResult { Ok = false, Error = "empty response" };
+
+    public async Task<CameraOpResult> ForgetNetworkAsync(string gatewayMac, CancellationToken ct = default) =>
+        await SendAsync<CameraOpResult>(HttpMethod.Post, "admin/camera", new { op = "forgetNetwork", gatewayMac }, ct).ConfigureAwait(false)
+        ?? new CameraOpResult { Ok = false, Error = "empty response" };
+
     // ---- plumbing ----
 
     private async Task<T?> GetAsync<T>(string path, CancellationToken ct)

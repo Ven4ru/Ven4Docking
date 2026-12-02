@@ -259,11 +259,37 @@ public sealed class CameraStatus
 
     public string? Error { get; set; }
 
+    /// <summary>The network the camera works in: the one a phone was just refused on, otherwise the PC's own.</summary>
+    public CameraNetwork? Network { get; set; }
+
+    /// <summary>Public networks the person confirmed as theirs (by the router's MAC).</summary>
+    public List<TrustedNetwork>? TrustedNetworks { get; set; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
 
     [JsonIgnore]
     public bool ModuleInstalled => Module?.Installed == true;
+}
+
+/// <summary>Spec 1.3 §8, variant 1: private — open; public — open only when confirmed («Это ваша сеть?»).</summary>
+public sealed class CameraNetwork
+{
+    public string? Name { get; set; }
+
+    /// <summary>private | public | domain | unknown (as Windows marks the network).</summary>
+    public string? Category { get; set; }
+
+    public string? GatewayMac { get; set; }
+
+    /// <summary>open | ask | closed.</summary>
+    public string? Verdict { get; set; }
+}
+
+public sealed class TrustedNetwork
+{
+    public string? GatewayMac { get; set; }
+    public string? Name { get; set; }
 }
 
 public sealed class CameraModuleInfo
@@ -289,6 +315,11 @@ public static class CameraStates
     public const string ModeVcam = "vcam";
     public const string ModeObs = "obs";
     public const string ModeNone = "none";
+
+    public const string NetworkOpen = "open";
+    public const string NetworkAsk = "ask";
+    public const string NetworkClosed = "closed";
+    public const string NetworkPublic = "public";
 
     /// <summary>Unknown or absent → off.</summary>
     public static string Normalize(string? state) => state is Asking or On ? state : Off;

@@ -499,7 +499,7 @@ public sealed partial class CameraViewModel : SectionBase
     [ObservableProperty] private bool _unavailable;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(StopCommand), nameof(TestCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(StopCommand), nameof(TestCommand), nameof(TrustNetworkCommand), nameof(ForgetNetworkCommand))]
     private bool _busy;
 
     [ObservableProperty] private string _message = "";
@@ -551,6 +551,57 @@ public sealed partial class CameraViewModel : SectionBase
     public string? ObsUrl => Status?.ObsUrl is { Length: > 0 } u ? u : null;
     public string ObsUrlText => ObsUrl ?? Loc.T("Camera_ObsUrlNone");
 
+    // ---- the network (spec 1.3 §8, variant 1) ----
+
+    private CameraNetwork? Net => Status?.Network;
+    private string NetName => Net?.Name is { Length: > 0 } n ? n : Loc.T("Camera_NetworkNoName");
+
+    /// <summary>A public network nobody confirmed: «Это ваша сеть? Запомнить».</summary>
+    public bool NetworkAsk => ShowControls && Net?.Verdict == CameraStates.NetworkAsk && Net.GatewayMac is { Length: > 0 };
+    public bool NetworkClosed => ShowControls && Net?.Verdict == CameraStates.NetworkClosed;
+
+    /// <summary>A public network the person confirmed earlier: said, with «Забыть».</summary>
+    public bool NetworkTrusted => ShowControls && Net is { Verdict: CameraStates.NetworkOpen, Category: CameraStates.NetworkPublic, GatewayMac: { Length: > 0 } mac }
+                                  && Status?.TrustedNetworks?.Any(t => string.Equals(t.GatewayMac, mac, StringComparison.OrdinalIgnoreCase)) == true;
+
+    public string NetworkAskText => Loc.F("Camera_NetworkAsk", NetName);
+    public string NetworkClosedText => Loc.F("Camera_NetworkClosed", NetName);
+    public string NetworkTrustedText => Loc.F("Camera_NetworkTrusted", NetName);
+
+    private bool CanTrustNetwork() => !Busy && NetworkAsk;
+
+    [RelayCommand(CanExecute = nameof(CanTrustNetwork))]
+    private async Task TrustNetwork()
+    {
+        if (Net?.GatewayMac is not { Length: > 0 } mac) return;
+        Busy = true;
+        try
+        {
+            var r = await Session.Admin.TrustNetworkAsync(mac);
+            Say(r.Ok ? Loc.F("Camera_NetworkRemembered", NetName) : Loc.F("Camera_OpFailed", r.Error ?? "?"), !r.Ok);
+            await RefreshAsync();
+        }
+        catch (AdminException e) { Say(Loc.F("Camera_OpFailed", e.Message), true); }
+        finally { Busy = false; }
+    }
+
+    private bool CanForgetNetwork() => !Busy && NetworkTrusted && IsOff;
+
+    [RelayCommand(CanExecute = nameof(CanForgetNetwork))]
+    private async Task ForgetNetwork()
+    {
+        if (Net?.GatewayMac is not { Length: > 0 } mac) return;
+        Busy = true;
+        try
+        {
+            var r = await Session.Admin.ForgetNetworkAsync(mac);
+            Say(r.Ok ? "" : Loc.F("Camera_OpFailed", r.Error ?? "?"), !r.Ok);
+            await RefreshAsync();
+        }
+        catch (AdminException e) { Say(Loc.F("Camera_OpFailed", e.Message), true); }
+        finally { Busy = false; }
+    }
+
     public string NoticeText =>
         !ModuleInstalled ? Loc.T("Camera_NoModule")
         : !AgentOnline ? Loc.T("Agent_NeededForThis")
@@ -595,8 +646,12 @@ public sealed partial class CameraViewModel : SectionBase
                      nameof(AgentOnline), nameof(ModuleInstalled), nameof(ShowControls), nameof(State), nameof(IsOff), nameof(IsAsking),
                      nameof(IsOn), nameof(StateLevel), nameof(StateText), nameof(DetailsText), nameof(ErrorText), nameof(StartText),
                      nameof(Mode), nameof(IsVcam), nameof(IsObs), nameof(ObsUrl), nameof(ObsUrlText), nameof(NoticeText),
+                     nameof(NetworkAsk), nameof(NetworkClosed), nameof(NetworkTrusted), nameof(NetworkAskText), nameof(NetworkClosedText),
+                     nameof(NetworkTrustedText),
                  })
             OnPropertyChanged(p);
+        TrustNetworkCommand.NotifyCanExecuteChanged();
+        ForgetNetworkCommand.NotifyCanExecuteChanged();
         StartCommand.NotifyCanExecuteChanged();
         StopCommand.NotifyCanExecuteChanged();
         TestCommand.NotifyCanExecuteChanged();
@@ -674,7 +729,7 @@ public sealed partial class CameraViewModel : SectionBase
         MessageIsError = error;
     }
 
-    private bool CanStart() => !Busy && ShowControls && IsOff && SelectedPhone is not null;
+    private bool CanStart() => !Busy && ShowControls && IsOff && SelectedPhone is not null && !NetworkAsk && !NetworkClosed;
 
     /// <summary>«Включить»: the agent asks the phone; nothing streams until a person says «Да» there.</summary>
     [RelayCommand(CanExecute = nameof(CanStart))]

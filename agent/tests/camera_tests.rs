@@ -16,6 +16,7 @@ use tokio_tungstenite::tungstenite::Message;
 use tower::ServiceExt;
 use ven4docking_agent::camera::proto::{self, encode_frame, parse_frame, parse_start, split_access_units};
 use ven4docking_agent::camera::ts::{self, crc32_mpeg, Muxer};
+use ven4docking_agent::camera::net::{self, Category, NetInfo, TrustedNet, Verdict};
 use ven4docking_agent::camera::Phase;
 use ven4docking_agent::config::{new_token, Config, Paths};
 use ven4docking_agent::metrics::media::RecordActions;
@@ -56,7 +57,16 @@ fn env(name: &str, module: bool) -> Env {
     }))
     .unwrap();
     let st = Arc::new(AppState::new(paths, cfg, KEY.into(), Box::new(RecordActions::default())));
+    // the tests do not depend on the network of the machine they run on
+    st.camera.override_network(Some(net_info(Category::Private, "Дом", Some(MAC_A))));
     Env { st, t1, t2, dir }
+}
+
+const MAC_A: &str = "a0:b1:c2:d3:e4:f5";
+const MAC_B: &str = "a0:b1:c2:d3:e4:00";
+
+fn net_info(category: Category, name: &str, mac: Option<&str>) -> NetInfo {
+    NetInfo { category, name: name.into(), gateway_mac: mac.map(String::from) }
 }
 
 async fn call(st: &Arc<AppState>, from: &str, method: &str, uri: &str, headers: &[(&str, &str)], body: Option<Value>) -> (StatusCode, Value) {
@@ -335,6 +345,116 @@ fn config_camera_is_validated() {
 }
 
 // ---- WebSocket access ----
+
+// ---- the network (spec 1.3 §8, variant 1) ----
+
+#[test]
+fn network_verdicts() {
+    let home = [TrustedNet { gateway_mac: MAC_A.into(), name: "Home-WiFi".into() }];
+    // a private network: open at once, nothing to confirm
+    assert_eq!(net::verdict(&net_info(Category::Private, "Дом", Some(MAC_B)), &[]), Verdict::Open);
+    assert_eq!(net::verdict(&net_info(Category::Domain, "Офис", None), &[]), Verdict::Open);
+    // a public network nobody confirmed: the editor asks
+    assert_eq!(net::verdict(&net_info(Category::Public, "Home-WiFi", Some(MAC_A)), &[]), Verdict::Ask);
+    // confirmed: open (the MAC in any case)
+    assert_eq!(net::verdict(&net_info(Category::Public, "Home-WiFi", Some(&MAC_A.to_uppercase())), &home), Verdict::Open);
+    // the same Wi-Fi name behind another router: asks again
+    assert_eq!(net::verdict(&net_info(Category::Public, "Home-WiFi", Some(MAC_B)), &home), Verdict::Ask);
+    // public without a gateway: nothing to remember, closed
+    assert_eq!(net::verdict(&net_info(Category::Public, "Точка", None), &home), Verdict::Closed);
+    assert_eq!(net::verdict(&net_info(Category::Unknown, "?", Some(MAC_A)), &home), Verdict::Open);
+}
+
+#[test]
+fn mac_and_networks_file() {
+    assert_eq!(net::parse_mac("A0-B1-C2-D3-E4-F5").as_deref(), Some(MAC_A));
+    for bad in ["", "a0:b1:c2:d3:e4", "a0:b1:c2:d3:e4:f5:00", "zz:b1:c2:d3:e4:f5", "00:00:00:00:00:00", "ff:ff:ff:ff:ff:ff"] {
+        assert_eq!(net::parse_mac(bad), None, "{bad}");
+    }
+    let dir = std::env::temp_dir().join(format!("v4d-nets-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("networks.json");
+    assert!(net::load(&f).is_empty(), "no file: no networks");
+    let list = vec![TrustedNet { gateway_mac: MAC_A.into(), name: "Home-WiFi".into() }];
+    net::save(&f, &list).unwrap();
+    assert_eq!(net::load(&f), list);
+    std::fs::write(&f, r#"{"networks":[{"gatewayMac":"A0:B1:C2:D3:E4:F5","name":"x"},{"gatewayMac":"nonsense"}]}"#).unwrap();
+    assert_eq!(net::load(&f), vec![TrustedNet { gateway_mac: MAC_A.into(), name: "x".into() }], "bad entries dropped, MAC normalised");
+    std::fs::write(&f, "not json").unwrap();
+    assert!(net::load(&f).is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+async fn phone_start_status(e: &Env) -> (StatusCode, Value) {
+    call(&e.st, "192.168.1.50", "POST", "/api/v1/camera/start", &[("authorization", &bearer(&e.t1))], Some(json!({"request": null}))).await
+}
+
+async fn stop_camera(e: &Env) {
+    let (s, _) = call(&e.st, "127.0.0.1", "POST", "/admin/camera", &[("x-admin-key", KEY)], Some(json!({"op": "stop"}))).await;
+    assert_eq!(s, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn public_network_needs_confirmation() {
+    let e = env("net", true);
+    let admin = |op: Value| call(&e.st, "127.0.0.1", "POST", "/admin/camera", &[("x-admin-key", KEY)], Some(op));
+    // private network: the phone starts at once
+    assert_eq!(phone_start_status(&e).await.0, StatusCode::OK);
+    stop_camera(&e).await;
+
+    // public, not confirmed: phone start, WebSocket and the editor's «Включить» are refused
+    e.st.camera.override_network(Some(net_info(Category::Public, "Home-WiFi", Some(MAC_A))));
+    let (s, v) = phone_start_status(&e).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    assert_eq!(v["error"], "network not confirmed");
+    assert_eq!(v["network"], json!({"name": "Home-WiFi", "category": "public", "gatewayMac": MAC_A, "verdict": "ask"}));
+    assert_eq!(ws_pre(&e.st, "192.168.1.50", Some(&e.t1)).await, StatusCode::FORBIDDEN);
+    let (s, v) = admin(json!({"op": "start", "phone": "p1"})).await;
+    assert_eq!((s, &v["error"]), (StatusCode::FORBIDDEN, &json!("network not confirmed")));
+    // the editor sees the question
+    let (_, v) = call(&e.st, "127.0.0.1", "GET", "/admin/camera", &[("x-admin-key", KEY)], None).await;
+    assert_eq!(v["network"]["verdict"], "ask");
+    assert_eq!(v["network"]["name"], "Home-WiFi");
+    assert_eq!(v["trustedNetworks"], json!([]));
+    // only the network shown can be remembered
+    let (s, _) = admin(json!({"op": "trustNetwork", "gatewayMac": MAC_B})).await;
+    assert_eq!(s, StatusCode::CONFLICT);
+    let (s, _) = admin(json!({"op": "trustNetwork", "gatewayMac": "nonsense"})).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    let (s, v) = admin(json!({"op": "trustNetwork", "gatewayMac": MAC_A.to_uppercase()})).await;
+    assert_eq!((s, v), (StatusCode::OK, json!({"ok": true})));
+    let (_, v) = call(&e.st, "127.0.0.1", "GET", "/admin/camera", &[("x-admin-key", KEY)], None).await;
+    assert_eq!(v["network"]["verdict"], "open");
+    assert_eq!(v["trustedNetworks"], json!([{"gatewayMac": MAC_A, "name": "Home-WiFi"}]));
+    assert!(e.dir.join("networks.json").exists());
+
+    // confirmed: open
+    assert_eq!(phone_start_status(&e).await.0, StatusCode::OK);
+    stop_camera(&e).await;
+
+    // the same Wi-Fi name behind another router: refused again
+    e.st.camera.override_network(Some(net_info(Category::Public, "Home-WiFi", Some(MAC_B))));
+    let (s, v) = phone_start_status(&e).await;
+    assert_eq!((s, &v["network"]["verdict"]), (StatusCode::FORBIDDEN, &json!("ask")));
+
+    // the list survives a restart of the agent
+    let again = ven4docking_agent::camera::Camera::new(e.dir.join("module"), e.dir.join("networks.json"));
+    assert_eq!(again.trusted_networks(), vec![TrustedNet { gateway_mac: MAC_A.into(), name: "Home-WiFi".into() }]);
+
+    // forgotten: the home network asks again
+    let (s, v) = admin(json!({"op": "forgetNetwork", "gatewayMac": MAC_A})).await;
+    assert_eq!((s, v), (StatusCode::OK, json!({"ok": true, "forgotten": true})));
+    e.st.camera.override_network(Some(net_info(Category::Public, "Home-WiFi", Some(MAC_A))));
+    assert_eq!(phone_start_status(&e).await.0, StatusCode::FORBIDDEN);
+
+    // public without a gateway: closed, nothing to remember
+    e.st.camera.override_network(Some(net_info(Category::Public, "Точка", None)));
+    let (s, v) = phone_start_status(&e).await;
+    assert_eq!((s, &v["network"]["verdict"]), (StatusCode::FORBIDDEN, &json!("closed")));
+    // a phone without the pairing token never gets that far
+    let (s, _) = call(&e.st, "192.168.1.50", "POST", "/api/v1/camera/start", &[("authorization", "Bearer nope")], Some(json!({}))).await;
+    assert_eq!(s, StatusCode::UNAUTHORIZED);
+}
 
 #[tokio::test]
 async fn ws_refuses_before_opening() {

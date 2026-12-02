@@ -83,7 +83,7 @@ impl AppState {
     pub fn new(paths: Paths, cfg: Config, admin_key: String, actions: Box<dyn Actions>) -> AppState {
         let port = cfg.port;
         let (obs_tx, obs_rx) = tokio::sync::mpsc::channel(8);
-        let camera = crate::camera::Camera::new(paths.camera_module.clone());
+        let camera = crate::camera::Camera::new(paths.camera_module.clone(), paths.home.join("networks.json"));
         let st = AppState {
             paths,
             port,

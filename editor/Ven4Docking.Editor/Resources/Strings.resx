@@ -962,4 +962,11 @@ https://dl.google.com/android/repository/platform-tools-latest-windows.zip
   <data name="Camera_CopyUrl" xml:space="preserve"><value>Скопировать адрес</value></data>
   <data name="Camera_Copied" xml:space="preserve"><value>Адрес скопирован.</value></data>
   <data name="Camera_SaveFirst" xml:space="preserve"><value>Есть несохранённые изменения — телефон получит новые настройки камеры после «Сохранить».</value></data>
+  <data name="Camera_NetworkAsk" xml:space="preserve"><value>Сеть «{0}» в Windows отмечена как общедоступная. В такой сети камера включается, только если это ваша сеть. Это ваша сеть? Её запомнят по роутеру: другая сеть с тем же именем останется закрытой.</value></data>
+  <data name="Camera_NetworkRemember" xml:space="preserve"><value>Да, запомнить</value></data>
+  <data name="Camera_NetworkClosed" xml:space="preserve"><value>Сеть «{0}» общедоступная, и у неё нет роутера, по которому её можно запомнить. Камера в ней не включится. Отметьте сеть в Windows как частную или подключитесь к своей сети.</value></data>
+  <data name="Camera_NetworkTrusted" xml:space="preserve"><value>Сеть «{0}» запомнена как ваша — камера в ней работает.</value></data>
+  <data name="Camera_NetworkForget" xml:space="preserve"><value>Забыть сеть</value></data>
+  <data name="Camera_NetworkRemembered" xml:space="preserve"><value>Сеть «{0}» запомнена.</value></data>
+  <data name="Camera_NetworkNoName" xml:space="preserve"><value>без имени</value></data>
 </root>

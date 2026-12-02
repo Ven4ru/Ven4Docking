@@ -58,6 +58,10 @@ export function blockView(o) {
 /** Reason for a failed POST /api/v1/camera/start. */
 export function startError(e) {
   const s = e && e.status;
+  const why = e && e.body && e.body.error;
+  // a public network not confirmed on the PC (spec 1.3 §8): the editor asks «Это ваша сеть?»
+  if (s === 403 && why === 'network not confirmed') return T('Сеть не подтверждена: ответьте на ПК в редакторе, ваша ли это сеть');
+  if (s === 403 && why === 'network unknown') return T('ПК не определил сеть');
   if (s === 403) return T('Камера не разрешена для этого телефона');
   if (s === 409) return T('На ПК уже работает камера');
   if (s === 404) return T('На ПК не установлен модуль камеры');

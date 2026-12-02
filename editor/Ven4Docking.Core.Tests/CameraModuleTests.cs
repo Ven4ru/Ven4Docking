@@ -630,6 +630,26 @@ public class CameraConfigTests
     }
 
     [Fact]
+    public void Camera_status_carries_the_network_question()
+    {
+        var s = JsonDefaults.Deserialize<CameraStatus>("""
+            {"module":{"installed":true,"version":"1.3.0"},"state":"off",
+             "network":{"name":"Home-WiFi","category":"public","gatewayMac":"a0:b1:c2:d3:e4:f5","verdict":"ask"},
+             "trustedNetworks":[{"gatewayMac":"10:20:30:40:50:60","name":"Дача"}]}
+            """)!;
+        Assert.Equal("Home-WiFi", s.Network!.Name);
+        Assert.Equal(CameraStates.NetworkPublic, s.Network.Category);
+        Assert.Equal(CameraStates.NetworkAsk, s.Network.Verdict);
+        Assert.Equal("a0:b1:c2:d3:e4:f5", s.Network.GatewayMac);
+        Assert.Equal("Дача", Assert.Single(s.TrustedNetworks!).Name);
+        Assert.Null(s.Extra);
+
+        // an agent before the network check: no question
+        var old = JsonDefaults.Deserialize<CameraStatus>("""{"module":{"installed":true},"state":"off"}""")!;
+        Assert.Null(old.Network);
+    }
+
+    [Fact]
     public void Absent_camera_stays_absent()
     {
         var cfg = JsonDefaults.Deserialize<DockConfig>("""{"version":1,"apps":[],"servers":[],"phones":[]}""")!;

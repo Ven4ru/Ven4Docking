@@ -951,4 +951,11 @@ Download?</value></data>
   <data name="Camera_CopyUrl" xml:space="preserve"><value>Copy address</value></data>
   <data name="Camera_Copied" xml:space="preserve"><value>The address is copied.</value></data>
   <data name="Camera_SaveFirst" xml:space="preserve"><value>There are unsaved changes: the phone gets the new camera settings after «Save».</value></data>
+  <data name="Camera_NetworkAsk" xml:space="preserve"><value>Windows marks the network «{0}» as public. On such a network the camera turns on only if it is your network. Is this your network? It is remembered by the router: another network with the same name stays closed.</value></data>
+  <data name="Camera_NetworkRemember" xml:space="preserve"><value>Yes, remember</value></data>
+  <data name="Camera_NetworkClosed" xml:space="preserve"><value>The network «{0}» is public and has no router to remember it by. The camera will not turn on there. Mark the network as private in Windows or connect to your own network.</value></data>
+  <data name="Camera_NetworkTrusted" xml:space="preserve"><value>The network «{0}» is remembered as yours — the camera works on it.</value></data>
+  <data name="Camera_NetworkForget" xml:space="preserve"><value>Forget network</value></data>
+  <data name="Camera_NetworkRemembered" xml:space="preserve"><value>The network «{0}» is remembered.</value></data>
+  <data name="Camera_NetworkNoName" xml:space="preserve"><value>unnamed</value></data>
 </root>
