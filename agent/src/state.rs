@@ -75,12 +75,15 @@ pub struct AppState {
     pub status_dir: Mutex<crate::status_d::StatusDir>,
     pub cover: Mutex<Option<Arc<crate::metrics::cover::Cover>>>,
     pub qr: Mutex<Option<(String, f64)>>,
+    /// 1.3: module «Камера» (nothing runs while it is off).
+    pub camera: crate::camera::Camera,
 }
 
 impl AppState {
     pub fn new(paths: Paths, cfg: Config, admin_key: String, actions: Box<dyn Actions>) -> AppState {
         let port = cfg.port;
         let (obs_tx, obs_rx) = tokio::sync::mpsc::channel(8);
+        let camera = crate::camera::Camera::new(paths.camera_module.clone());
         let st = AppState {
             paths,
             port,
@@ -111,6 +114,7 @@ impl AppState {
             status_dir: Mutex::new(Default::default()),
             cover: Mutex::new(None),
             qr: Mutex::new(None),
+            camera,
         };
         st.load_layouts();
         st

@@ -298,6 +298,9 @@ pub struct Config {
     pub games: Option<settings::GamesCfg>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub calendar: Option<settings::CalendarCfg>,
+    /// 1.3: module «Камера» (phones allowed to stream, quality, phone camera).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub camera: Option<crate::camera::CameraCfg>,
     /// Daily check of GitHub releases (update.rs).
     #[serde(default = "yes")]
     pub update_check: bool,
@@ -431,6 +434,9 @@ impl Config {
             if w.broadcast.parse::<std::net::Ipv4Addr>().is_err() {
                 return Err(ConfigError::Invalid(format!("bad wol.broadcast: {}", w.broadcast)));
             }
+        }
+        if let Some(c) = &self.camera {
+            crate::camera::validate_cfg(c).map_err(ConfigError::Invalid)?;
         }
         settings::validate(self).map_err(ConfigError::Invalid)
     }
@@ -691,6 +697,8 @@ pub struct Paths {
     pub log: PathBuf,
     pub panel: PathBuf,
     pub apk: PathBuf,
+    /// Folder of the optional «Камера» module (module.json, DLL, APK).
+    pub camera_module: PathBuf,
 }
 
 /// Default panel and APK folders for an agent exe in `exe_dir`:
@@ -727,6 +735,7 @@ impl Paths {
             log: home.join("agent.log"),
             panel,
             apk,
+            camera_module: crate::camera::module_dir(&exe_dir),
             home,
         }
     }

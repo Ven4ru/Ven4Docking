@@ -2,6 +2,7 @@
 
 pub mod actions;
 pub mod alerts;
+pub mod camera;
 pub mod ai;
 pub mod config;
 pub mod discovery;

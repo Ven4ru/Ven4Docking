@@ -59,6 +59,8 @@ pub async fn layout(st: St, headers: HeaderMap) -> Response {
     o.insert("actions".into(), Value::Array(actions));
     o.insert("wol".into(), wol.map(|(mac, broadcast)| json!({"mac": mac, "broadcast": broadcast})).unwrap_or(Value::Null));
     o.insert("notify".into(), json!({"nightFlash": cfg.notify_cfg().night_flash}));
+    drop(cfg);
+    o.insert("camera".into(), crate::camera::http::layout_value(&st, &phone_id));
     ok_json(v)
 }
 
@@ -197,6 +199,12 @@ pub async fn state(st: St, headers: HeaderMap, Query(q): Query<HashMap<String, S
             out.remove(key);
         }
         sig.insert(key.into(), json!(f));
+    }
+    // the camera state comes in every answer (it is small and must not wait for `have`), but it is listed in `sig`
+    // like every key: the panel takes from an answer only the keys named there
+    if let Some(c) = crate::camera::http::state_value(&st, &phone_id) {
+        sig.insert("camera".into(), json!(format!("{:08x}", crate::util::fnv1a(c.to_string().as_bytes()))));
+        out.insert("camera".into(), c);
     }
     out.insert("sig".into(), Value::Object(sig));
     out.insert("ages".into(), Value::Object(ages));

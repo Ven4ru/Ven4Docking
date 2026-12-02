@@ -36,6 +36,7 @@ pub fn router() -> Router<Arc<AppState>> {
         .route("/alerts", get(alerts))
         .route("/status", get(status))
         .route("/reload", post(reload))
+        .route("/camera", get(crate::camera::http::admin_get).post(crate::camera::http::admin_post))
         .fallback(|| async { err(StatusCode::NOT_FOUND, "no such admin api") })
 }
 
