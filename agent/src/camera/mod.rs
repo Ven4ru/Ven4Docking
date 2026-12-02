@@ -370,6 +370,11 @@ impl Camera {
         i.module.clone()
     }
 
+    /// The editor installed or removed the module: read module.json again at the next look, not in 10 s.
+    pub fn forget_module(&self) {
+        self.inner.lock().unwrap().module_at = None;
+    }
+
     pub fn installed(&self) -> bool {
         self.module().is_some()
     }

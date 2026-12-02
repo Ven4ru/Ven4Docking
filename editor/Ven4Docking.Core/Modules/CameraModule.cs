@@ -58,6 +58,14 @@ public static partial class CameraModule
 
     public static bool IsWindows11(int build) => build >= Windows11Build;
 
+    /// <summary>
+    /// The agent has not caught up with the module folder yet (it reads module.json again only every few seconds):
+    /// installed here but not seen by the agent, or removed here but still seen. «Модули» asks the agent again until
+    /// they agree. Not while the agent is offline or has no camera at all (an older agent).
+    /// </summary>
+    public static bool AgentLagsBehind(bool installedHere, bool agentOnline, bool agentWithoutCamera, bool agentSeesModule) =>
+        agentOnline && !agentWithoutCamera && installedHere != agentSeesModule;
+
     /// <summary>Windows build of this PC (the editor runs on 10/11, so the major version is always 10).</summary>
     public static int CurrentWindowsBuild => Environment.OSVersion.Version.Build;
 

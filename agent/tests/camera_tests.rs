@@ -40,6 +40,9 @@ impl Drop for Env {
 
 /// p1 may use the camera, p2 is paired but not allowed.
 fn env(name: &str, module: bool) -> Env {
+    // the stream tests use the OBS path: on a PC where the virtual camera is registered, parallel tests would
+    // otherwise create Windows virtual cameras at once and fail («camera error»)
+    std::env::set_var("VEN4DOCKING_CAMERA_FORCE_OBS", "1");
     let dir = std::env::temp_dir().join(format!("v4d-cam-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("module")).unwrap();
@@ -274,6 +277,28 @@ async fn without_module_everything_is_off() {
     assert_eq!(ws_pre(&e.st, "192.168.1.50", Some(&e.t1)).await, StatusCode::FORBIDDEN);
     let (s, _) = call(&e.st, "127.0.0.1", "POST", "/admin/camera", &[("x-admin-key", KEY)], Some(json!({"op": "start", "phone": "p1"}))).await;
     assert_eq!(s, StatusCode::CONFLICT);
+}
+
+#[tokio::test]
+async fn reload_sees_a_just_installed_module() {
+    // «Модули» installs the module and calls /admin/reload: the agent must not wait 10 s to notice it (1.3.1)
+    let e = env("reloadmod", false);
+    let installed = |v: &Value| v["module"]["installed"].as_bool();
+    let (_, v) = call(&e.st, "127.0.0.1", "GET", "/admin/camera", &[("x-admin-key", KEY)], None).await;
+    assert_eq!(installed(&v), Some(false));
+    std::fs::write(e.dir.join("module").join("module.json"), r#"{"id":"camera","version":"1.3.1","minVen4Docking":"1.3.1","files":{}}"#).unwrap();
+    let (_, v) = call(&e.st, "127.0.0.1", "GET", "/admin/camera", &[("x-admin-key", KEY)], None).await;
+    assert_eq!(installed(&v), Some(false), "read at most every 10 s on its own");
+    let (s, _) = call(&e.st, "127.0.0.1", "POST", "/admin/reload", &[("x-admin-key", KEY)], None).await;
+    assert_eq!(s, StatusCode::OK);
+    let (_, v) = call(&e.st, "127.0.0.1", "GET", "/admin/camera", &[("x-admin-key", KEY)], None).await;
+    assert_eq!(installed(&v), Some(true));
+    assert_eq!(v["module"]["version"], "1.3.1");
+    // and removal is noticed the same way
+    std::fs::remove_file(e.dir.join("module").join("module.json")).unwrap();
+    call(&e.st, "127.0.0.1", "POST", "/admin/reload", &[("x-admin-key", KEY)], None).await;
+    let (_, v) = call(&e.st, "127.0.0.1", "GET", "/admin/camera", &[("x-admin-key", KEY)], None).await;
+    assert_eq!(installed(&v), Some(false));
 }
 
 #[tokio::test]
