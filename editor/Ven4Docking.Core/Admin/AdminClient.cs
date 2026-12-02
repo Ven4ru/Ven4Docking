@@ -166,6 +166,20 @@ public sealed class AdminClient : IDisposable
     public async Task<AlertsResponse> GetAlertsAsync(CancellationToken ct = default) =>
         await GetAsync<AlertsResponse>("admin/alerts", ct).ConfigureAwait(false) ?? new AlertsResponse();
 
+    // ---- 1.3: camera module (an agent without it answers 404: AdminException.AgentTooOld) ----
+
+    public async Task<CameraStatus> GetCameraAsync(CancellationToken ct = default) =>
+        await GetAsync<CameraStatus>("admin/camera", ct).ConfigureAwait(false) ?? new CameraStatus();
+
+    /// <summary>POST /admin/camera {op:"start", phone}: the phone asks «Включить камеру для ПК?»; state becomes «asking».</summary>
+    public async Task<CameraOpResult> StartCameraAsync(string phoneId, CancellationToken ct = default) =>
+        await SendAsync<CameraOpResult>(HttpMethod.Post, "admin/camera", new { op = "start", phone = phoneId }, ct).ConfigureAwait(false)
+        ?? new CameraOpResult { Ok = false, Error = "empty response" };
+
+    public async Task<CameraOpResult> StopCameraAsync(CancellationToken ct = default) =>
+        await SendAsync<CameraOpResult>(HttpMethod.Post, "admin/camera", new { op = "stop" }, ct).ConfigureAwait(false)
+        ?? new CameraOpResult { Ok = false, Error = "empty response" };
+
     // ---- plumbing ----
 
     private async Task<T?> GetAsync<T>(string path, CancellationToken ct)

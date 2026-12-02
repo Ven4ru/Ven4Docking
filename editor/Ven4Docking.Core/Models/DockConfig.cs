@@ -30,6 +30,9 @@ public sealed class DockConfig
     public GameSettings? Games { get; set; }
     public CalendarSettings? Calendar { get; set; }
 
+    // 1.3 (spec 1.3 §11): phones allowed to stream their camera, only with the camera module installed
+    public CameraSettings? Camera { get; set; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
 

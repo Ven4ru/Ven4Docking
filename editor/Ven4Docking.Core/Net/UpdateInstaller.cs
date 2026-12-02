@@ -88,7 +88,19 @@ public sealed class UpdateInstaller : IDisposable
     {
         if (!Regex.IsMatch(version, @"^\d{1,5}\.\d{1,5}\.\d{1,5}$"))
             return new UpdateDownload(UpdateDownloadError.NoAsset, Detail: version);
-        string setupName = SetupName(version);
+        return await DownloadAssetAsync(SetupName(version), version, assets, progress, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Downloads one release file by name into <c>&lt;root&gt;\&lt;subdir&gt;\</c> and checks it against SHA256SUMS of the
+    /// same release (the camera module package uses this too). The returned path is a verified file.
+    /// </summary>
+    public async Task<UpdateDownload> DownloadAssetAsync(string fileName, string subdir, IReadOnlyList<ReleaseAsset> assets,
+        IProgress<DownloadProgress>? progress = null, CancellationToken ct = default)
+    {
+        string setupName = fileName;
+        if (setupName.Length == 0 || setupName != Path.GetFileName(setupName) || subdir.Length == 0 || subdir != Path.GetFileName(subdir))
+            return new UpdateDownload(UpdateDownloadError.NoAsset, Detail: setupName);
         var setup = assets.FirstOrDefault(a => a.Name == setupName);
         var sums = assets.FirstOrDefault(a => a.Name == SumsName);
         if (setup is null || sums is null)
@@ -96,7 +108,7 @@ public sealed class UpdateInstaller : IDisposable
         if (!IsAllowedUrl(setup.Url) || !IsAllowedUrl(sums.Url))
             return new UpdateDownload(UpdateDownloadError.BadHost, Detail: (IsAllowedUrl(setup.Url) ? sums.Url : setup.Url).Host);
 
-        string dir = Path.Combine(_root, version);
+        string dir = Path.Combine(_root, subdir);
         string target = Path.Combine(dir, setupName);
         string part = target + ".part";
         try

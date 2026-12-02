@@ -1,0 +1,118 @@
+<UserControl x:Class="Ven4Docking.Editor.Views.ModulesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:Ven4Docking.Editor.Services">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,18,24,18" MaxWidth="760" HorizontalAlignment="Left" Width="720">
+            <TextBlock Text="{l:L Section_Modules}" Style="{StaticResource H1}" Margin="0,0,0,2"/>
+            <TextBlock Text="{l:L Modules_Subtitle}" Style="{StaticResource Hint}" Margin="0,0,0,12"/>
+
+            <!-- camera module: this PC -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock DockPanel.Dock="Left" Text="&#xE722;" Style="{StaticResource Icon}" FontSize="18" Margin="0,0,10,0"
+                                   Foreground="{DynamicResource AccentColor}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:L ModCam_Title}" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="0"/>
+                    </DockPanel>
+                    <TextBlock Text="{l:L ModCam_Hint}" Style="{StaticResource Hint}" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="{l:L ModCam_Pc}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding InstalledDot, Converter={StaticResource StateBrushConv}}"/>
+                        <TextBlock Text="{Binding PcStateText}" Margin="8,0,0,0" FontSize="13" AutomationProperties.Name="{Binding PcStateText}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding WindowsText}" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding AgentOk, Converter={StaticResource StateBrushConv}}"/>
+                        <TextBlock Text="{Binding AgentText}" Margin="8,0,0,0" FontSize="12" TextWrapping="Wrap" MaxWidth="640"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0" Visibility="{Binding ShowVcamState, Converter={StaticResource Vis}}">
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding VcamRegistered, Converter={StaticResource StateBrushConv}}"/>
+                        <TextBlock Text="{Binding VcamText}" Margin="8,0,0,0" FontSize="12"/>
+                    </StackPanel>
+
+                    <WrapPanel Margin="0,12,0,0">
+                        <Button Content="{Binding InstallText}" Command="{Binding InstallFromGitHubCommand}" Style="{StaticResource PrimaryButton}"
+                                Padding="16,0" Margin="0,0,8,0"/>
+                        <Button Content="{l:L ModCam_FromFile}" Command="{Binding InstallFromFileCommand}" Margin="0,0,8,0"
+                                ToolTip="{l:L ModCam_FromFileHint}"/>
+                        <Button Content="{l:L ModCam_Register}" Command="{Binding RegisterCommand}" Margin="0,0,8,0"
+                                Visibility="{Binding ShowRegister, Converter={StaticResource Vis}}"/>
+                        <Button Content="{l:L ModCam_Remove}" Command="{Binding RemoveCommand}" Style="{StaticResource DangerButton}"
+                                Visibility="{Binding IsInstalled, Converter={StaticResource Vis}}"/>
+                    </WrapPanel>
+                    <ProgressBar Height="4" Margin="0,10,0,0" Maximum="100" Value="{Binding Progress}"
+                                 IsIndeterminate="{Binding ProgressKnown, Converter={StaticResource NotConv}}"
+                                 Visibility="{Binding Busy, Converter={StaticResource Vis}}"/>
+                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12" Margin="0,8,0,0"
+                               Visibility="{Binding Message, Converter={StaticResource Vis}}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding MessageIsError}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource StatusDanger}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <!-- camera module: phones over adb -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,4">
+                        <Button DockPanel.Dock="Right" Content="{l:L ModCam_PhonesRefresh}" Command="{Binding FindPhonesCommand}"/>
+                        <TextBlock Text="{l:L ModCam_Phones}" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="0"/>
+                    </DockPanel>
+                    <TextBlock Text="{l:L ModCam_PhonesHint}" Style="{StaticResource Hint}" Margin="0,0,0,8"/>
+                    <ProgressBar Height="4" Margin="0,0,0,8" Maximum="100" Value="{Binding AdbDownloadProgress}"
+                                 Visibility="{Binding AdbDownloadProgress, Converter={StaticResource Vis}}"/>
+                    <ItemsControl ItemsSource="{Binding PhoneRows}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="10" Margin="0,0,0,8" CornerRadius="6" BorderThickness="1"
+                                        Background="{DynamicResource SurfaceRaised}" BorderBrush="{DynamicResource BorderBrush}">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="{Binding InstallText}" Margin="0,0,6,0"
+                                                    Command="{Binding DataContext.InstallPhoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <Button Content="{l:L ModCam_Remove}" Style="{StaticResource DangerButton}"
+                                                    Visibility="{Binding Installed, Converter={StaticResource Vis}}"
+                                                    Command="{Binding DataContext.RemovePhoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding Ok, Converter={StaticResource StateBrushConv}}"/>
+                                                <TextBlock Text="{Binding StateText}" Margin="8,0,0,0" FontSize="12"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding PhoneMessage}" TextWrapping="Wrap" FontSize="12"
+                               Visibility="{Binding PhoneMessage, Converter={StaticResource Vis}}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding PhoneMessageIsError}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource StatusWarning}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

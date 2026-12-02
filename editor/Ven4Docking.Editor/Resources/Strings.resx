@@ -850,4 +850,116 @@ https://dl.google.com/android/repository/platform-tools-latest-windows.zip
   <data name="Calls_Title" xml:space="preserve"><value>Звонки</value></data>
   <data name="Calls_Hint" xml:space="preserve"><value>Звонок — когда программа занимает микрофон. Сам звук и окна программ агент не трогает.</value></data>
   <data name="Calls_Ignore" xml:space="preserve"><value>Не считать звонком: имена exe, по одному в строке, до 50</value></data>
+  <data name="Section_Modules" xml:space="preserve"><value>Модули</value></data>
+  <data name="Section_Camera" xml:space="preserve"><value>Камера</value></data>
+  <data name="ConfigIssue_badCamera" xml:space="preserve"><value>Неверные настройки камеры: качество, камера телефона или список телефонов.</value></data>
+  <data name="Modules_Subtitle" xml:space="preserve"><value>Необязательные части Ven4Docking. Ставятся, обновляются и удаляются только здесь — без своих ярлыков и записей в «Пуске».</value></data>
+  <data name="ModCam_Title" xml:space="preserve"><value>Камера телефона как веб-камера</value></data>
+  <data name="ModCam_Hint" xml:space="preserve"><value>Камера телефона на стене становится веб-камерой ПК: Zoom, Teams, Discord, Telegram и браузер видят камеру «Ven4Docking». Только видео, без звука и записи. Включается только вручную и после «Да» на телефоне.</value></data>
+  <data name="ModCam_Pc" xml:space="preserve"><value>На этом ПК</value></data>
+  <data name="ModCam_PcInstalled" xml:space="preserve"><value>Установлен, версия {0}</value></data>
+  <data name="ModCam_PcNotInstalled" xml:space="preserve"><value>Не установлен</value></data>
+  <data name="ModCam_Win11" xml:space="preserve"><value>Windows 11: виртуальная камера «Ven4Docking». При установке Windows один раз попросит права администратора.</value></data>
+  <data name="ModCam_Win10" xml:space="preserve"><value>Windows 10: виртуальной камеры в системе нет — изображение принимает OBS Studio. Права администратора не нужны.</value></data>
+  <data name="ModCam_AgentOffline" xml:space="preserve"><value>Агент не запущен — его состояние камеры появится, когда он работает.</value></data>
+  <data name="ModCam_AgentNoCamera" xml:space="preserve"><value>Модуль недоступен: агент не отвечает на запросы камеры (нужен Ven4Docking 1.3 или новее).</value></data>
+  <data name="ModCam_AgentInstalled" xml:space="preserve"><value>Агент видит модуль версии {0}.</value></data>
+  <data name="ModCam_AgentNotInstalled" xml:space="preserve"><value>Агент пока не видит модуль — он подхватит его после установки.</value></data>
+  <data name="ModCam_VcamRegistered" xml:space="preserve"><value>Виртуальная камера зарегистрирована.</value></data>
+  <data name="ModCam_VcamNotRegistered" xml:space="preserve"><value>Виртуальная камера не зарегистрирована — нажмите «Зарегистрировать камеру».</value></data>
+  <data name="ModCam_Install" xml:space="preserve"><value>Установить</value></data>
+  <data name="ModCam_Update" xml:space="preserve"><value>Обновить</value></data>
+  <data name="ModCam_FromFile" xml:space="preserve"><value>Из файла…</value></data>
+  <data name="ModCam_FromFileHint" xml:space="preserve"><value>Пакет Ven4Docking-Camera-X.Y.Z.zip из выпуска. Если рядом лежит SHA256SUMS, пакет сверяется и с ним.</value></data>
+  <data name="ModCam_Remove" xml:space="preserve"><value>Удалить</value></data>
+  <data name="ModCam_Register" xml:space="preserve"><value>Зарегистрировать камеру</value></data>
+  <data name="ModCam_FileFilter" xml:space="preserve"><value>Пакет модуля «Камера»</value></data>
+  <data name="ModCam_Checking" xml:space="preserve"><value>Ищу пакет модуля в выпуске на GitHub…</value></data>
+  <data name="ModCam_NoRelease" xml:space="preserve"><value>Не удалось получить выпуск с GitHub: {0}</value></data>
+  <data name="ModCam_Downloading" xml:space="preserve"><value>Скачиваю: {0} из {1} МБ…</value></data>
+  <data name="ModCam_DownloadingNoTotal" xml:space="preserve"><value>Скачано {0} МБ…</value></data>
+  <data name="ModCam_Installing" xml:space="preserve"><value>Проверяю SHA-256 и раскладываю файлы…</value></data>
+  <data name="ModCam_Registering" xml:space="preserve"><value>Регистрирую камеру — подтвердите запрос прав администратора…</value></data>
+  <data name="ModCam_Installed" xml:space="preserve"><value>Модуль «Камера» {0} установлен.</value></data>
+  <data name="ModCam_InstalledUnchecked" xml:space="preserve"><value>Модуль «Камера» {0} установлен. SHA256SUMS рядом с файлом не было — проверены хеши из module.json.</value></data>
+  <data name="ModCam_Registered" xml:space="preserve"><value>Виртуальная камера зарегистрирована.</value></data>
+  <data name="ModCam_RemoveConfirm" xml:space="preserve"><value>Удалить модуль «Камера» с этого ПК? На Windows 11 понадобятся права администратора, чтобы убрать виртуальную камеру.</value></data>
+  <data name="ModCam_Removing" xml:space="preserve"><value>Удаляю модуль…</value></data>
+  <data name="ModCam_Removed" xml:space="preserve"><value>Модуль «Камера» удалён с этого ПК.</value></data>
+  <data name="ModCam_RemoveDeclined" xml:space="preserve"><value>Права администратора не получены — модуль не удалён.</value></data>
+  <data name="ModCam_Phones" xml:space="preserve"><value>На телефонах</value></data>
+  <data name="ModCam_PhonesHint" xml:space="preserve"><value>Модуль телефона ставится по adb — по кабелю или по беспроводной отладке, как обновление лаунчера. Значка у модуля нет: им управляет лаунчер.</value></data>
+  <data name="ModCam_PhonesRefresh" xml:space="preserve"><value>Найти телефоны</value></data>
+  <data name="ModCam_PhonesSearching" xml:space="preserve"><value>Ищу телефоны по adb…</value></data>
+  <data name="ModCam_PhonesNone" xml:space="preserve"><value>Телефонов по adb не найдено. Подключите телефон кабелем с включённой отладкой по USB.</value></data>
+  <data name="ModCam_PhonesUnauthorized" xml:space="preserve"><value>Телефон не разрешил отладку с этого ПК — подтвердите запрос на телефоне и нажмите «Найти телефоны».</value></data>
+  <data name="ModCam_PhoneInstalled" xml:space="preserve"><value>Модуль установлен, версия {0}</value></data>
+  <data name="ModCam_PhoneInstalledNoVersion" xml:space="preserve"><value>Модуль установлен</value></data>
+  <data name="ModCam_PhoneNotInstalled" xml:space="preserve"><value>Модуль не установлен</value></data>
+  <data name="ModCam_PhoneError" xml:space="preserve"><value>Не удалось проверить: {0}</value></data>
+  <data name="ModCam_PhoneNoApk" xml:space="preserve"><value>Сначала установите модуль на ПК: APK телефона входит в его пакет.</value></data>
+  <data name="ModCam_PhoneInstalling" xml:space="preserve"><value>Ставлю модуль на {0}…</value></data>
+  <data name="ModCam_PhoneDone" xml:space="preserve"><value>Модуль {0} установлен на {1}.</value></data>
+  <data name="ModCam_PhoneRemoveConfirm" xml:space="preserve"><value>Удалить модуль «Камера» с телефона {0}? Панель продолжит работать.</value></data>
+  <data name="ModCam_PhoneRemoving" xml:space="preserve"><value>Удаляю модуль с {0}…</value></data>
+  <data name="ModCam_PhoneRemoved" xml:space="preserve"><value>Модуль удалён с {0}.</value></data>
+  <data name="ModCam_PhoneFailed" xml:space="preserve"><value>Не получилось: {0} {1}</value></data>
+  <data name="ModuleErr_NoPackage" xml:space="preserve"><value>В последнем выпуске на GitHub нет пакета модуля «Камера» или SHA256SUMS ({0}).</value></data>
+  <data name="ModuleErr_NoChecksum" xml:space="preserve"><value>В SHA256SUMS нет строки для {0} — пакет не проверить.</value></data>
+  <data name="ModuleErr_BadHost" xml:space="preserve"><value>Адрес загрузки ведёт не на GitHub ({0}) — загрузка остановлена.</value></data>
+  <data name="ModuleErr_Network" xml:space="preserve"><value>Ошибка сети: {0}</value></data>
+  <data name="ModuleErr_HashMismatch" xml:space="preserve"><value>{0} не совпадает с SHA256SUMS — файл повреждён или подменён.</value></data>
+  <data name="ModuleErr_BadPackage" xml:space="preserve"><value>Это не пакет модуля «Камера»: лишний или повреждённый файл ({0}).</value></data>
+  <data name="ModuleErr_BadManifest" xml:space="preserve"><value>module.json не читается: {0}</value></data>
+  <data name="ModuleErr_FileHashMismatch" xml:space="preserve"><value>{0} не совпадает с SHA-256 из module.json — ничего не установлено.</value></data>
+  <data name="ModuleErr_NeedsNewer" xml:space="preserve"><value>Модулю нужен Ven4Docking {0} или новее — сначала обновите Ven4Docking.</value></data>
+  <data name="ModuleErr_Disk" xml:space="preserve"><value>Не удалось записать файлы: {0}</value></data>
+  <data name="ModuleErr_Cancelled" xml:space="preserve"><value>Отменено.</value></data>
+  <data name="ModuleErr_Declined" xml:space="preserve"><value>Права администратора не получены — виртуальная камера не зарегистрирована. Файлы модуля на месте; «Зарегистрировать камеру» повторит запрос.</value></data>
+  <data name="ModuleErr_RegisterFailed" xml:space="preserve"><value>Агент не смог изменить регистрацию камеры ({0}).</value></data>
+  <data name="ModuleErr_AgentNotFound" xml:space="preserve"><value>Не найден ven4docking-agent.exe — камеру зарегистрировать нельзя.</value></data>
+  <data name="Camera_Subtitle" xml:space="preserve"><value>Камера телефона как веб-камера ПК. Включается только вручную и только после «Да» на телефоне.</value></data>
+  <data name="Camera_NoModule" xml:space="preserve"><value>Модуль «Камера» не установлен на этом ПК — установите его в разделе «Модули».</value></data>
+  <data name="Camera_Unavailable" xml:space="preserve"><value>Модуль недоступен: агент не отвечает на запросы камеры. Перезапустите агент после установки модуля или обновите Ven4Docking.</value></data>
+  <data name="Camera_StateTitle" xml:space="preserve"><value>Состояние</value></data>
+  <data name="Camera_State_off" xml:space="preserve"><value>Выключена</value></data>
+  <data name="Camera_State_asking" xml:space="preserve"><value>Ждёт ответа на телефоне</value></data>
+  <data name="Camera_State_on" xml:space="preserve"><value>Идёт съёмка</value></data>
+  <data name="Camera_OnDetails" xml:space="preserve"><value>{0}×{1}, {2} кадр/с, {3} кбит/с</value></data>
+  <data name="Camera_OnPhone" xml:space="preserve"><value>Телефон: {0}</value></data>
+  <data name="Camera_Error" xml:space="preserve"><value>Ошибка: {0}</value></data>
+  <data name="Camera_Phone" xml:space="preserve"><value>Телефон</value></data>
+  <data name="Camera_NoPhones" xml:space="preserve"><value>Ни одному телефону камера не разрешена — отметьте телефон ниже и нажмите «Сохранить».</value></data>
+  <data name="Camera_Start" xml:space="preserve"><value>Включить</value></data>
+  <data name="Camera_Stop" xml:space="preserve"><value>Выключить</value></data>
+  <data name="Camera_ConfirmOnPhone" xml:space="preserve"><value>Подтвердите на телефоне</value></data>
+  <data name="Camera_ConfirmHint" xml:space="preserve"><value>На телефоне появится вопрос «Включить камеру для ПК?». Без ответа за 15 секунд камера не включится.</value></data>
+  <data name="Camera_OpFailed" xml:space="preserve"><value>Не получилось: {0}</value></data>
+  <data name="Camera_AllowedTitle" xml:space="preserve"><value>Телефоны с камерой</value></data>
+  <data name="Camera_AllowedHint" xml:space="preserve"><value>Камеру можно включить только на отмеченных телефонах. Изменения применяются после «Сохранить».</value></data>
+  <data name="Camera_AllowPhone" xml:space="preserve"><value>Разрешить камеру этому телефону</value></data>
+  <data name="Camera_NoKnownPhones" xml:space="preserve"><value>Привязанных телефонов пока нет — подключите телефон в разделе «Телефоны».</value></data>
+  <data name="Camera_PictureTitle" xml:space="preserve"><value>Изображение</value></data>
+  <data name="Camera_PhoneCamera" xml:space="preserve"><value>Камера телефона</value></data>
+  <data name="Camera_Facing_front" xml:space="preserve"><value>Фронтальная</value></data>
+  <data name="Camera_Facing_back" xml:space="preserve"><value>Основная (задняя)</value></data>
+  <data name="Camera_Quality" xml:space="preserve"><value>Качество</value></data>
+  <data name="Camera_Quality_720p30" xml:space="preserve"><value>720p, 30 кадров/с</value></data>
+  <data name="Camera_Quality_480p15" xml:space="preserve"><value>480p, 15 кадров/с (запасной режим)</value></data>
+  <data name="Camera_Test" xml:space="preserve"><value>Проверить</value></data>
+  <data name="Camera_TestHint" xml:space="preserve"><value>Предпросмотр на 5 секунд с камеры «Ven4Docking». Сначала включите камеру.</value></data>
+  <data name="Camera_TestOpenedApp" xml:space="preserve"><value>Камера «Ven4Docking» не найдена для предпросмотра — открыто приложение «Камера» Windows.</value></data>
+  <data name="Camera_PreviewTitle" xml:space="preserve"><value>Проверка камеры «Ven4Docking»</value></data>
+  <data name="Camera_PreviewWaiting" xml:space="preserve"><value>Жду кадр…</value></data>
+  <data name="Camera_Win11Title" xml:space="preserve"><value>Windows 11: виртуальная камера</value></data>
+  <data name="Camera_Win11Hint" xml:space="preserve"><value>В Zoom, Teams, Discord, Telegram и браузере выберите камеру «Ven4Docking».</value></data>
+  <data name="Camera_ObsTitle" xml:space="preserve"><value>Windows 10: камера через OBS</value></data>
+  <data name="Camera_ObsStep1" xml:space="preserve"><value>1. Включите камеру кнопкой выше и подтвердите на телефоне.</value></data>
+  <data name="Camera_ObsStep2" xml:space="preserve"><value>2. В OBS Studio добавьте источник «Медиа», снимите флажок «Локальный файл» и вставьте адрес ниже.</value></data>
+  <data name="Camera_ObsStep3" xml:space="preserve"><value>3. Нажмите «Запустить виртуальную камеру» и выберите «OBS Virtual Camera» в Zoom, Teams или браузере.</value></data>
+  <data name="Camera_ObsStep4" xml:space="preserve"><value>Адрес одноразовый и работает только на этом ПК, пока камера включена.</value></data>
+  <data name="Camera_ObsUrlNone" xml:space="preserve"><value>Адрес появится, когда камера включена.</value></data>
+  <data name="Camera_CopyUrl" xml:space="preserve"><value>Скопировать адрес</value></data>
+  <data name="Camera_Copied" xml:space="preserve"><value>Адрес скопирован.</value></data>
+  <data name="Camera_SaveFirst" xml:space="preserve"><value>Есть несохранённые изменения — телефон получит новые настройки камеры после «Сохранить».</value></data>
 </root>

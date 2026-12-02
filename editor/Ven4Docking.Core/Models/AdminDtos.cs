@@ -232,3 +232,64 @@ public sealed record SaveResult(bool Ok, string? Error = null, IReadOnlyList<str
 {
     public static SaveResult Success(int? version = null) => new(true, NewVersion: version);
 }
+
+// ---------- 1.3: camera module (spec 1.3 §11) ----------
+
+/// <summary>GET /admin/camera.</summary>
+public sealed class CameraStatus
+{
+    public CameraModuleInfo? Module { get; set; }
+
+    /// <summary>vcam (Windows 11 virtual camera) | obs (Windows 10, stream for OBS) | none.</summary>
+    public string? Mode { get; set; }
+
+    public bool VcamRegistered { get; set; }
+
+    /// <summary>off | asking | on.</summary>
+    public string? State { get; set; }
+
+    public string? Phone { get; set; }
+    public int? W { get; set; }
+    public int? H { get; set; }
+    public double? Fps { get; set; }
+    public int? Kbps { get; set; }
+
+    /// <summary>http://127.0.0.1:8765/camera/&lt;number&gt;.ts on Windows 10 while the camera is on.</summary>
+    public string? ObsUrl { get; set; }
+
+    public string? Error { get; set; }
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; }
+
+    [JsonIgnore]
+    public bool ModuleInstalled => Module?.Installed == true;
+}
+
+public sealed class CameraModuleInfo
+{
+    public bool Installed { get; set; }
+    public string? Version { get; set; }
+}
+
+/// <summary>POST /admin/camera response.</summary>
+public sealed class CameraOpResult
+{
+    public bool Ok { get; set; }
+    public string? State { get; set; }
+    public string? Error { get; set; }
+}
+
+public static class CameraStates
+{
+    public const string Off = "off";
+    public const string Asking = "asking";
+    public const string On = "on";
+
+    public const string ModeVcam = "vcam";
+    public const string ModeObs = "obs";
+    public const string ModeNone = "none";
+
+    /// <summary>Unknown or absent → off.</summary>
+    public static string Normalize(string? state) => state is Asking or On ? state : Off;
+}

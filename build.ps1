@@ -6,7 +6,11 @@
   dist\stage\ mirrors the installed folder (%LOCALAPPDATA%\Programs\Ven4Docking):
     ven4docking-agent.exe, Ven4Docking.exe + editor files, panel\ (built page), apk\ven4docking.apk + latest.json
   Results: dist\Ven4Docking-Setup-<ver>.exe, dist\Ven4Docking-<ver>.zip (portable copy of the installed folder),
-  dist\ven4docking-launcher-<ver>.apk, dist\SHA256SUMS.
+  dist\ven4docking-launcher-<ver>.apk, dist\Ven4Docking-Camera-<ver>.zip (optional camera module), dist\SHA256SUMS.
+
+  The camera module package (spec 1.3 sections 5.1 and 11) is built only when both parts exist: vcam\ (Rust crate of
+  ven4docking_vcam.dll) and android\camera\ (Gradle module of the phone APK). Without them the build goes on and
+  says that the package was skipped. The installer never contains the module: the editor installs it.
   Releases for users are built only in GitHub Actions (.github/workflows/build.yml); this script is for local tests.
 
   Needs: Rust (cargo; agent\.cargo\config.toml selects x86_64-pc-windows-gnu + rust-lld), Node.js + npm,
@@ -16,7 +20,8 @@
   ANDROID_KEYSTORE_FILE / ANDROID_KEYSTORE_PASS / ANDROID_KEY_ALIAS it is signed with the debug key.
 
 .PARAMETER Test
-  Also run checks: cargo test, npm run lint, npm test, dotnet test, launcher JVM tests (gradlew testReleaseUnitTest).
+  Also run checks: cargo test, npm run lint, npm test, dotnet test, launcher JVM tests (gradlew testReleaseUnitTest);
+  for the camera module, when its parts exist: cargo test in vcam\ and gradlew :camera:testReleaseUnitTest.
 
 .PARAMETER Clean
   Reinstall panel node_modules (npm ci) even if they exist.
@@ -130,6 +135,56 @@ $apkHash = (Get-FileHash $apkTarget -Algorithm SHA256).Hash.ToLowerInvariant()
 $latest = [ordered]@{ version = $apkVersion; versionCode = $apkCode; url = '/apk/ven4docking.apk'; sha256 = $apkHash }
 [IO.File]::WriteAllText((Join-Path $stage 'apk\latest.json'), ($latest | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
 
+# ---------------------------------------------------------------- camera module (optional: vcam DLL + phone APK)
+Step 'Camera module (vcam DLL, phone APK, Ven4Docking-Camera zip)'
+$cameraZip = $null
+$vcamDll = $null
+$vcamDir = Join-Path $root 'vcam'
+if (Test-Path (Join-Path $vcamDir 'Cargo.toml')) {
+    # same target rule as the agent: vcam\.cargo\config.toml (if any) picks the default, CI passes -AgentTarget
+    Run $cargo (@('build', '--release') + $targetArgs) $vcamDir
+    if ($Test) { Step 'Camera DLL tests (cargo test)'; Run $cargo (@('test') + $targetArgs) $vcamDir }
+    $vcamDll = @(
+        $(if ($AgentTarget) { Join-Path $vcamDir "target\$AgentTarget\release\ven4docking_vcam.dll" }),
+        (Join-Path $vcamDir 'target\x86_64-pc-windows-gnu\release\ven4docking_vcam.dll'),
+        (Join-Path $vcamDir 'target\x86_64-pc-windows-msvc\release\ven4docking_vcam.dll'),
+        (Join-Path $vcamDir 'target\release\ven4docking_vcam.dll')
+    ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+    if (-not $vcamDll) { throw 'ven4docking_vcam.dll not found after cargo build in vcam\' }
+} else {
+    Write-Warning 'vcam\ not found: no camera DLL'
+}
+$cameraApk = Join-Path $androidDir 'camera\build\outputs\apk\release\camera-release.apk'
+if (Test-Path (Join-Path $androidDir 'camera')) {
+    Run (Join-Path $androidDir 'gradlew.bat') @(':camera:assembleRelease', '--no-daemon', '--console=plain') $androidDir
+    if ($Test) {
+        Step 'Camera module tests (gradlew :camera:testReleaseUnitTest)'
+        Run (Join-Path $androidDir 'gradlew.bat') @(':camera:testReleaseUnitTest', '--no-daemon', '--console=plain') $androidDir
+    }
+    if (-not (Test-Path $cameraApk)) { throw "Camera APK not found: $cameraApk" }
+} else {
+    Write-Warning 'android\camera\ not found: no camera APK'
+}
+if ($vcamDll -and (Test-Path $cameraApk)) {
+    $cameraStage = Join-Path $dist 'camera-stage'
+    if (Test-Path $cameraStage) { Remove-Item $cameraStage -Recurse -Force }
+    New-Item -ItemType Directory -Force $cameraStage | Out-Null
+    Copy-Item $vcamDll (Join-Path $cameraStage 'ven4docking-vcam.dll')
+    Copy-Item $cameraApk (Join-Path $cameraStage 'ven4docking-camera.apk')
+    $files = [ordered]@{}
+    foreach ($name in @('ven4docking-vcam.dll', 'ven4docking-camera.apk')) {
+        $files[$name] = (Get-FileHash (Join-Path $cameraStage $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+    # module.json: the editor checks every file against it before laying the module out (contract, spec 1.3 section 11)
+    $module = [ordered]@{ id = 'camera'; version = $version; minVen4Docking = $version; files = $files }
+    [IO.File]::WriteAllText((Join-Path $cameraStage 'module.json'), ($module | ConvertTo-Json -Compress -Depth 4), [Text.UTF8Encoding]::new($false))
+    $cameraZip = Join-Path $dist "Ven4Docking-Camera-$version.zip"
+    Remove-Item $cameraZip -ErrorAction SilentlyContinue
+    Compress-Archive -Path (Join-Path $cameraStage '*') -DestinationPath $cameraZip -CompressionLevel Optimal
+} else {
+    Write-Warning 'Camera module package skipped: it needs both vcam\ and android\camera\.'
+}
+
 # ---------------------------------------------------------------- installer and zip
 Step 'Installer (makensis)'
 $setup = Join-Path $dist "Ven4Docking-Setup-$version.exe"
@@ -141,13 +196,14 @@ Run $makensis @('/V3', '/WX', "/DVERSION=$version", "/DSTAGE=$stage", "/DOUTFILE
 Step 'Portable zip'
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
 
-$sums = foreach ($f in @($setup, $zip, $apkDist)) {
+$released = @($setup, $zip, $apkDist) + @($cameraZip | Where-Object { $_ })
+$sums = foreach ($f in $released) {
     '{0}  {1}' -f (Get-FileHash $f -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $f -Leaf)
 }
 [IO.File]::WriteAllText((Join-Path $dist 'SHA256SUMS'), (($sums -join "`n") + "`n"), [Text.UTF8Encoding]::new($false))
 
 Step 'Done'
-foreach ($f in @($setup, $zip, $apkDist)) {
+foreach ($f in $released) {
     Write-Host ('{0,-40} {1,8:N1} MB' -f (Split-Path $f -Leaf), ((Get-Item $f).Length / 1MB))
 }
 Write-Host ('Total time {0:mm\:ss}' -f $sw.Elapsed)

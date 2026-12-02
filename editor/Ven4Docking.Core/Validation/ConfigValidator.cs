@@ -19,6 +19,7 @@ public static class ConfigIssueKinds
     public const string BadTheme = "badTheme";
     public const string BadSaver = "badSaver";
     public const string BadGuest = "badGuest";
+    public const string BadCamera = "badCamera";
 }
 
 /// <summary>A problem of one 1.2 setting. <see cref="Section"/> is the editor section that shows it.</summary>
@@ -27,6 +28,7 @@ public sealed record ConfigIssue(string Section, string Kind, string Id)
     public const string Alerts = "Alerts";
     public const string Integrations = "Integrations";
     public const string Phones = "Phones";
+    public const string Camera = "Camera";
 }
 
 /// <summary>Limits of the 1.2 config fields (spec 1.2 §4): checked before saving, so the section can point at the line.</summary>
@@ -40,6 +42,7 @@ public static class ConfigValidator
         if (config.Call is { } c) CheckExes(c.Ignore, CallSettings.MaxIgnore, "call", issues);
         if (config.Calendar is { } cal) CheckCalendar(cal, issues);
         foreach (var p in config.Phones) CheckPhone(p, issues);
+        if (config.Camera is { } cam) CheckCamera(cam, issues);
         return issues;
     }
 
@@ -100,6 +103,13 @@ public static class ConfigValidator
             if (s.Name.Length > CalendarSource.MaxName || !UnsafeText.IsPlain(s.Name)) Add(ConfigIssueKinds.BadName, s.Id);
             if (!s.HasUrl) Add(ConfigIssueKinds.NoUrl, s.Id);
         }
+    }
+
+    private static void CheckCamera(CameraSettings cam, List<ConfigIssue> issues)
+    {
+        if (!CameraSettings.IsValidQuality(cam.Quality)) issues.Add(new ConfigIssue(ConfigIssue.Camera, ConfigIssueKinds.BadCamera, "quality"));
+        if (!CameraSettings.IsValidCamera(cam.Camera)) issues.Add(new ConfigIssue(ConfigIssue.Camera, ConfigIssueKinds.BadCamera, "camera"));
+        if (cam.Phones.Any(p => !ActionValidator.IsValidId(p))) issues.Add(new ConfigIssue(ConfigIssue.Camera, ConfigIssueKinds.BadCamera, "phones"));
     }
 
     private static void CheckPhone(PhoneEntry p, List<ConfigIssue> issues)

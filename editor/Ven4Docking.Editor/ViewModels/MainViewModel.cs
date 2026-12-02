@@ -31,12 +31,21 @@ public abstract partial class SectionBase : ObservableObject
 
 public sealed class SectionItem : ObservableObject
 {
+    private bool _isVisible = true;
+
     public SectionItem() => Loc.Instance.LanguageChanged += () => OnPropertyChanged(nameof(Title));
 
     public required string Key { get; init; }
     public required string Glyph { get; init; }
     public required SectionBase ViewModel { get; init; }
     public string Title => Loc.T("Section_" + Key);
+
+    /// <summary>«Камера» is listed only while the camera module is installed.</summary>
+    public bool IsVisible
+    {
+        get => _isVisible;
+        set => SetProperty(ref _isVisible, value);
+    }
 
     // ListBoxItem automation name (screen readers, UI tests) — otherwise it is the type name.
     public override string ToString() => Title;
@@ -52,6 +61,8 @@ public sealed partial class MainViewModel : ObservableObject
         Session = session;
         Phones = new PhonesViewModel(session);
         Screens = new ScreensViewModel(session);
+        Modules = new ModulesViewModel(session);
+        Camera = new CameraViewModel(session, Modules);
         Sections = new ObservableCollection<SectionItem>
         {
             new() { Key = "Phones", Glyph = "", ViewModel = Phones },
@@ -63,6 +74,8 @@ public sealed partial class MainViewModel : ObservableObject
             new() { Key = "Notify", Glyph = "", ViewModel = new NotifyViewModel(session) },
             new() { Key = "Alerts", Glyph = "\uE7BA", ViewModel = new AlertsViewModel(session) },
             new() { Key = "Integrations", Glyph = "\uE71B", ViewModel = new IntegrationsViewModel(session) },
+            new() { Key = "Modules", Glyph = "\uE7B8", ViewModel = Modules },
+            new() { Key = "Camera", Glyph = "\uE722", ViewModel = Camera, IsVisible = Modules.IsInstalled },
             new() { Key = "Settings", Glyph = "", ViewModel = new SettingsViewModel(session) },
             new() { Key = "About", Glyph = "", ViewModel = new AboutViewModel(session) },
         };
@@ -83,6 +96,7 @@ public sealed partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(AgentOnline));
                 OnPropertyChanged(nameof(StorageText));
                 StartAgentCommand.NotifyCanExecuteChanged();
+                if (e.PropertyName == nameof(EditorSession.AgentOnline)) _ = Modules.RefreshAsync();
             }
             if (e.PropertyName is nameof(EditorSession.IsDirty) or nameof(EditorSession.Issues))
                 SaveCommand.NotifyCanExecuteChanged();
@@ -97,6 +111,7 @@ public sealed partial class MainViewModel : ObservableObject
             foreach (var s in Sections) s.ViewModel.Rebuild();
         };
         Firewall.Changed += NotifyFirewall;
+        Modules.ModuleChanged += UpdateCameraSection;
 
         _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _statusTimer.Tick += async (_, _) => await Session.RefreshStatusAsync();
@@ -105,6 +120,8 @@ public sealed partial class MainViewModel : ObservableObject
     public EditorSession Session { get; }
     public PhonesViewModel Phones { get; }
     public ScreensViewModel Screens { get; }
+    public ModulesViewModel Modules { get; }
+    public CameraViewModel Camera { get; }
     public ObservableCollection<SectionItem> Sections { get; }
 
     [ObservableProperty] private SectionItem _selectedSection;
@@ -131,6 +148,7 @@ public sealed partial class MainViewModel : ObservableObject
         Loc.Instance.SetLanguage(Session.Config.Language);
         foreach (var s in Sections) s.ViewModel.Rebuild();
         SelectedSection.ViewModel.Activated();
+        await Modules.RefreshAsync();
         _statusTimer.Start();
         OnPropertyChanged(nameof(StorageText));
         if (forceUpdateCheck || Environment.GetEnvironmentVariable("VEN4DOCKING_NO_UPDATE_CHECK") != "1")
@@ -152,6 +170,14 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var s = Sections.FirstOrDefault(x => string.Equals(x.Key, key, StringComparison.OrdinalIgnoreCase));
         if (s is not null) SelectedSection = s;
+    }
+
+    /// <summary>«Камера» appears when the module is on this PC (or the agent reports it) and hides after removal.</summary>
+    private void UpdateCameraSection()
+    {
+        var camera = Sections.Single(s => s.Key == "Camera");
+        camera.IsVisible = Modules.IsInstalled || Modules.AgentCamera?.ModuleInstalled == true;
+        if (!camera.IsVisible && SelectedSection == camera) Select("Modules");
     }
 
     partial void OnSelectedSectionChanged(SectionItem? oldValue, SectionItem newValue)
