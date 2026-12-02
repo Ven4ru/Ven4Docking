@@ -313,7 +313,8 @@ pub async fn media(st: St, headers: HeaderMap, body: Bytes) -> Response {
     }
 }
 
-/// POST /api/v1/phone {battery, temp, charging, webview, android, model, launcherVersion}
+/// POST /api/v1/phone {battery, temp, charging, webview, android, model, launcherVersion} — from the launcher;
+/// {panelError} — from the panel page: goes to the journal only (the launcher has no console).
 pub async fn phone(st: St, headers: HeaderMap, body: Bytes) -> Response {
     let phone_id = match phone_from(&st, &headers) {
         Ok(p) => p,
@@ -333,7 +334,13 @@ pub async fn phone(st: St, headers: HeaderMap, body: Bytes) -> Response {
         }
     }
     let mut phones = st.phones.lock().unwrap();
-    let e = phones.entry(phone_id).or_default();
+    let e = phones.entry(phone_id.clone()).or_default();
+    if let Some(msg) = obj.get("panelError").and_then(Value::as_str) {
+        if e.last_panel_error.is_none_or(|t| t.elapsed() >= std::time::Duration::from_secs(10)) {
+            e.last_panel_error = Some(std::time::Instant::now());
+            tracing::warn!("panel error (phone {phone_id}): {}", crate::status_d::clean(msg, 300));
+        }
+    }
     e.info.extend(info);
     e.last_seen = Some(unix_now());
     ok_json(json!({"ok": true}))

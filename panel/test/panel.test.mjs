@@ -15,6 +15,7 @@ import { moodOf } from '../src/mood.js';
 import { alertText } from '../src/alert-text.js';
 import { demoLayout, demoState } from '../src/demo.js';
 import { dateText } from '../src/dates.js';
+import { alertBar } from '../src/alert-bar.js';
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 function sources() {
@@ -187,4 +188,29 @@ test('foreign text never goes through innerHTML', () => {
     const code = readFileSync(join(src, 'blocks', n + '.js'), 'utf8');
     for (const m of code.matchAll(/innerHTML\s*=\s*([^;]+);/g)) assert.equal(m[1], "''", n + ': ' + m[0]);
   });
+});
+
+// the answer of a real agent 1.2 for a bad file in status.d (agent/tests/v12_http_tests.rs writes and checks this file)
+const live = JSON.parse(readFileSync(join(src, '..', 'test', 'fixtures', 'state-alert.json'), 'utf8'));
+
+test('alert bar for a real answer of the agent', () => {
+  setLang('ru');
+  const v = alertBar(live, {}, {}, false);
+  assert.equal(v.show, true);
+  assert.equal(v.level, 'bad');
+  assert.equal(v.id, 'status:drill');
+  assert.equal(v.text, 'Учебная тревога: проверка');
+  assert.equal(v.fresh, true);
+  assert.equal(alertBar(live, {}, v.seen, false).fresh, false, 'flashes once');
+  assert.equal(alertBar(live, {}, {}, true).text, 'Есть тревога');
+  assert.equal(alertBar(live, { enabled: false }, {}, false).show, false);
+  assert.equal(alertBar(Object.assign({}, live, { alerts: Object.assign({}, live.alerts, { quiet: true }) }), {}, {}, false).show, false);
+  const acked = JSON.parse(JSON.stringify(live));
+  acked.alerts.items[0].acked = true;
+  assert.equal(alertBar(acked, {}, {}, false).show, false);
+  assert.equal(moodOf({ items: acked.alerts.items }), 'calm', 'acknowledged: Venchik calms down (as designed)');
+  assert.equal(moodOf({ items: live.alerts.items }), 'alarm');
+  // the first answers of a fresh agent have no alerts yet
+  assert.equal(alertBar({ alerts: null }, {}, {}, false).show, false);
+  assert.equal(alertBar(null, {}, {}, false).show, false);
 });

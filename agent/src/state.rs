@@ -21,6 +21,8 @@ pub struct PhoneStatus {
     pub info: serde_json::Map<String, Value>,
     pub last_seen: Option<f64>,
     pub last_state: Option<Instant>,
+    /// last error of the panel page written to the journal (at most one per 10 s)
+    pub last_panel_error: Option<Instant>,
 }
 
 /// How long a link sent from the editor stays on the panels.

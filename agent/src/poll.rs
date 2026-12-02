@@ -300,6 +300,31 @@ impl Sampler {
     }
 }
 
+/// One pass of the sampler outside its thread (tests): what an active panel with these blocks gets.
+pub fn sample_once(st: &Arc<AppState>, phone: &str, blocks: &[&'static str]) {
+    st.demand.touch(phone, blocks);
+    let mut s = Sampler {
+        st: st.clone(),
+        cpu: None,
+        mem: None,
+        net: None,
+        gpu: None,
+        disks: None,
+        procs: None,
+        media: None,
+        ai: None,
+        ai_cfg: None,
+        audio: None,
+        mem_top: MemTop::default(),
+        reboot: None,
+        games: Games::default(),
+        status: Vec::new(),
+        last: HashMap::new(),
+        top: Value::Null,
+    };
+    s.tick();
+}
+
 /// Sampler thread: blocking collectors live here, off the async runtime.
 pub fn spawn_sampler(st: Arc<AppState>) -> std::thread::JoinHandle<()> {
     let st2 = st.clone();

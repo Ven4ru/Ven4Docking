@@ -191,3 +191,44 @@ async fn editor_sees_status_files_and_calendar_errors() {
         assert!(!v.to_string().contains("secret"));
     }
 }
+
+/// A bad file in status.d → the sampler raises the alert → /api/v1/state gives it to the panel. The answer is the
+/// fixture of the panel test (panel/test/fixtures/state-alert.json): both sides check the same contract.
+/// `V4D_WRITE_FIXTURE=1 cargo test` writes the fixture again.
+#[tokio::test]
+async fn alert_from_a_status_file_reaches_the_panel() {
+    let e = env("drill", json!([block("alerts", json!({}))]));
+    let file = json!({"id": "drill", "title": "Учебная тревога", "state": "bad", "value": "ТЕСТ", "text": "проверка", "ttl": 900});
+    std::fs::write(e.dir.join("status.d").join("drill.json"), file.to_string()).unwrap();
+    ven4docking_agent::poll::sample_once(&e.st, "p1", &["alerts"]);
+    let (s, v) = e.call("GET", "/api/v1/state?blocks=alerts", None).await;
+    assert_eq!(s, StatusCode::OK);
+    let a = &v["alerts"];
+    assert_eq!(a["quiet"], false);
+    let it = &a["items"][0];
+    assert_eq!((it["id"].as_str(), it["kind"].as_str(), it["level"].as_str(), it["acked"].as_bool()), (Some("status:drill"), Some("status"), Some("bad"), Some(false)));
+    assert_eq!((it["name"].as_str(), it["text"].as_str()), (Some("Учебная тревога"), Some("проверка")));
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../panel/test/fixtures/state-alert.json");
+    if std::env::var("V4D_WRITE_FIXTURE").is_ok_and(|x| x == "1") {
+        std::fs::write(&path, serde_json::to_string_pretty(&v).unwrap() + "\n").unwrap();
+    }
+    let fixture: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let keys = |x: &Value| x.as_object().map(|o| o.keys().cloned().collect::<Vec<_>>()).unwrap_or_default();
+    assert_eq!(keys(&fixture), keys(&v), "keys of the answer");
+    assert_eq!(keys(&fixture["alerts"]["items"][0]), keys(it), "keys of an alert");
+    for k in ["id", "kind", "level", "name", "text", "acked", "target"] {
+        assert_eq!(fixture["alerts"]["items"][0][k], it[k], "{k}");
+    }
+    // «Понял» from the panel, as the bar sends it
+    assert_eq!(e.call("POST", "/api/v1/alert", Some(json!({"op": "ack", "id": "status:drill"}))).await.0, StatusCode::OK);
+    assert_eq!(e.call("GET", "/api/v1/state?blocks=alerts", None).await.1["alerts"]["items"][0]["acked"], true);
+}
+
+#[tokio::test]
+async fn panel_errors_go_to_the_journal_only() {
+    let e = env("perr", json!([]));
+    let (s, _) = e.call("POST", "/api/v1/phone", Some(json!({"panelError": "alerts: TypeError x\u{0007}", "model": "X"}))).await;
+    assert_eq!(s, StatusCode::OK);
+    let info = e.st.phones.lock().unwrap().get("p1").unwrap().info.clone();
+    assert!(info.get("panelError").is_none() && info["model"] == "X");
+}

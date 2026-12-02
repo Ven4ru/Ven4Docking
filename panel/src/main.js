@@ -21,9 +21,10 @@ import { createCovers } from './cover.js';
 import { createVenchik } from './venchik.js';
 import { accentOn } from './color.js';
 import { moodOf } from './mood.js';
-import { alertText } from './alert-text.js';
 import { ago } from './util.js';
 import { beep } from './sound.js';
+import { report, safe, enableReports } from './report.js';
+import { alertBar } from './alert-bar.js';
 
 const POLL_MS = 1500;          // agent treats a panel as active while it polls within 10 s
 const OFFLINE_RETRY_MS = 5000; // spec §11: retry every 5 s while the PC is away
@@ -258,6 +259,7 @@ function updateAll(state, changed) {
     if (changed && !b.live && err === b.err && !b.keys.some((k) => changed[k])) return;
     b.err = err;
     try { b.inst.update(state, errors); } catch (e) {
+      report('block ' + b.type, e);
       const card = b.cell.firstChild;
       if (card && card.className.indexOf('has-err') < 0) card.className += ' has-err';
       const err = card && card.querySelector('.err');
@@ -306,24 +308,19 @@ function flash(kind) {
 
 function showAlerts() {
   const cfg = (layout && layout.alerts) || {};
-  const open = isQuiet() || cfg.enabled === false ? [] : alertItems().filter((a) => !a.acked);
+  const v = alertBar(lastState, cfg, alertSeen, guest.on());
+  alertSeen = v.seen;
   const bar = $('alertbar');
-  const fresh = open.filter((a) => !alertSeen[a.id]);
-  alertSeen = {};
-  open.forEach((a) => { alertSeen[a.id] = true; });
-  if (!open.length) { bar.className = ''; return; }
-  const a = open[0];
+  if (!v.show) { bar.className = ''; return; }
   bar.innerHTML = '';
-  bar.className = 'on ' + a.level;
-  // a guest learns only that something needs attention
-  const tx = h('span', 'tx', guest.on() ? T('Есть тревога') : alertText(a));
-  bar.appendChild(tx);
-  if (open.length > 1) bar.appendChild(h('span', 'more num', '+' + (open.length - 1)));
+  bar.className = 'on ' + v.level;
+  bar.appendChild(h('span', 'tx', v.text));
+  if (v.more) bar.appendChild(h('span', 'more num', '+' + v.more));
   const ok = h('span', 'ok', T('Понял'));
   ok.setAttribute('role', 'button');
-  ok.addEventListener('click', () => ctx.ack(a.id));
+  ok.addEventListener('click', () => ctx.ack(v.id));
   bar.appendChild(ok);
-  if (fresh.length) {
+  if (v.fresh) {
     saver.wake();
     night.flash(ALERT_WAKE_MS);
     if (cfg.flash !== false) flash('hot');
@@ -403,8 +400,11 @@ function manualMove() {
 pager.onManual(manualMove);
 
 function everyTick() {
-  showAges();
-  if (!document.hidden) { runAuto(); showMood(); blocks.forEach((b) => { if (b.type === 'venchik') b.inst.update(); }); }
+  safe('ages', showAges);
+  if (document.hidden) return;
+  safe('auto', runAuto);
+  safe('mood', showMood);
+  blocks.forEach((b) => { if (b.type === 'venchik') safe('block venchik', () => b.inst.update()); });
 }
 setInterval(everyTick, TICK_MS);
 
@@ -606,12 +606,13 @@ function poll() {
 
 /** Everything that follows a new state. */
 function applyState(changed) {
-  updateAll(lastState, changed);
-  showAlerts();
-  showAges();
-  if (!changed || changed.media) setAccent(lastState);
-  runAuto();
-  showMood();
+  // each step on its own: an error in one of them must not hide an alert
+  safe('blocks', () => updateAll(lastState, changed));
+  safe('alerts', showAlerts);
+  safe('ages', showAges);
+  if (!changed || changed.media) safe('accent', () => setAccent(lastState));
+  safe('auto', runAuto);
+  safe('mood', showMood);
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -622,6 +623,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function startLive() {
+  enableReports(true);
   poll();
   setInterval(() => { if (layout && !offline && !document.hidden) loadLayout().catch(() => {}); }, LAYOUT_CHECK_MS);
 }
