@@ -40,6 +40,9 @@ impl Drop for Env {
 
 /// p1 may use the camera, p2 is paired but not allowed.
 fn env(name: &str, module: bool) -> Env {
+    // the stream tests use the OBS path: on a PC where the virtual camera is registered, parallel tests would
+    // otherwise create Windows virtual cameras at once and fail («camera error»)
+    std::env::set_var("VEN4DOCKING_CAMERA_FORCE_OBS", "1");
     let dir = std::env::temp_dir().join(format!("v4d-cam-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("module")).unwrap();
