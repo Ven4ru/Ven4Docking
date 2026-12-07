@@ -189,6 +189,36 @@ public sealed class AdminClient : IDisposable
         await SendAsync<CameraOpResult>(HttpMethod.Post, "admin/camera", new { op = "forgetNetwork", gatewayMac }, ct).ConfigureAwait(false)
         ?? new CameraOpResult { Ok = false, Error = "empty response" };
 
+    // ---- 1.4: monitor module (an agent without it answers 404: AdminException.AgentTooOld) ----
+
+    public async Task<MonitorStatus> GetMonitorAsync(CancellationToken ct = default) =>
+        await GetAsync<MonitorStatus>("admin/monitor", ct).ConfigureAwait(false) ?? new MonitorStatus();
+
+    /// <summary>POST /admin/monitor {op:"stop"}: the phone goes back to the panel, the virtual screen disappears.</summary>
+    public Task<MonitorOpResult> StopMonitorAsync(CancellationToken ct = default) => MonitorOpAsync(new { op = "stop" }, ct);
+
+    /// <summary>POST /admin/monitor {op:"start", phone}: as the panel's «Стать монитором»; 409/412 come back as a failed result.</summary>
+    public Task<MonitorOpResult> StartMonitorAsync(string phoneId, CancellationToken ct = default) =>
+        MonitorOpAsync(new { op = "start", phone = phoneId }, ct);
+
+    private async Task<MonitorOpResult> MonitorOpAsync(object body, CancellationToken ct)
+    {
+        using var resp = await RawAsync(HttpMethod.Post, "admin/monitor", body, ct).ConfigureAwait(false);
+        string text = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        if (resp.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.PreconditionFailed)
+            return new MonitorOpResult { Ok = false, Error = ErrorOf(text) ?? ((int)resp.StatusCode).ToString() };
+        if (!resp.IsSuccessStatusCode) throw new AdminException(resp.StatusCode, $"{(int)resp.StatusCode}: {text}");
+        if (string.IsNullOrWhiteSpace(text)) return new MonitorOpResult();
+        try { return JsonSerializer.Deserialize<MonitorOpResult>(text, JsonDefaults.Options) ?? new MonitorOpResult(); }
+        catch (JsonException) { return new MonitorOpResult(); }
+    }
+
+    private static string? ErrorOf(string body)
+    {
+        try { return JsonNode.Parse(body) is JsonObject o && o["error"] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null; }
+        catch (JsonException) { return null; }
+    }
+
     // ---- plumbing ----
 
     private async Task<T?> GetAsync<T>(string path, CancellationToken ct)

@@ -38,6 +38,9 @@ public enum ModuleError
 public sealed record ModuleResult(ModuleError Error, string? Detail = null, ModuleManifest? Manifest = null)
 {
     public bool Ok => Error == ModuleError.None;
+
+    /// <summary>The monitor module's manifest (1.4); <see cref="Manifest"/> is the camera's.</summary>
+    public MonitorManifest? Monitor { get; init; }
 }
 
 /// <summary>
