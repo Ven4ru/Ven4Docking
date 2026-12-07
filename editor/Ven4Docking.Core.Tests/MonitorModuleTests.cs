@@ -732,3 +732,18 @@ public class MonitorConfigTests
         Assert.Null(cfg.Monitor);
     }
 }
+
+/// <summary>Every state «Телефоны» builds a key for has a text (both languages are compared by StringsTests).</summary>
+public class MonitorStringsTests
+{
+    [Fact]
+    public void Built_monitor_keys_exist()
+    {
+        var ru = System.Xml.Linq.XDocument.Load(Path.Combine(AppContext.BaseDirectory, "EditorSrc", "Strings.resx")).Root!
+            .Elements("data").Select(e => e.Attribute("name")!.Value).ToHashSet();
+        var keys = Enum.GetNames<MonitorPhoneKind>().Select(k => "MonPhone_" + k)
+            .Concat(Enum.GetNames<ModuleError>().Where(e => e != "None").Select(e => "ModuleErr_" + e));
+        var missing = keys.Where(k => !ru.Contains(k)).ToList();
+        Assert.Empty(missing);
+    }
+}

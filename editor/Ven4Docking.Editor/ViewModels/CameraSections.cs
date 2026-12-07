@@ -73,6 +73,7 @@ public sealed partial class ModulesViewModel : SectionBase
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), session.Paths.IsOverridden, session.Paths.Home,
             moduleDirOverride: Environment.GetEnvironmentVariable(CameraModule.ModuleDirVariable));
         Installed = ModuleManifest.ReadInstalled(Location.InstallRoot);
+        Monitor = new MonitorModuleViewModel(session);
         // after «Установить» / «Удалить» the agent catches up within seconds: ask it again until it does
         _lagTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _lagTimer.Tick += async (_, _) =>
@@ -89,6 +90,10 @@ public sealed partial class ModulesViewModel : SectionBase
         CameraModule.AgentLagsBehind(IsInstalled, Session.AgentOnline, AgentNoCamera, AgentCamera?.ModuleInstalled == true);
 
     public ModuleLocation Location { get; }
+
+    /// <summary>«Монитор» (1.4) on the same page.</summary>
+    public MonitorModuleViewModel Monitor { get; }
+
     public int WindowsBuild { get; } = CameraModule.CurrentWindowsBuild;
     public bool IsWindows11 => CameraModule.IsWindows11(WindowsBuild);
 
@@ -165,15 +170,21 @@ public sealed partial class ModulesViewModel : SectionBase
     {
         NotifyAll();
         foreach (var r in PhoneRows) r.OnLanguageChanged();
+        Monitor.Rebuild();
     }
 
     public override void Activated()
     {
         _lagTimer.Start();
+        Monitor.Activated();
         _ = RefreshAsync();
     }
 
-    public override void Deactivated() => _lagTimer.Stop();
+    public override void Deactivated()
+    {
+        _lagTimer.Stop();
+        Monitor.Deactivated();
+    }
 
     /// <summary>Reads module.json of the Ven4Docking folder and asks the agent (404 = an agent without the camera).</summary>
     public async Task RefreshAsync()
@@ -203,6 +214,7 @@ public sealed partial class ModulesViewModel : SectionBase
         }
         NotifyAll();
         ModuleChanged?.Invoke();
+        await Monitor.RefreshAsync();
     }
 
     private void Say(string text, bool error = false)

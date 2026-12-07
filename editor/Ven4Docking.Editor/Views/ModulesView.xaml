@@ -113,6 +113,65 @@
                     </TextBlock>
                 </StackPanel>
             </Border>
+
+            <!-- monitor module (1.4): this PC -->
+            <Border Style="{StaticResource Card}" DataContext="{Binding Monitor}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock DockPanel.Dock="Left" Text="&#xE7F4;" Style="{StaticResource Icon}" FontSize="18" Margin="0,0,10,0"
+                                   Foreground="{DynamicResource AccentColor}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:L ModMon_Title}" Style="{StaticResource H2}" VerticalAlignment="Center" Margin="0"/>
+                    </DockPanel>
+                    <TextBlock Text="{l:L ModMon_Hint}" Style="{StaticResource Hint}" Margin="0,0,0,12"/>
+
+                    <Border Style="{StaticResource WarnNote}" Visibility="{Binding IsUnsupported, Converter={StaticResource Vis}}">
+                        <TextBlock Text="{Binding WindowsText}" TextWrapping="Wrap" FontSize="12"/>
+                    </Border>
+
+                    <TextBlock Text="{l:L ModCam_Pc}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding InstalledDot, Converter={StaticResource StateBrushConv}}"/>
+                        <TextBlock Text="{Binding PcStateText}" Margin="8,0,0,0" FontSize="13" AutomationProperties.Name="{Binding PcStateText}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding WindowsText}" Style="{StaticResource Hint}" Margin="0,0,0,4"
+                               Visibility="{Binding IsSupported, Converter={StaticResource Vis}}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding AgentOk, Converter={StaticResource StateBrushConv}}"/>
+                        <TextBlock Text="{Binding AgentText}" Margin="8,0,0,0" FontSize="12" TextWrapping="Wrap" MaxWidth="640"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0" Visibility="{Binding ShowDriverState, Converter={StaticResource Vis}}">
+                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding DriverLevel, Converter={StaticResource StateBrushConv}}"/>
+                        <TextBlock Text="{Binding DriverText}" Margin="8,0,0,0" FontSize="12" TextWrapping="Wrap" MaxWidth="640"/>
+                    </StackPanel>
+
+                    <WrapPanel Margin="0,12,0,0">
+                        <Button Content="{Binding InstallText}" Command="{Binding InstallFromGitHubCommand}" Style="{StaticResource PrimaryButton}"
+                                Padding="16,0" Margin="0,0,8,0" Visibility="{Binding ShowInstall, Converter={StaticResource Vis}}"/>
+                        <Button Content="{l:L ModCam_FromFile}" Command="{Binding InstallFromFileCommand}" Margin="0,0,8,0"
+                                ToolTip="{l:L ModMon_FromFileHint}" Visibility="{Binding ShowInstall, Converter={StaticResource Vis}}"/>
+                        <Button Content="{l:L ModMon_InstallDriver}" Command="{Binding InstallDriverCommand}" Margin="0,0,8,0"
+                                Visibility="{Binding ShowInstallDriver, Converter={StaticResource Vis}}"/>
+                        <Button Content="{l:L ModCam_Remove}" Command="{Binding RemoveCommand}" Style="{StaticResource DangerButton}"
+                                Visibility="{Binding IsInstalled, Converter={StaticResource Vis}}"/>
+                    </WrapPanel>
+                    <ProgressBar Height="4" Margin="0,10,0,0" Maximum="100" Value="{Binding Progress}"
+                                 IsIndeterminate="{Binding ProgressKnown, Converter={StaticResource NotConv}}"
+                                 Visibility="{Binding Busy, Converter={StaticResource Vis}}"/>
+                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12" Margin="0,8,0,0"
+                               Visibility="{Binding Message, Converter={StaticResource Vis}}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding MessageIsError}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource StatusDanger}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

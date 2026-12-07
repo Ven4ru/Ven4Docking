@@ -179,6 +179,35 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- 1.4: USB monitor of this phone (module «Монитор» on this PC) -->
+                        <Border Style="{StaticResource Card}" Visibility="{Binding ShowMonitor, Converter={StaticResource Vis}}">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="{l:L MonPhone_Stop}" Style="{StaticResource DangerButton}" VerticalAlignment="Top"
+                                            Visibility="{Binding MonitorActive, Converter={StaticResource Vis}}"
+                                            Command="{Binding DataContext.StopMonitorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                                    <TextBlock Text="{l:L MonPhone_Title}" Style="{StaticResource H2}"/>
+                                </DockPanel>
+                                <TextBlock Text="{l:L ModMon_Win10Only}" Style="{StaticResource Hint}" Margin="0,0,0,6"
+                                           Visibility="{Binding MonitorUnsupported, Converter={StaticResource Vis}}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding MonitorLevel, Converter={StaticResource StateBrushConv}}"/>
+                                    <TextBlock Text="{Binding MonitorStateText}" Margin="8,0,0,0" FontSize="13" TextWrapping="Wrap" MaxWidth="520"
+                                               AutomationProperties.Name="{Binding MonitorStateText}"/>
+                                </StackPanel>
+                                <TextBlock Text="{l:L MonPhone_UnauthorizedHint}" Style="{StaticResource Hint}" Margin="16,0,0,8"
+                                           Visibility="{Binding MonitorUnauthorized, Converter={StaticResource Vis}}"/>
+                                <CheckBox Content="{l:L MonPhone_Allowed}" IsChecked="{Binding MonitorAllowed}"/>
+                                <TextBlock Text="{l:L MonPhone_AllowedHint}" Style="{StaticResource Hint}" Margin="26,0,0,6"/>
+                                <CheckBox Content="{l:L MonPhone_DebugOverlay}" IsChecked="{Binding MonitorDebugOverlay}"/>
+                                <TextBlock Text="{l:L MonPhone_DebugOverlayHint}" Style="{StaticResource Hint}" Margin="26,0,0,0"/>
+                                <TextBlock Text="{Binding DataContext.MonitorMessage, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                           Foreground="{DynamicResource StatusDanger}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                           Visibility="{Binding DataContext.MonitorMessage, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Vis}}"/>
+                            </StackPanel>
+                        </Border>
+
                         <Border Style="{StaticResource Note}">
                             <StackPanel>
                                 <TextBlock Text="{l:L Cable_Title}" FontWeight="SemiBold"/>
