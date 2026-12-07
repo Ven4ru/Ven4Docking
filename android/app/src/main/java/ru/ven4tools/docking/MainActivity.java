@@ -65,6 +65,9 @@ public class MainActivity extends Activity {
     private TextView wakeButton;
     private TextView updatePlate;
     private PairingScreen pairing;
+    /** 1.4: several PCs — the tongue, the list, the name plate; the two-finger swipe. */
+    private PcSwitcher switcher;
+    private TwoFingerSwipe swipe;
     private boolean failed;
     private int cornerTaps;
     private long firstTapAt;
@@ -153,6 +156,18 @@ public class MainActivity extends Activity {
             }
         });
 
+        switcher = new PcSwitcher(this, prefs, io, ui, new PcSwitcher.Listener() {
+            @Override public void select(String id) { switchTo(id); }
+            @Override public void add() { showPairing(null); }
+            @Override public void forgotten(String id, boolean wasActive) {
+                if (!wasActive) return;
+                if (prefs.paired()) { showPanel(); switcher.showName(prefs.activeName()); } else showPairing(null);
+            }
+        });
+        // both fingers travel 15 % of the (landscape) width, at least 80 dp
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        swipe = new TwoFingerSwipe(Math.max(dp(80), Math.max(dm.widthPixels, dm.heightPixels) * 0.15f));
+
         takeProvisioning(getIntent());
         if (prefs.paired()) showPanel(); else showPairing(null);
         watchNetwork();
@@ -160,12 +175,38 @@ public class MainActivity extends Activity {
 
     // ---------- screens ----------
 
+    /**
+     * Pairing. With another paired PC on the phone (adding a PC, a revoked PC) «Назад» returns to the panel
+     * of a paired PC (spec «Несколько ПК», section 3).
+     */
     private void showPairing(String notice) {
         stopPanel();
-        if (pairing == null) pairing = new PairingScreen(this, prefs, io, ui, this::showPanel);
+        switcher.detach();
+        if (pairing == null) pairing = new PairingScreen(this, prefs, io, ui, () -> {
+            showPanel();
+            switcher.showName(prefs.activeName());
+        });
+        pairing.setBack(prefs.pairedCount() > 0 ? this::backFromPairing : null);
         root.removeAllViews();
         root.addView(pairing.view(), match());
         pairing.showChoose(notice);
+    }
+
+    private void backFromPairing() {
+        if (!prefs.paired()) {
+            for (PcList.Pc p : prefs.pcs()) if (p.paired()) { prefs.select(p.id); break; }
+        }
+        if (prefs.paired()) showPanel(); else showPairing(null);
+    }
+
+    /** 1.4: the panel of another PC (its address, its token). */
+    private void switchTo(String id) {
+        if (id == null || id.isEmpty()) return;
+        if (!id.equals(prefs.activeId()) && !prefs.select(id)) return;
+        // the camera, the retries and the LAN search belonged to the PC shown before
+        stopPanel();
+        if (prefs.paired()) showPanel(); else showPairing(null);
+        switcher.showName(prefs.activeName());
     }
 
     private void showPanel() {
@@ -183,6 +224,7 @@ public class MainActivity extends Activity {
         // bottom-right corner: the page dots and the panel's «program is running» plate sit bottom-center
         lp.setMargins(0, 0, dp(10), dp(2));
         root.addView(updatePlate, lp);
+        switcher.attach(root);
         load();
         ui.removeCallbacks(report);
         ui.postDelayed(report, 3000);
@@ -327,7 +369,8 @@ public class MainActivity extends Activity {
         if (offlineSince == 0 || searching || web == null || !prefs.paired()) return;
         searching = true;
         final int gen = searchGen;
-        final String base = prefs.baseUrl(), token = prefs.token();
+        // 1.4: only the selected PC is searched for; the others when the person switches to them
+        final String base = prefs.baseUrl(), token = prefs.token(), pcId = prefs.activeId();
         io.execute(() -> {
             String found = null;
             try { found = Rediscovery.find(base, token); } catch (RuntimeException ignored) { }
@@ -335,8 +378,8 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 searching = false;
                 if (gen != searchGen || offlineSince == 0 || web == null) return; // back online or screen changed
-                if (moved != null && base.equals(prefs.baseUrl()) && token.equals(prefs.token())) {
-                    prefs.saveBaseUrl(moved);
+                if (moved != null && pcId.equals(prefs.activeId()) && token.equals(prefs.token())
+                        && prefs.moveTo(pcId, base, moved)) {
                     markOnline(); // a fresh 30 s window if the new address fails too
                     Toast.makeText(this, "Компьютер найден по новому адресу", Toast.LENGTH_SHORT).show();
                     showPanel();
@@ -355,8 +398,12 @@ public class MainActivity extends Activity {
         if (i == null) return;
         String base = Prefs.normalizeBase(i.getStringExtra("url"), BuildConfig.AGENT_PORT);
         String token = i.getStringExtra("token");
-        if (base != null && token != null && !token.trim().isEmpty()) prefs.savePairing(base, token.trim());
-        else if (base != null) prefs.saveBaseUrl(base);
+        // 1.4: a PC with this address is updated, a new one is added; other PCs stay as they are
+        if (base != null && token != null && !token.trim().isEmpty()) {
+            if (!prefs.savePairing(base, token.trim())) {
+                Toast.makeText(this, "Привязано уже " + PcList.MAX + " ПК — забудьте один в списке компьютеров", Toast.LENGTH_LONG).show();
+            }
+        } else if (base != null) prefs.provisionAddress(base);
         // don't keep the token in the launch intent
         i.removeExtra("token");
     }
@@ -457,31 +504,75 @@ public class MainActivity extends Activity {
                 if (++cornerTaps >= 5) { cornerTaps = 0; menu(); return true; }
             }
         }
+        if (twoFingers(e)) return true;
         return super.dispatchTouchEvent(e);
+    }
+
+    /**
+     * 1.4: two fingers left / right over the panel — the next / previous PC (2+ PCs only). Once the gesture is
+     * recognised the page gets a cancel and nothing more of it.
+     */
+    private boolean twoFingers(MotionEvent e) {
+        int action = e.getActionMasked();
+        if (web == null || prefs.pcCount() < 2 || switcher.isOpen()) { swipe.endIfUp(action); return false; }
+        boolean was = swipe.consumed();
+        int n = Math.min(2, e.getPointerCount());
+        float[] xs = new float[2], ys = new float[2];
+        for (int i = 0; i < n; i++) { xs[i] = e.getX(i); ys[i] = e.getY(i); }
+        int dir = swipe.feed(action, e.getPointerCount(), xs, ys);
+        swipe.endIfUp(action);
+        if (dir != 0) {
+            MotionEvent cancel = MotionEvent.obtain(e);
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            super.dispatchTouchEvent(cancel);
+            cancel.recycle();
+            switchTo(prefs.neighbour(dir));
+            return true;
+        }
+        return was;
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        // home screen: Back does nothing
+        // home screen: Back does nothing, except closing the PC list or leaving «Добавить ПК»
+        if (switcher.isOpen()) switcher.close();
+        else if (web == null && pairing != null) pairing.goBack();
     }
 
     private void menu() {
-        String[] items = {"Привязать заново", "Перезагрузить панель", "Проверить обновление",
-                "О лаунчере", "Настройки Android", "Выбрать рабочий стол", "Отмена"};
+        final java.util.List<String> names = new java.util.ArrayList<>();
+        final java.util.List<Runnable> acts = new java.util.ArrayList<>();
+        names.add("Привязать заново");
+        acts.add(() -> { prefs.forgetToken(); showPairing(null); });
+        // 1.4: one more PC; the list (also reachable from the tongue with 2+ PCs)
+        if (prefs.paired()) {
+            names.add("Добавить ПК");
+            acts.add(() -> {
+                if (prefs.full()) Toast.makeText(this, "Можно привязать до " + PcList.MAX + " ПК", Toast.LENGTH_SHORT).show();
+                else showPairing(null);
+            });
+        }
+        if (web != null) {
+            names.add("Компьютеры…");
+            acts.add(switcher::open);
+        }
+        names.add("Перезагрузить панель");
+        acts.add(() -> { if (prefs.paired()) showPanel(); });
+        names.add("Проверить обновление");
+        acts.add(() -> checkUpdate(true));
+        names.add("О лаунчере");
+        acts.add(this::about);
+        names.add("Настройки Android");
+        acts.add(() -> startActivity(new Intent(Settings.ACTION_SETTINGS)));
+        names.add("Выбрать рабочий стол");
+        acts.add(() -> startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)));
+        names.add("Отмена");
+        acts.add(() -> { });
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Ven4Docking")
-                .setItems(items, (d, which) -> {
-                    switch (which) {
-                        case 0: prefs.forgetToken(); showPairing(null); break;
-                        case 1: if (prefs.paired()) showPanel(); break;
-                        case 2: checkUpdate(true); break;
-                        case 3: about(); break;
-                        case 4: startActivity(new Intent(Settings.ACTION_SETTINGS)); break;
-                        case 5: startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); break;
-                        default: break;
-                    }
-                }).show().setOnDismissListener(d -> Screen.immersive(this));
+                .setItems(names.toArray(new String[0]), (d, which) -> acts.get(which).run())
+                .show().setOnDismissListener(d -> Screen.immersive(this));
     }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -490,8 +581,9 @@ public class MainActivity extends Activity {
         String msg = "Лаунчер " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"
                 + "\nAndroid " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + "), " + Build.MODEL
                 + "\nWebView " + DeviceInfo.webView(this)
-                + "\nПК: " + (prefs.baseUrl().isEmpty() ? "не задан" : prefs.baseUrl())
-                + (prefs.paired() ? " (привязан)" : " (не привязан)");
+                + "\nПК: " + (prefs.baseUrl().isEmpty() ? "не задан" : prefs.activeName() + " · " + prefs.baseUrl())
+                + (prefs.paired() ? " (привязан)" : " (не привязан)")
+                + "\nКомпьютеров на телефоне: " + prefs.pcCount() + " из " + PcList.MAX;
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("О лаунчере").setMessage(msg).setPositiveButton("OK", null).show()
                 .setOnDismissListener(d -> Screen.immersive(this));
@@ -532,6 +624,16 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String version() { return BuildConfig.VERSION_NAME; }
+
+        /**
+         * 1.4: the agent's host name (state.host) — becomes the PC's name in the list unless the person renamed it.
+         * Only the selected PC's page is listened to.
+         */
+        @JavascriptInterface
+        public void hostName(final String host) {
+            if (!fromAgent()) return;
+            ui.post(() -> { if (fromAgent()) { prefs.hostName(host); switcher.refresh(); } });
+        }
 
         /**
          * The panel lost / found the agent ("ПК не отвечает" on / off; extension of the bridge contract).

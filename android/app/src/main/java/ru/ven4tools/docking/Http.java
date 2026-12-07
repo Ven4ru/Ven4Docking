@@ -21,10 +21,10 @@ final class Http {
 
     private Http() { }
 
-    private static HttpURLConnection open(String url, String token) throws IOException {
+    private static HttpURLConnection open(String url, String token, int timeoutMs) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(TIMEOUT_MS);
-        c.setReadTimeout(TIMEOUT_MS);
+        c.setConnectTimeout(timeoutMs);
+        c.setReadTimeout(timeoutMs);
         c.setUseCaches(false);
         c.setInstanceFollowRedirects(false);
         c.setRequestProperty("Accept", "application/json");
@@ -32,8 +32,10 @@ final class Http {
         return c;
     }
 
-    static Response get(String url, String token) throws IOException {
-        HttpURLConnection c = open(url, token);
+    static Response get(String url, String token) throws IOException { return get(url, token, TIMEOUT_MS); }
+
+    static Response get(String url, String token, int timeoutMs) throws IOException {
+        HttpURLConnection c = open(url, token, timeoutMs);
         try {
             return read(c);
         } finally {
@@ -42,7 +44,11 @@ final class Http {
     }
 
     static Response postJson(String url, String token, String json) throws IOException {
-        HttpURLConnection c = open(url, token);
+        return postJson(url, token, json, TIMEOUT_MS);
+    }
+
+    static Response postJson(String url, String token, String json, int timeoutMs) throws IOException {
+        HttpURLConnection c = open(url, token, timeoutMs);
         try {
             byte[] body = json.getBytes(StandardCharsets.UTF_8);
             c.setRequestMethod("POST");

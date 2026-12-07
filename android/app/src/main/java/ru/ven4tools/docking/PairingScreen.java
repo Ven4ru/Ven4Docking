@@ -42,6 +42,8 @@ final class PairingScreen {
     private final ScrollView root;
     private final LinearLayout box;
     private int generation;
+    /** 1.4: set when another PC is already paired — «Назад» returns to its panel. */
+    private Runnable back;
 
     PairingScreen(Activity a, Prefs prefs, ExecutorService io, Handler ui, Listener listener) {
         this.a = a; this.prefs = prefs; this.io = io; this.ui = ui; this.listener = listener;
@@ -58,6 +60,17 @@ final class PairingScreen {
 
     /** Stops polling (screen closed). */
     void stop() { generation++; }
+
+    /** 1.4: where «Назад» leads (the panel of the selected PC); null — no way back (no paired PC). */
+    void setBack(Runnable back) { this.back = back; }
+
+    /** Android Back on this screen: true when it went back to the panel. */
+    boolean goBack() {
+        if (back == null) return false;
+        generation++;
+        back.run();
+        return true;
+    }
 
     private int dp(int v) { return Math.round(v * a.getResources().getDisplayMetrics().density); }
 
@@ -84,6 +97,7 @@ final class PairingScreen {
         t.setTypeface(Typeface.DEFAULT_BOLD);
         box.addView(t);
         box.addView(text(subtitle, 15, MUTE));
+        if (back != null) box.addView(button("← Назад к панели", v -> goBack()));
     }
 
     // ---------- step 1: choose the PC ----------
@@ -96,7 +110,7 @@ final class PairingScreen {
         header("Привязка к компьютеру. На ПК должна работать программа Ven4Docking.");
         if (notice != null) box.addView(text(notice, 15, WARN));
         if (retryBase != null) {
-            box.addView(button("Запросить новый код для " + shortAddr(retryBase), v -> startPair(retryBase)));
+            box.addView(button("Запросить новый код для " + shortAddr(retryBase), v -> startPair(retryBase, null)));
         }
 
         box.addView(text("Компьютеры в этой сети:", 16, TEXT));
@@ -121,8 +135,10 @@ final class PairingScreen {
         addr.setTextColor(TEXT);
         // what the user typed survives a new code, "Искать снова", "Отмена" and app restarts
         String typed = prefs.typedAddress();
-        String old = prefs.baseUrl();
-        if (!typed.isEmpty()) addr.setText(typed);
+        // adding another PC: the selected PC's address is not a hint for the new one
+        boolean adding = prefs.paired();
+        String old = adding ? "" : prefs.baseUrl();
+        if (!typed.isEmpty() && !adding) addr.setText(typed);
         else if (!old.isEmpty()) addr.setText(shortAddr(old));
         addr.setSelection(addr.getText().length());
         addr.addTextChangedListener(new TextWatcher() {
@@ -134,7 +150,7 @@ final class PairingScreen {
         final Runnable connect = () -> {
             String base = Prefs.normalizeBase(addr.getText().toString(), BuildConfig.AGENT_PORT);
             if (base == null) { addr.setError("Например 192.168.1.10"); return; }
-            startPair(base);
+            startPair(base, null);
         };
         row.addView(button("Подключить", v -> connect.run()));
         addr.setOnEditorActionListener((v, id, ev) -> { connect.run(); return true; });
@@ -149,7 +165,7 @@ final class PairingScreen {
                     list.addView(text("Не нашёл. Проверьте, что телефон в той же Wi-Fi-сети, или введите адрес вручную.", 14, MUTE));
                 }
                 for (final Discovery.Found f : found) {
-                    list.addView(button(f.name + "  ·  " + f.host + ":" + f.port, v -> startPair(f.baseUrl())));
+                    list.addView(button(f.name + "  ·  " + f.host + ":" + f.port, v -> startPair(f.baseUrl(), f.name)));
                 }
             });
         });
@@ -162,7 +178,8 @@ final class PairingScreen {
         return base.replace("http://", "").replaceAll("/$", "");
     }
 
-    private void startPair(final String base) {
+    /** name: the PC's name from the LAN search (null when typed — the address is the first name). */
+    private void startPair(final String base, final String name) {
         final int gen = ++generation;
         header("Подключаюсь к " + shortAddr(base) + "…");
         final TextView status = text("", 15, MUTE);
@@ -179,7 +196,7 @@ final class PairingScreen {
                 if (r.ok()) {
                     JSONObject j = new JSONObject(r.body);
                     final String pairId = j.getString("pairId"), code = j.getString("code");
-                    ui.post(() -> { if (gen == generation) showCode(base, pairId, code, gen); });
+                    ui.post(() -> { if (gen == generation) showCode(base, name, pairId, code, gen); });
                     return;
                 }
                 err = r.code == 429 ? "Слишком много попыток — подождите минуту." : r.code == 403
@@ -192,7 +209,7 @@ final class PairingScreen {
         });
     }
 
-    private void showCode(final String base, final String pairId, String code, final int gen) {
+    private void showCode(final String base, final String name, final String pairId, String code, final int gen) {
         header("Подтвердите подключение на компьютере");
         TextView c = text(code, 64, ACC);
         c.setTypeface(Typeface.DEFAULT_BOLD);
@@ -231,7 +248,10 @@ final class PairingScreen {
                 if (gen != generation) return;
                 if (token != null) {
                     generation++;
-                    prefs.savePairing(base, token);
+                    if (!prefs.savePairing(base, token, name)) {
+                        showChoose("Привязано уже " + PcList.MAX + " ПК — забудьте один в списке компьютеров.", null);
+                        return;
+                    }
                     listener.onPaired();
                 } else if (failMsg != null) {
                     showChoose(failMsg, base);

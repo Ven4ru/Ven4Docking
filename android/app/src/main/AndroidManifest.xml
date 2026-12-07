@@ -38,6 +38,22 @@
             </intent-filter>
         </activity>
 
+        <!-- 1.4 «Монитор»: the phone as the PC's second screen over USB. The agent starts it over adb
+             (am start -n ru.ven4tools.docking/.MonitorActivity): adb's shell can start only exported activities.
+             It listens on 127.0.0.1 only (27183 video, 27184 control), reachable through adb forward. -->
+        <activity
+            android:name=".MonitorActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density" />
+
+        <!-- 1.4: the USB match code from the agent (am broadcast with the extra "nonce", 32 hex digits); no permission: adb's shell
+             holds none. It only passes the code to the launcher's own paired PCs. -->
+        <receiver android:name=".UsbProbeReceiver" android:exported="true" />
+
         <!-- after an update from the PC: bring the panel back -->
         <receiver android:name=".UpdatedReceiver" android:exported="false">
             <intent-filter>

@@ -17,6 +17,7 @@ import { demoLayout, demoState } from '../src/demo.js';
 import { dateText } from '../src/dates.js';
 import { alertBar } from '../src/alert-bar.js';
 import { parseJson, filming, askOf, blockView, startError, NOT_INSTALLED } from '../src/camera-core.js';
+import { buttonView, startError as monitorStartError, reasonText, STARTING_MS } from '../src/monitor-core.js';
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 function sources() {
@@ -262,5 +263,33 @@ test('camera: what the block shows', () => {
   setLang('en');
   assert.equal(v({ module: { installed: false } }).text, 'The camera module is not installed (Ven4Docking on the PC → Modules)');
   assert.equal(v({ local: { state: 'off', error: 'экран погас' } }).text, 'Off: the screen went off');
+  setLang('ru');
+});
+
+test('monitor: the button follows state.monitor', () => {
+  const now = 100000;
+  assert.deepEqual(buttonView(undefined, 0, now), { show: false, busy: false, text: '' });
+  assert.equal(buttonView({ available: false, active: false, reason: 'no_usb' }, 0, now).show, false);
+  assert.deepEqual(buttonView({ available: true, active: false, reason: 'ok' }, 0, now), { show: true, busy: false, text: 'Стать монитором' });
+  assert.equal(buttonView({ available: true, active: true, reason: 'ok' }, 0, now).show, false);
+  // pressed: «Включаю…» until the launcher switches, then the button comes back
+  assert.deepEqual(buttonView({ available: true, active: false }, now - 1000, now), { show: true, busy: true, text: 'Включаю…' });
+  assert.equal(buttonView({ available: true, active: false }, now - STARTING_MS, now).busy, false);
+  setLang('en');
+  assert.equal(buttonView({ available: true, active: false }, 0, now).text, 'Become a monitor');
+  setLang('ru');
+});
+
+test('monitor: why it did not start', () => {
+  assert.equal(monitorStartError({ status: 409 }), 'Монитор уже включён на другом телефоне');
+  assert.equal(monitorStartError({ status: 412, body: { reason: 'no_usb' } }), 'Подключите телефон к ПК кабелем USB');
+  assert.equal(monitorStartError({ status: 412, body: { reason: 'no_driver' } }), 'На ПК не установлен драйвер монитора');
+  assert.equal(monitorStartError({ status: 412 }), 'Нет кабеля USB, драйвера или модуля «Монитор» на ПК');
+  assert.equal(monitorStartError({ status: 500 }), 'Не удалось включить монитор');
+  assert.equal(monitorStartError(null), 'Не удалось включить монитор');
+  assert.equal(reasonText('blocked'), reasonText('disabled'));
+  assert.equal(reasonText('что-то новое'), 'Монитор сейчас недоступен');
+  setLang('en');
+  assert.equal(monitorStartError({ status: 409 }), 'The monitor is already on for another phone');
   setLang('ru');
 });
