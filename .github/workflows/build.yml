@@ -1,6 +1,7 @@
 # Ven4Docking: checks and build on every push/PR to main; a tag vX.Y.Z also publishes a GitHub release.
 # The optional camera module (vcam/ + android/camera/) is packed by build.ps1 into Ven4Docking-Camera-X.Y.Z.zip
 # when both parts exist; the release then carries it next to the installer (the editor installs it from there).
+# The optional monitor module (signed driver files in monitor/vdd/) goes into Ven4Docking-Monitor-X.Y.Z.zip the same way.
 # Packaging reuses build.ps1 (same layout as local builds), the agent is built for x86_64-pc-windows-msvc
 # (agent/.cargo/config.toml defaults to the gnu target for machines without Visual Studio).
 #
@@ -125,7 +126,7 @@ jobs:
           "ANDROID_KEYSTORE_FILE=$ks" >> $env:GITHUB_ENV
 
       # ---------------------------------------------------------------- build + package
-      - name: Build (agent, panel, editor, APK, camera module, installer, zip)
+      - name: Build (agent, panel, editor, APK, camera and monitor modules, installer, zip)
         env:
           ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -142,6 +143,7 @@ jobs:
             dist/Ven4Docking-Setup-*.exe
             dist/Ven4Docking-*.zip
             dist/Ven4Docking-Camera-*.zip
+            dist/Ven4Docking-Monitor-*.zip
             dist/ven4docking-launcher-*.apk
             dist/SHA256SUMS
           if-no-files-found: error
@@ -165,11 +167,14 @@ jobs:
           cd dist
           sha256sum -c SHA256SUMS
           shopt -s nullglob
-          # the camera module package is optional: uploaded when the build made it
-          files=(Ven4Docking-Setup-*.exe Ven4Docking-[0-9]*.zip ven4docking-launcher-*.apk Ven4Docking-Camera-*.zip SHA256SUMS)
+          # the module packages are optional: uploaded when the build made them
+          files=(Ven4Docking-Setup-*.exe Ven4Docking-[0-9]*.zip ven4docking-launcher-*.apk Ven4Docking-Camera-*.zip Ven4Docking-Monitor-*.zip SHA256SUMS)
           notes="Установщик для Windows 10/11 — Ven4Docking-Setup-*.exe. Лаунчер для телефона ставится из редактора (мастер «Подключить телефон»). Контрольные суммы — SHA256SUMS."
           if compgen -G "Ven4Docking-Camera-*.zip" > /dev/null; then
             notes="$notes Модуль «Камера» (Ven4Docking-Camera-*.zip) ставится из редактора: «Модули» → «Камера» → «Установить»."
+          fi
+          if compgen -G "Ven4Docking-Monitor-*.zip" > /dev/null; then
+            notes="$notes Модуль «Монитор» (Ven4Docking-Monitor-*.zip, телефон по USB как второй экран с касаниями, Windows 11) ставится из редактора: «Модули» → «Монитор» → «Установить»."
           fi
           gh release create "${{ github.ref_name }}" \
             --repo "${{ github.repository }}" \
