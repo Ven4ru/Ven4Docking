@@ -237,15 +237,15 @@ public class PcListTest {
     public void renameSticksAndTheHostNameNoLongerReplacesIt() {
         PcList l = new PcList();
         PcList.Pc p = l.add("http://10.0.0.1:8765/", "t", null, seq());
-        assertTrue(l.hostName(p.id, "VEN4LAB"));
-        assertEquals("VEN4LAB", l.active().name);
+        assertTrue(l.hostName(p.id, "LAB-PC"));
+        assertEquals("LAB-PC", l.active().name);
         assertTrue(l.rename(p.id, "  Мини-ПК  "));
         assertEquals("Мини-ПК", l.active().name);
-        assertFalse(l.hostName(p.id, "VEN4LAB"));
+        assertFalse(l.hostName(p.id, "LAB-PC"));
         assertFalse(l.rename(p.id, "   "));
         assertEquals("Мини-ПК", l.active().name);
         // a new pairing of the same PC keeps the typed name
-        l.add("http://10.0.0.1:8765/", "t2", "VEN4LAB", seq());
+        l.add("http://10.0.0.1:8765/", "t2", "LAB-PC", seq());
         assertEquals("Мини-ПК", l.active().name);
     }
 
