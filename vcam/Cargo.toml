@@ -1,6 +1,6 @@
 [package]
 name = "ven4docking-vcam"
-version = "1.3.1"
+version = "1.4.0"
 edition = "2021"
 license = "MIT"
 description = "Frame source of the Ven4Docking virtual camera (loaded by Windows Camera Frame Server)"
