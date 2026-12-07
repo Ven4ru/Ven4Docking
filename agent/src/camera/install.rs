@@ -92,20 +92,20 @@ fn remove() -> Result<(), String> {
 }
 
 #[cfg(windows)]
-fn delete_at_reboot(p: &Path) {
+pub(crate) fn delete_at_reboot(p: &Path) {
     use windows::core::HSTRING;
     use windows::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_DELAY_UNTIL_REBOOT};
     let _ = unsafe { MoveFileExW(&HSTRING::from(p.as_os_str()), None, MOVEFILE_DELAY_UNTIL_REBOOT) };
 }
 
 #[cfg(not(windows))]
-fn delete_at_reboot(_p: &Path) {}
+pub(crate) fn delete_at_reboot(_p: &Path) {}
 
 /// Owner Administrators, protected DACL: SYSTEM, Administrators — full; Users, LocalService — read & execute.
 pub const DIR_SDDL: &str = "O:BAD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)(A;OICI;0x1200a9;;;LS)";
 
 #[cfg(windows)]
-fn secure_dir(dir: &Path) -> Result<(), String> {
+pub(crate) fn secure_dir(dir: &Path) -> Result<(), String> {
     use windows::core::{BOOL, HSTRING};
     use windows::Win32::Foundation::{LocalFree, HLOCAL};
     use windows::Win32::Security::Authorization::*;
@@ -142,7 +142,7 @@ fn secure_dir(dir: &Path) -> Result<(), String> {
 }
 
 #[cfg(not(windows))]
-fn secure_dir(_dir: &Path) -> Result<(), String> {
+pub(crate) fn secure_dir(_dir: &Path) -> Result<(), String> {
     Ok(())
 }
 

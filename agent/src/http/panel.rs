@@ -206,6 +206,11 @@ pub async fn state(st: St, headers: HeaderMap, Query(q): Query<HashMap<String, S
         sig.insert("camera".into(), json!(format!("{:08x}", crate::util::fnv1a(c.to_string().as_bytes()))));
         out.insert("camera".into(), c);
     }
+    // the monitor state too: small, and the button must follow the cable at once
+    if let Some(m) = crate::monitor::http::state_value(&st, &phone_id) {
+        sig.insert("monitor".into(), json!(format!("{:08x}", crate::util::fnv1a(m.to_string().as_bytes()))));
+        out.insert("monitor".into(), m);
+    }
     out.insert("sig".into(), Value::Object(sig));
     out.insert("ages".into(), Value::Object(ages));
     out.insert("errors".into(), Value::Object(errors));

@@ -37,6 +37,7 @@ pub fn router() -> Router<Arc<AppState>> {
         .route("/status", get(status))
         .route("/reload", post(reload))
         .route("/camera", get(crate::camera::http::admin_get).post(crate::camera::http::admin_post))
+        .route("/monitor", get(crate::monitor::http::admin_get).post(crate::monitor::http::admin_post))
         .fallback(|| async { err(StatusCode::NOT_FOUND, "no such admin api") })
 }
 
@@ -277,6 +278,7 @@ async fn reload(st: St) -> Response {
     *st.firewall.lock().unwrap() = None;
     // «Модули» calls reload right after installing or removing the camera module
     st.camera.forget_module();
+    st.monitor.forget_module();
     match Config::load_or_create(&st.paths.config) {
         Ok(c) => {
             *st.cfg.write().unwrap() = c;

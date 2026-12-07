@@ -77,6 +77,8 @@ pub struct AppState {
     pub qr: Mutex<Option<(String, f64)>>,
     /// 1.3: module «Камера» (nothing runs while it is off).
     pub camera: crate::camera::Camera,
+    /// 1.4: module «Монитор» (without it nothing of it runs).
+    pub monitor: crate::monitor::Monitor,
 }
 
 impl AppState {
@@ -84,6 +86,7 @@ impl AppState {
         let port = cfg.port;
         let (obs_tx, obs_rx) = tokio::sync::mpsc::channel(8);
         let camera = crate::camera::Camera::new(paths.camera_module.clone(), paths.home.join("networks.json"));
+        let monitor = crate::monitor::Monitor::new(paths.monitor_module.clone());
         let st = AppState {
             paths,
             port,
@@ -115,6 +118,7 @@ impl AppState {
             cover: Mutex::new(None),
             qr: Mutex::new(None),
             camera,
+            monitor,
         };
         st.load_layouts();
         st

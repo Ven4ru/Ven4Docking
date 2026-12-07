@@ -14,6 +14,7 @@ pub mod ics;
 pub mod layout;
 pub mod logging;
 pub mod metrics;
+pub mod monitor;
 pub mod notify;
 pub mod obs;
 pub mod platform;

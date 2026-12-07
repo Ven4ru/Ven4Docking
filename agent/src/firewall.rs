@@ -135,7 +135,7 @@ fn check_path(program: &str) -> Result<(), String> {
 }
 
 #[cfg(windows)]
-fn netsh(args: &str) -> Result<(), String> {
+pub(crate) fn netsh(args: &str) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     let sys = std::env::var_os("SystemRoot").map(std::path::PathBuf::from).unwrap_or_else(|| "C:\\Windows".into());
     let status = std::process::Command::new(sys.join("System32").join("netsh.exe"))
@@ -154,7 +154,7 @@ fn netsh(args: &str) -> Result<(), String> {
 }
 
 #[cfg(not(windows))]
-fn netsh(_args: &str) -> Result<(), String> {
+pub(crate) fn netsh(_args: &str) -> Result<(), String> {
     Err("not supported".into())
 }
 

@@ -5,6 +5,8 @@
 //!        (needs elevation; exit code 0 = done). No tray, server or data folder in this mode.
 //!        --camera install|remove: register / unregister the virtual camera source of the «Камера» module
 //!        (needs elevation; exit code 0 = done).
+//!        --monitor install|remove: install / remove the virtual display driver of the «Монитор» module
+//!        (needs elevation; exit code 0 = done, otherwise one line on stderr).
 //! Env: VEN4DOCKING_HOME (data dir), VEN4DOCKING_PORT (override config port),
 //!      VEN4DOCKING_PANEL_DIR, VEN4DOCKING_APK_DIR,
 //!      VEN4DOCKING_LISTEN (address to listen on, default 0.0.0.0; 127.0.0.1 for development builds and
@@ -23,6 +25,14 @@ fn main() {
     if let Some(i) = args.iter().position(|a| a == "--camera") {
         let action = args.get(i + 1).map(String::as_str).unwrap_or("");
         std::process::exit(ven4docking_agent::camera::install::run_cli(action));
+    }
+    if let Some(i) = args.iter().position(|a| a == "--monitor") {
+        let action = args.get(i + 1).map(String::as_str).unwrap_or("");
+        // run elevated by the editor: the agent's journal shows how it went
+        let paths = config::Paths::from_env();
+        let _ = std::fs::create_dir_all(&paths.home);
+        logging::init(paths.log.clone(), false);
+        std::process::exit(ven4docking_agent::monitor::install::run_cli(action));
     }
     let no_tray = args.iter().any(|a| a == "--no-tray");
     let console = args.iter().any(|a| a == "--console");
@@ -83,6 +93,7 @@ fn main() {
                 tokio::spawn(obs::run(st_rt.clone()));
                 tokio::spawn(update::run(st_rt.clone()));
                 tokio::spawn(feeds::run(st_rt.clone()));
+                tokio::spawn(ven4docking_agent::monitor::run(st_rt.clone()));
                 let listener = match tokio::net::TcpListener::bind((listen_ip, st_rt.port)).await {
                     Ok(l) => l,
                     Err(e) => {
@@ -103,6 +114,8 @@ fn main() {
     if !no_tray {
         match ven4docking_agent::tray::run(st.clone()) {
             Ok(()) => {
+                // the virtual screen must not stay on the desktop
+                st.monitor.shutdown(std::time::Duration::from_secs(5));
                 tracing::info!("bye");
                 std::process::exit(0);
             }
