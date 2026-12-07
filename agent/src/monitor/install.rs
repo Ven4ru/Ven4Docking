@@ -104,7 +104,9 @@ fn install() -> Result<(), String> {
     win::settings_writable_by_user(&settings)?;
     win::set_vddpath(&root)?;
     let cat = drv.join("mttvdd.cat");
+    tracing::info!("monitor install: files, settings and VDDPATH done; trusting the publisher");
     win::trust_publisher(&cat)?;
+    tracing::info!("monitor install: publisher trusted; installing the device");
     win::install_device(&drv.join("MttVDD.inf"))?;
     // the new screen appears on the desktop by itself: take it off until the mode is turned on
     let end = std::time::Instant::now() + std::time::Duration::from_secs(15);
@@ -319,7 +321,8 @@ mod win {
         CryptQueryObject(
             CERT_QUERY_OBJECT_FILE,
             path.as_ptr() as _,
-            CERT_QUERY_CONTENT_FLAG_ALL,
+            // as a signed message: with the CTL flag a catalog comes back as a CTL and without a message handle
+            CERT_QUERY_CONTENT_FLAG_PKCS7_SIGNED,
             CERT_QUERY_FORMAT_FLAG_ALL,
             0,
             None,
@@ -330,6 +333,10 @@ mod win {
             None,
         )
         .map_err(|e| werr("подпись драйвера", e))?;
+        if msg.is_null() {
+            let _ = CertCloseStore(Some(store), 0);
+            return Err("подпись драйвера: нет подписанного сообщения".into());
+        }
         let mut len = 0u32;
         let r = CryptMsgGetParam(msg, CMSG_SIGNER_CERT_INFO_PARAM, 0, None, &mut len).and_then(|_| {
             let mut buf = vec![0u8; len as usize];

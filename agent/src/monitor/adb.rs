@@ -205,7 +205,8 @@ pub fn run(args: &[&str], timeout: Duration) -> Result<String, String> {
     let out = t_out.join().unwrap_or_default();
     let err = t_err.join().unwrap_or_default();
     if status.success() {
-        Ok(out)
+        // `adb shell am …` reports errors on stderr with exit code 0: callers look at both
+        Ok(if err.trim().is_empty() { out } else { format!("{out}\n{err}") })
     } else {
         Err(format!("adb {}: {}", args.join(" "), err.trim()))
     }
@@ -222,7 +223,8 @@ const CMD: Duration = Duration::from_secs(10);
 pub fn forward(serial: &str, remote: u16) -> Result<u16, String> {
     let r = format!("tcp:{remote}");
     let out = run(&["-s", serial, "forward", "tcp:0", &r], CMD)?;
-    out.trim().parse().map_err(|_| format!("adb forward: непонятный ответ {:?}", out.trim()))
+    // the port is the first line; «* daemon started» and the like come after it (stderr)
+    out.lines().map(str::trim).find_map(|l| l.parse().ok()).ok_or_else(|| format!("adb forward: непонятный ответ {:?}", out.trim()))
 }
 
 pub fn forward_remove(serial: &str, local: u16) -> Result<(), String> {
@@ -234,8 +236,9 @@ pub fn forward_remove(serial: &str, local: u16) -> Result<(), String> {
 pub fn start_monitor_activity(serial: &str) -> Result<(), String> {
     let c = format!("{LAUNCHER_PACKAGE}/.MonitorActivity");
     let out = run(&["-s", serial, "shell", "am", "start", "-n", &c], CMD)?;
-    if out.contains("Error") {
-        return Err(format!("am start: {}", out.trim()));
+    if out.contains("Error") || out.contains("does not exist") {
+        let line = out.lines().map(str::trim).filter(|l| l.contains("Error") || l.contains("does not exist")).last().unwrap_or("").to_string();
+        return Err(format!("лаунчер на телефоне не открыл экран монитора (обновите лаунчер): {line}"));
     }
     Ok(())
 }
