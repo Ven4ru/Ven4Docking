@@ -93,4 +93,14 @@ export const EN = {
   'долгий ответ — включите камеру ещё раз': 'the answer took too long — turn the camera on again', 'выключено на ПК': 'turned off on the PC',
   'камеру забрало другое приложение': 'another app took the camera', 'камера не открылась': 'the camera did not open', 'камера не запустилась': 'the camera did not start',
   'соединение закрыто': 'connection closed', 'Android не дал включить камеру': 'Android did not allow the camera',
+  // 1.4: monitor (the phone as the PC's second screen over USB)
+  'Стать монитором': 'Become a monitor', 'Включаю…': 'Turning on…',
+  'Подключите телефон к ПК кабелем USB': 'Connect the phone to the PC with a USB cable',
+  'На ПК не установлен драйвер монитора': 'The monitor driver is not installed on the PC',
+  'На ПК не установлен модуль «Монитор»': 'The Monitor module is not installed on the PC',
+  'Монитор уже включён на другом телефоне': 'The monitor is already on for another phone',
+  'Монитор запрещён для этого телефона в Ven4Docking на ПК': 'The monitor is not allowed for this phone in Ven4Docking on the PC',
+  'Монитор сейчас недоступен': 'The monitor is not available now',
+  'Нет кабеля USB, драйвера или модуля «Монитор» на ПК': 'No USB cable, driver or Monitor module on the PC',
+  'Не удалось включить монитор': 'Could not turn the monitor on', 'Не удалось включить монитор: ': 'Could not turn the monitor on: ',
 };
