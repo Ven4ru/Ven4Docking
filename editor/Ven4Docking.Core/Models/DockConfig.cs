@@ -33,6 +33,9 @@ public sealed class DockConfig
     // 1.3 (spec 1.3 §11): phones allowed to stream their camera, only with the camera module installed
     public CameraSettings? Camera { get; set; }
 
+    // 1.4 (spec 1.4 §13): phones forbidden to become a USB monitor and the debug line; absent = all allowed
+    public MonitorSettings? Monitor { get; set; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
 

@@ -79,13 +79,13 @@ public static partial class CameraModule
     /// development agent is pointed at.
     /// </summary>
     public static ModuleLocation Locate(string editorDir, string localAppData, bool homeOverridden, string home,
-        Func<string, bool>? exists = null, string? moduleDirOverride = null)
+        Func<string, bool>? exists = null, string? moduleDirOverride = null, string moduleId = Id)
     {
         exists ??= File.Exists;
         string besideEditor = Path.Combine(editorDir, AgentExeName);
         if (exists(besideEditor)) return new ModuleLocation(editorDir, besideEditor);
         string root = homeOverridden ? Path.Combine(home, "app") : Path.Combine(localAppData, "Programs", "Ven4Docking");
-        if (homeOverridden && RootOfModuleDir(moduleDirOverride) is { } devRoot) root = devRoot;
+        if (homeOverridden && RootOfModuleDir(moduleDirOverride, moduleId) is { } devRoot) root = devRoot;
         string agent = Path.Combine(root, AgentExeName);
         return new ModuleLocation(root, exists(agent) ? agent : null);
     }
@@ -94,11 +94,11 @@ public static partial class CameraModule
     public const string ModuleDirVariable = "VEN4DOCKING_CAMERA_MODULE";
 
     /// <summary>«X:\dev\app\modules\camera» → «X:\dev\app»; null for anything that is not a …\modules\camera folder.</summary>
-    public static string? RootOfModuleDir(string? moduleDir)
+    public static string? RootOfModuleDir(string? moduleDir, string moduleId = Id)
     {
         if (string.IsNullOrWhiteSpace(moduleDir)) return null;
         var dir = new DirectoryInfo(Path.GetFullPath(moduleDir.Trim()));
-        return dir.Name.Equals(Id, StringComparison.OrdinalIgnoreCase)
+        return dir.Name.Equals(moduleId, StringComparison.OrdinalIgnoreCase)
             && dir.Parent is { } modules && modules.Name.Equals(ModulesDir, StringComparison.OrdinalIgnoreCase)
             && modules.Parent is { } root
             ? root.FullName

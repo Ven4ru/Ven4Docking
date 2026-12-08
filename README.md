@@ -79,6 +79,20 @@ Ven4Docking превращает старый телефон на Android в п�
 - **Windows 10**: виртуальной камеры нет — редактор покажет, как взять поток в OBS по локальному адресу.
 - Видео декодирует видеокарта ПК (без неё — процессор). Кадры не пишутся ни на диск, ни в журнал и уходят только на этот ПК.
 
+## Телефон по USB как второй монитор (модуль, 1.4)
+
+Необязательный модуль «Монитор»: телефон, подключённый к ПК кабелем, по кнопке «Стать монитором» на панели становится вторым экраном Windows с сенсорным вводом — на него можно вынести любое окно, касания приходят в Windows как настоящий мультитач. Обратно — кнопка «← Панель» на телефоне или просто выдернуть кабель.
+
+- **Ставится из редактора**: «Модули» → «Монитор» → «Установить». Модуль ставит драйвер виртуального монитора ([Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver), лицензия MIT, подписан SignPath Foundation) — Windows один раз попросит права администратора; удаляется там же, тоже с одним запросом прав. На телефон ничего ставить не нужно: экран монитора входит в лаунчер.
+- **Только по USB и только Windows 11.** Кнопка на панели появляется, когда телефон подключён кабелем, на нём включена отладка по USB и он разрешил её этому ПК. Лишнего экрана в Windows нет, пока режим выключен: включили — экран появился, выключили или выдернули кабель — исчез, окна Windows сама переносит на основной монитор. Только альбомная ориентация, один телефон-монитор на ПК.
+- **В редакторе, «Телефоны»**: «USB-монитор разрешён» (по умолчанию да) — снятый флажок убирает кнопку с панели этого телефона; состояние (кабель, отладка, включён: кадры в секунду, кодер, задержка), «Выключить» и «Отладочная строка на телефоне».
+- **Ограничения**: касания не доходят до окон, запущенных от имени администратора (так устроена Windows); защищённое видео (DRM) на мониторе-телефоне будет чёрным; пока Windows заблокирован, картинки нет — телефон показывает «ПК заблокирован». Без аппаратного кодера H.264 ПК сжимает картинку процессором (30 кадров/с). Движение одной мыши по монитору-телефону картинку не обновляет — курсор сдвинется вместе со следующим изменением на экране (монитор рассчитан на касания; исправим в 1.4.x).
+- **Безопасность**: картинка идёт только по кабелю (adb), порты телефона слушают лишь сам телефон, шифрования внутри кабеля нет — данные его не покидают. Включить режим может только привязанный телефон своим токеном или редактор. Канал управления драйвером открыт всем программам этого ПК — свойство драйвера; через него можно лишь включить или выключить виртуальный экран.
+
+## Один телефон — несколько ПК (1.4)
+
+Лаунчер можно привязать к нескольким ПК (до 8): в списке ПК — «+ Добавить ПК» и обычная привязка кодом. Панель показывает один выбранный ПК; переключение — свайпом двумя пальцами влево/вправо или из списка (язычок по центру верхнего края). Например: телефон по кабелю работает монитором мини-ПК, «← Панель» — и свайпом вы на панели домашнего ПК, а кабель остаётся в мини-ПК. На ПК ничего настраивать не нужно: каждый агент видит телефон как обычный привязанный, отозвать его можно в редакторе того ПК. «Забыть этот ПК» на телефоне стирает только токен в телефоне.
+
 ## Приватность
 
 - Никакой телеметрии и аналитики.
@@ -100,10 +114,10 @@ Ven4Docking превращает старый телефон на Android в п�
 ./build.ps1 -Test    # то же + cargo test, npm run lint и npm test, dotnet test, тесты лаунчера (JVM)
 ```
 
-Результат: `dist\Ven4Docking-Setup-X.Y.Z.exe`, `dist\Ven4Docking-X.Y.Z.zip` (копия установленной папки), `dist\ven4docking-launcher-X.Y.Z.apk`, `dist\SHA256SUMS`.
+Результат: `dist\Ven4Docking-Setup-X.Y.Z.exe`, `dist\Ven4Docking-X.Y.Z.zip` (копия установленной папки), `dist\ven4docking-launcher-X.Y.Z.apk`, пакеты модулей `dist\Ven4Docking-Camera-X.Y.Z.zip` и `dist\Ven4Docking-Monitor-X.Y.Z.zip`, `dist\SHA256SUMS`.
 Локальный APK подписан отладочным ключом. Выпуски для пользователей собираются только в GitHub Actions (`.github/workflows/build.yml`).
 
-Структура: `agent/` — агент (Rust), `editor/` — редактор (WPF, .NET 10), `panel/` — страница панели (JS, цель — WebView Android 7), `android/` — лаунчер (Java), `installer/` — установщик NSIS, `assets/icon/` — иконка (исходник 1024 px, `tools/make_icons.py` делает из него `.ico` и значки Android).
+Структура: `agent/` — агент (Rust), `editor/` — редактор (WPF, .NET 10), `panel/` — страница панели (JS, цель — WebView Android 7), `android/` — лаунчер (Java), `installer/` — установщик NSIS, `monitor/vdd/` — подписанный драйвер виртуального монитора (модуль «Монитор»), `assets/icon/` — иконка (исходник 1024 px, `tools/make_icons.py` делает из него `.ico` и значки Android).
 
 Для разработки рядом с уже работающим агентом: `VEN4DOCKING_HOME` — отдельная папка данных, `VEN4DOCKING_PORT` — другой порт (отладочная сборка лаунчера ищет агент на 18765/18766).
 
@@ -205,6 +219,20 @@ The optional "Camera" module turns the phone on the wall into the "Ven4Docking" 
 - **Windows 10**: there is no virtual camera — the editor shows how to take the stream into OBS by a local address.
 - The PC's video card decodes the video (the processor without one). Frames are never written to disk or to logs and go only to this PC.
 
+### Phone over USB as a second monitor (module, 1.4)
+
+The optional "Monitor" module: a phone connected to the PC with a cable becomes a second Windows screen with touch input when you press "Become a monitor" on the panel — move any window onto it, touches reach Windows as real multi-touch. Back — the "← Panel" button on the phone, or just pull the cable.
+
+- **Installed from the editor**: Modules → Monitor → Install. The module installs a virtual display driver ([Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver), MIT licence, signed by SignPath Foundation) — Windows asks for administrator rights once; removed in the same place, also with one prompt. Nothing to install on the phone: the monitor screen is part of the launcher.
+- **USB only, Windows 11 only.** The panel button appears when the phone is connected with a cable, USB debugging is on and the phone allowed it for this PC. There is no extra screen in Windows while the mode is off: on — the screen appears, off or cable pulled — it disappears and Windows moves the windows to the main monitor. Landscape only, one phone monitor per PC.
+- **In the editor, Phones**: "USB monitor allowed" (yes by default) — unchecked, the button disappears from that phone's panel; the state (cable, debugging, on: frames per second, encoder, delay), "Turn off" and "Debug line on the phone".
+- **Limitations**: touches don't reach windows running as administrator (that's how Windows works); protected video (DRM) is black on the phone monitor; while Windows is locked there is no picture — the phone shows "PC is locked". Without a hardware H.264 encoder the PC compresses the picture on the processor (30 fps). Moving only the mouse over the phone monitor does not refresh the picture — the cursor catches up with the next change on screen (the monitor is made for touch; to be fixed in 1.4.x).
+- **Security**: the picture goes only over the cable (adb), the phone's ports listen only on the phone itself, there is no encryption inside the cable — the data never leaves it. Only a paired phone with its token or the editor can turn the mode on. The driver's control channel is open to every program on this PC — a property of the driver; it can only turn the virtual screen on or off.
+
+### One phone — several PCs (1.4)
+
+The launcher can be paired with several PCs (up to 8): "+ Add PC" in the PC list and the usual code pairing. The panel shows one selected PC; switch with a two-finger swipe left/right or from the list (the tab at the top centre). For example: the phone works as the mini PC's monitor over the cable, "← Panel" — and a swipe takes you to the home PC's panel while the cable stays in the mini PC. Nothing to set up on the PCs: each agent sees the phone as an ordinary paired one, and you can revoke it in that PC's editor. "Forget this PC" on the phone erases only the token on the phone.
+
 ### Privacy
 
 - No telemetry or analytics.
@@ -224,10 +252,10 @@ Needs Rust (stable), Node.js 20+, .NET 10 SDK, JDK 17+ with the Android SDK (`AN
 ./build.ps1 -Test    # the same + cargo test, npm run lint and npm test, dotnet test, launcher JVM tests
 ```
 
-Output: `dist\Ven4Docking-Setup-X.Y.Z.exe`, `dist\Ven4Docking-X.Y.Z.zip` (a copy of the installed folder), `dist\ven4docking-launcher-X.Y.Z.apk`, `dist\SHA256SUMS`.
+Output: `dist\Ven4Docking-Setup-X.Y.Z.exe`, `dist\Ven4Docking-X.Y.Z.zip` (a copy of the installed folder), `dist\ven4docking-launcher-X.Y.Z.apk`, the module packages `dist\Ven4Docking-Camera-X.Y.Z.zip` and `dist\Ven4Docking-Monitor-X.Y.Z.zip`, `dist\SHA256SUMS`.
 A local APK is signed with the debug key. User releases are built only by GitHub Actions (`.github/workflows/build.yml`).
 
-Layout: `agent/` (Rust), `editor/` (WPF, .NET 10), `panel/` (JS page, targets the Android 7 WebView), `android/` (launcher, Java), `installer/` (NSIS), `assets/icon/` (1024 px source; `tools/make_icons.py` makes the `.ico` and Android icons).
+Layout: `agent/` (Rust), `editor/` (WPF, .NET 10), `panel/` (JS page, targets the Android 7 WebView), `android/` (launcher, Java), `installer/` (NSIS), `monitor/vdd/` (the signed virtual display driver of the Monitor module), `assets/icon/` (1024 px source; `tools/make_icons.py` makes the `.ico` and Android icons).
 
 ### FAQ
 

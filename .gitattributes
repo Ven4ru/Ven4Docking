@@ -4,3 +4,7 @@
 *.jar binary
 *.webp binary
 *.h264 binary
+# signed driver: bytes must stay as published (the catalog signs the INF)
+monitor/vdd/MttVDD.inf binary
+monitor/vdd/MttVDD.dll binary
+monitor/vdd/mttvdd.cat binary

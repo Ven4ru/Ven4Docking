@@ -9,6 +9,7 @@
 ; STAGE: ven4docking-agent.exe, Ven4Docking.exe + файлы редактора, panel\, apk\ven4docking.apk + latest.json.
 ; Модуль «Камера» установщик не ставит — его ставит редактор в modules\camera\; при удалении Ven4Docking
 ; модуль уходит вместе с папкой, а регистрацию виртуальной камеры снимает агент с правами администратора.
+; Модуль «Монитор» (1.4) — так же: modules\monitor\ ставит редактор, драйвер снимает «--monitor remove».
 
 Unicode true
 ManifestDPIAware true
@@ -268,6 +269,18 @@ Section "-un.Main"
     ExecShellWait "runas" "$INSTDIR\${AGENT_EXE}" "--camera remove" SW_HIDE
     ${If} ${FileExists} "$1\Ven4Docking\vcam\*.*"
       MessageBox MB_OK|MB_ICONEXCLAMATION "Камера «Ven4Docking» не удалена — права администратора не получены.$\r$\nОна перестанет работать без Ven4Docking; чтобы убрать её полностью, установите Ven4Docking и удалите модуль в редакторе («Модули» → «Камера» → «Удалить»)." /SD IDOK
+    ${EndIf}
+  ${EndIf}
+
+  ; модуль «Монитор»: драйвер виртуального монитора, его копию в %ProgramData%\Ven4Docking\vdd, сертификат издателя,
+  ; запись реестра и правило брандмауэра для adb снимает сам агент с правами администратора («--monitor remove») —
+  ; до удаления папки.
+  ${If} ${FileExists} "$1\Ven4Docking\vdd\*.*"
+  ${OrIf} ${FileExists} "$INSTDIR\modules\monitor\module.json"
+    DetailPrint "Удаляю драйвер монитора «Ven4Docking» (нужны права администратора)…"
+    ExecShellWait "runas" "$INSTDIR\${AGENT_EXE}" "--monitor remove" SW_HIDE
+    ${If} ${FileExists} "$1\Ven4Docking\vdd\*.*"
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Драйвер монитора «Ven4Docking» не удалён — права администратора не получены.$\r$\nЧтобы убрать его полностью, установите Ven4Docking и удалите модуль в редакторе («Модули» → «Монитор» → «Удалить»)." /SD IDOK
     ${EndIf}
   ${EndIf}
 

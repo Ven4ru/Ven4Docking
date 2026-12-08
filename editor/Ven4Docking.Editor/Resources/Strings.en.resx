@@ -907,6 +907,53 @@ Download?</value></data>
   <data name="ModuleErr_Declined" xml:space="preserve"><value>Administrator rights were not granted: the virtual camera is not registered. The module files are in place; «Register camera» asks again.</value></data>
   <data name="ModuleErr_RegisterFailed" xml:space="preserve"><value>The agent could not change the camera registration ({0}).</value></data>
   <data name="ModuleErr_AgentNotFound" xml:space="preserve"><value>ven4docking-agent.exe was not found: the camera cannot be registered.</value></data>
+  <data name="ModMon_Title" xml:space="preserve"><value>Phone over USB as a second monitor</value></data>
+  <data name="ModMon_Hint" xml:space="preserve"><value>A phone connected to the PC with a cable becomes a second Windows screen with touch when you press «Become a monitor» on the panel. Installs a virtual display driver (Virtual Display Driver, MIT licence); the screen exists in Windows only while the mode is on.</value></data>
+  <data name="ModMon_Win11" xml:space="preserve"><value>Windows asks for administrator rights once on installation and removal: for the monitor driver.</value></data>
+  <data name="ModMon_Win10Only" xml:space="preserve"><value>The monitor works on Windows 11 only.</value></data>
+  <data name="ModMon_AgentOffline" xml:space="preserve"><value>The agent is not running: the monitor state appears while it runs.</value></data>
+  <data name="ModMon_AgentNoMonitor" xml:space="preserve"><value>The agent does not answer monitor requests (Ven4Docking 1.4 or newer is needed).</value></data>
+  <data name="ModMon_AgentSees" xml:space="preserve"><value>The agent sees the module.</value></data>
+  <data name="ModMon_DriverInstalled" xml:space="preserve"><value>The monitor driver is installed.</value></data>
+  <data name="ModMon_DriverMissing" xml:space="preserve"><value>The monitor driver is not installed: press «Install driver».</value></data>
+  <data name="ModMon_DriverError" xml:space="preserve"><value>The monitor driver does not respond: reinstall it with «Install driver».</value></data>
+  <data name="ModMon_InstallDriver" xml:space="preserve"><value>Install driver</value></data>
+  <data name="ModMon_FromFileHint" xml:space="preserve"><value>The Ven4Docking-Monitor-X.Y.Z.zip package of a release. If SHA256SUMS lies next to it, the package is checked against it too.</value></data>
+  <data name="ModMon_FileFilter" xml:space="preserve"><value>«Monitor» module package</value></data>
+  <data name="ModMon_Installing" xml:space="preserve"><value>Checking SHA-256 and installing the driver: confirm the administrator prompt…</value></data>
+  <data name="ModMon_Installed" xml:space="preserve"><value>The «Monitor» module {0} is installed.</value></data>
+  <data name="ModMon_InstalledUnchecked" xml:space="preserve"><value>The «Monitor» module {0} is installed. There was no SHA256SUMS next to the file: the hashes of module.json were checked.</value></data>
+  <data name="ModMon_DriverDone" xml:space="preserve"><value>The monitor driver is installed.</value></data>
+  <data name="ModMon_RemoveConfirm" xml:space="preserve"><value>Remove the «Monitor» module from this PC? The monitor turns off and the driver is removed: Windows asks for administrator rights.</value></data>
+  <data name="ModMon_Removed" xml:space="preserve"><value>The «Monitor» module and its driver are removed from this PC.</value></data>
+  <data name="ModMonErr_NoPackage" xml:space="preserve"><value>The latest GitHub release has no «Monitor» module package or no SHA256SUMS ({0}).</value></data>
+  <data name="ModMonErr_BadPackage" xml:space="preserve"><value>This is not a «Monitor» module package: an extra or damaged file ({0}).</value></data>
+  <data name="ModMonErr_Declined" xml:space="preserve"><value>Administrator rights were not granted: the monitor driver is not installed. The module files are in place; «Install driver» asks again.</value></data>
+  <data name="ModMonErr_SetupFailed" xml:space="preserve"><value>The agent could not install or remove the monitor driver (code {0}). Details are in the agent log.</value></data>
+  <data name="ModMonErr_AgentNotFound" xml:space="preserve"><value>ven4docking-agent.exe was not found: the monitor driver cannot be installed.</value></data>
+  <data name="MonPhone_Title" xml:space="preserve"><value>USB monitor</value></data>
+  <data name="MonPhone_Allowed" xml:space="preserve"><value>USB monitor allowed</value></data>
+  <data name="MonPhone_AllowedHint" xml:space="preserve"><value>Unchecked: the panel of this phone has no «Become a monitor» button.</value></data>
+  <data name="MonPhone_DebugOverlay" xml:space="preserve"><value>Debug line on the phone</value></data>
+  <data name="MonPhone_DebugOverlayHint" xml:space="preserve"><value>Frames per second, Mbit/s, decode time and touch delay on the monitor screen. For all phones of this PC.</value></data>
+  <data name="MonPhone_Stop" xml:space="preserve"><value>Turn off</value></data>
+  <data name="MonPhone_StopFailed" xml:space="preserve"><value>Could not turn the monitor off: {0}</value></data>
+  <data name="MonPhone_AgentOffline" xml:space="preserve"><value>The agent is not running.</value></data>
+  <data name="MonPhone_NoModule" xml:space="preserve"><value>The «Monitor» module is not installed.</value></data>
+  <data name="MonPhone_NoDriver" xml:space="preserve"><value>The monitor driver is not installed: «Modules» → «Monitor».</value></data>
+  <data name="MonPhone_DriverError" xml:space="preserve"><value>The monitor driver does not respond: reinstall it in «Modules» → «Monitor».</value></data>
+  <data name="MonPhone_Blocked" xml:space="preserve"><value>Not allowed for this phone.</value></data>
+  <data name="MonPhone_Cable" xml:space="preserve"><value>Cable connected: the panel shows «Become a monitor».</value></data>
+  <data name="MonPhone_NoCable" xml:space="preserve"><value>No cable.</value></data>
+  <data name="MonPhone_Unauthorized" xml:space="preserve"><value>USB debugging is not allowed for this PC.</value></data>
+  <data name="MonPhone_UnauthorizedHint" xml:space="preserve"><value>Turn on «USB debugging» on the phone and confirm «Allow USB debugging?» for this PC (tick «Always allow»).</value></data>
+  <data name="MonPhone_Unknown" xml:space="preserve"><value>Cable connected, but the phone is not recognised yet: open the panel on it.</value></data>
+  <data name="MonPhone_Active" xml:space="preserve"><value>On.</value></data>
+  <data name="MonPhone_ActiveDetails" xml:space="preserve"><value>On: {0}.</value></data>
+  <data name="MonPhone_Fps" xml:space="preserve"><value>{0} fps</value></data>
+  <data name="MonPhone_EncoderHardware" xml:space="preserve"><value>hardware encoder</value></data>
+  <data name="MonPhone_EncoderSoftware" xml:space="preserve"><value>software encoder</value></data>
+  <data name="MonPhone_Latency" xml:space="preserve"><value>delay ~{0} ms</value></data>
   <data name="Camera_Subtitle" xml:space="preserve"><value>The phone camera as a webcam of the PC. It is turned on only by hand and only after «Yes» on the phone.</value></data>
   <data name="Camera_NoModule" xml:space="preserve"><value>The camera module is not installed on this PC: install it in «Modules».</value></data>
   <data name="Camera_Unavailable" xml:space="preserve"><value>The module is unavailable: the agent does not answer camera requests. Restart the agent after installing the module or update Ven4Docking.</value></data>

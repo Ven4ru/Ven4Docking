@@ -26,6 +26,7 @@ import { beep } from './sound.js';
 import { report, safe, enableReports } from './report.js';
 import { alertBar } from './alert-bar.js';
 import { createCamera } from './camera.js';
+import { createMonitor } from './monitor.js';
 
 const POLL_MS = 1500;          // agent treats a panel as active while it polls within 10 s
 const OFFLINE_RETRY_MS = 5000; // spec §11: retry every 5 s while the PC is away
@@ -113,6 +114,9 @@ const camera = createCamera({
   changed() { blocks.forEach((b) => { if (b.type === 'camera') safe('block camera', () => b.inst.update(lastState || {})); }); },
 });
 ctx.camera = camera;
+
+// 1.4: «Стать монитором» — the phone as the PC's second screen over USB
+const monitor = createMonitor({ demo, post: (path, body) => ctx.post(path, body) });
 
 // ---------- building ----------
 
@@ -589,9 +593,23 @@ function merge(s) {
     if (Object.prototype.hasOwnProperty.call(s, k)) { next[k] = s[k]; changed[k] = true; }
     sig[k] = s.sig[k];
   });
+  // 1.4: `monitor` comes with every answer (like `camera`); an agent that keeps it in `sig` may leave it out when
+  // unchanged. Not there and not in `sig` — no module on the PC: no button.
+  if (Object.prototype.hasOwnProperty.call(s, 'monitor')) { next.monitor = s.monitor; changed.monitor = true; } else if (!(s.sig && 'monitor' in s.sig)) delete next.monitor;
   ages.put(s.ages, Date.now());
   lastState = next;
   return changed;
+}
+
+/** 1.4: the launcher names the PC in its list after the agent's host (unless the person renamed it). */
+let hostSent = '';
+function passHost(host) {
+  if (demo || !host || host === hostSent) return;
+  hostSent = host;
+  try {
+    const b = bridge('hostName');
+    if (b) b.hostName(String(host));
+  } catch (e) { /* older launcher without hostName() */ }
 }
 
 let polling = false;
@@ -623,6 +641,8 @@ function applyState(changed) {
   safe('blocks', () => updateAll(lastState, changed));
   safe('alerts', showAlerts);
   safe('camera', () => camera.update(lastState));
+  safe('monitor', () => monitor.update(lastState));
+  safe('host', () => passHost(lastState && lastState.host));
   safe('ages', showAges);
   if (!changed || changed.media) safe('accent', () => setAccent(lastState));
   safe('auto', runAuto);

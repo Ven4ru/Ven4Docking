@@ -301,6 +301,9 @@ pub struct Config {
     /// 1.3: module «Камера» (phones allowed to stream, quality, phone camera).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub camera: Option<crate::camera::CameraCfg>,
+    /// 1.4: module «Монитор» (phones not allowed, debug line on the phone).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub monitor: Option<crate::monitor::MonitorCfg>,
     /// Daily check of GitHub releases (update.rs).
     #[serde(default = "yes")]
     pub update_check: bool,
@@ -437,6 +440,9 @@ impl Config {
         }
         if let Some(c) = &self.camera {
             crate::camera::validate_cfg(c).map_err(ConfigError::Invalid)?;
+        }
+        if let Some(m) = &self.monitor {
+            crate::monitor::validate_cfg(m).map_err(ConfigError::Invalid)?;
         }
         settings::validate(self).map_err(ConfigError::Invalid)
     }
@@ -699,6 +705,8 @@ pub struct Paths {
     pub apk: PathBuf,
     /// Folder of the optional «Камера» module (module.json, DLL, APK).
     pub camera_module: PathBuf,
+    /// Folder of the optional «Монитор» module (module.json, driver).
+    pub monitor_module: PathBuf,
 }
 
 /// Default panel and APK folders for an agent exe in `exe_dir`:
@@ -736,6 +744,7 @@ impl Paths {
             panel,
             apk,
             camera_module: crate::camera::module_dir(&exe_dir),
+            monitor_module: crate::monitor::module_dir(&exe_dir),
             home,
         }
     }

@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Ven4Docking.Core.Adb;
 using Ven4Docking.Core.Admin;
 using Ven4Docking.Core.Models;
+using Ven4Docking.Core.Modules;
 using Ven4Docking.Editor.Services;
 
 namespace Ven4Docking.Editor.ViewModels;
@@ -173,6 +174,86 @@ public sealed partial class PhoneCard : ObservableObject
 
     private void WriteGuest() =>
         Edit(e => e.GuestHide = GuestItems.Where(i => i.IsChecked).Select(i => i.Id).ToList(), nameof(GuestItems));
+
+    // ---------- 1.4: USB monitor (spec 1.4 §8; config.monitor) ----------
+
+    /// <summary>The monitor part is shown while the module is on this PC (module.json here or the agent sees it).</summary>
+    public bool ShowMonitor => _owner.MonitorShown;
+
+    public bool MonitorUnsupported => !_owner.MonitorSupported;
+
+    /// <summary>«USB-монитор»: allowed by default, forbidden = the phone id in <c>monitor.blocked</c>.</summary>
+    public bool MonitorAllowed
+    {
+        get => MonitorSettings.IsAllowed(_owner.Session.Config, Id);
+        set
+        {
+            if (value == MonitorAllowed) return;
+            _owner.Session.Checkpoint();
+            MonitorSettings.SetAllowed(_owner.Session.Config, Id, value);
+            OnPropertyChanged();
+            NotifyMonitor();
+        }
+    }
+
+    /// <summary><c>monitor.debugOverlay</c>: one switch for every phone of this PC.</summary>
+    public bool MonitorDebugOverlay
+    {
+        get => _owner.Session.Config.Monitor?.DebugOverlay == true;
+        set
+        {
+            if (value == MonitorDebugOverlay) return;
+            _owner.Session.Checkpoint();
+            MonitorSettings.SetDebugOverlay(_owner.Session.Config, value);
+            _owner.MonitorOverlayChanged();
+        }
+    }
+
+    public void NotifyOverlay() => OnPropertyChanged(nameof(MonitorDebugOverlay));
+
+    private MonitorPhoneState MonitorState =>
+        MonitorStates.ForPhone(_owner.MonitorStatus, Id, _owner.MonitorModuleHere, blocked: !MonitorAllowed);
+
+    public bool MonitorActive => _owner.Session.AgentOnline && MonitorState.Kind == MonitorPhoneKind.Active;
+
+    /// <summary>«Отладка по USB не разрешена этому ПК»: the hint of the wizard goes under it.</summary>
+    public bool MonitorUnauthorized => _owner.Session.AgentOnline && MonitorState.Kind == MonitorPhoneKind.Unauthorized;
+
+    public string MonitorStateText
+    {
+        get
+        {
+            if (!_owner.Session.AgentOnline) return Loc.T("MonPhone_AgentOffline");
+            if (_owner.MonitorAgentTooOld) return Loc.T("ModMon_AgentNoMonitor");
+            var s = MonitorState;
+            if (s.Kind != MonitorPhoneKind.Active) return Loc.T("MonPhone_" + s.Kind);
+            var parts = new List<string>();
+            if (s.Fps is { } fps) parts.Add(Loc.F("MonPhone_Fps", fps));
+            if (s.Encoder is { Length: > 0 } enc) parts.Add(Loc.T(MonitorStates.IsHardware(enc) ? "MonPhone_EncoderHardware" : "MonPhone_EncoderSoftware"));
+            if (s.LatencyMs is { } ms) parts.Add(Loc.F("MonPhone_Latency", ms));
+            return parts.Count == 0 ? Loc.T("MonPhone_Active") : Loc.F("MonPhone_ActiveDetails", string.Join(", ", parts));
+        }
+    }
+
+    /// <summary>Monitor on green, cable ready accent, problems yellow or red, nothing grey.</summary>
+    public SetupState MonitorLevel => !_owner.Session.AgentOnline ? SetupState.Pending : MonitorState.Kind switch
+    {
+        MonitorPhoneKind.Active => SetupState.Ok,
+        MonitorPhoneKind.Cable => SetupState.Running,
+        MonitorPhoneKind.DriverError => SetupState.Failed,
+        MonitorPhoneKind.Unauthorized or MonitorPhoneKind.NoDriver or MonitorPhoneKind.Unknown => SetupState.Warning,
+        _ => SetupState.Pending,
+    };
+
+    public void NotifyMonitor()
+    {
+        foreach (var p in new[]
+                 {
+                     nameof(ShowMonitor), nameof(MonitorUnsupported), nameof(MonitorAllowed), nameof(MonitorActive), nameof(MonitorUnauthorized),
+                     nameof(MonitorStateText), nameof(MonitorLevel), nameof(MonitorDebugOverlay),
+                 })
+            OnPropertyChanged(p);
+    }
 }
 
 public sealed class PairItem
@@ -191,8 +272,15 @@ public sealed partial class PhonesViewModel : SectionBase
     public PhonesViewModel(EditorSession session) : base(session)
     {
         Wizard = new WizardViewModel(session, () => IsWizardOpen = false);
+        _monitorLocation = MonitorModule.Locate(AppContext.BaseDirectory,
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), session.Paths.IsOverridden, session.Paths.Home,
+            moduleDirOverride: Environment.GetEnvironmentVariable(MonitorModule.ModuleDirVariable));
         _pairTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-        _pairTimer.Tick += async (_, _) => await RefreshPairsAsync();
+        _pairTimer.Tick += async (_, _) =>
+        {
+            await RefreshPairsAsync();
+            await RefreshMonitorAsync();
+        };
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(EditorSession.AgentOnline))
@@ -201,6 +289,70 @@ public sealed partial class PhonesViewModel : SectionBase
                 if (_active) _ = RefreshAsync();
             }
         };
+    }
+
+    // ---------- 1.4: USB monitor state from GET /admin/monitor ----------
+
+    private readonly ModuleLocation _monitorLocation;
+    private bool _monitorRefreshing;
+
+    public MonitorStatus? MonitorStatus { get; private set; }
+
+    /// <summary>modules\monitor\module.json is in the Ven4Docking folder (the agent may not have caught up yet).</summary>
+    public bool MonitorModuleHere { get; private set; }
+
+    /// <summary>The agent answered 404 to /admin/monitor: an agent older than 1.4.</summary>
+    public bool MonitorAgentTooOld { get; private set; }
+
+    public bool MonitorShown => MonitorModuleHere || MonitorStatus?.Module == true;
+    public bool MonitorSupported => MonitorModule.IsSupported(CameraModule.CurrentWindowsBuild);
+
+    [ObservableProperty] private string _monitorMessage = "";
+
+    private async Task RefreshMonitorAsync()
+    {
+        if (_monitorRefreshing) return;
+        _monitorRefreshing = true;
+        try
+        {
+            MonitorModuleHere = MonitorManifest.ReadInstalled(_monitorLocation.InstallRoot) is not null;
+            MonitorAgentTooOld = false;
+            if (!Session.AgentOnline) MonitorStatus = null;
+            else
+            {
+                try { MonitorStatus = await Session.Admin.GetMonitorAsync(); }
+                catch (AdminException e)
+                {
+                    MonitorStatus = null;
+                    MonitorAgentTooOld = e.AgentTooOld && MonitorModuleHere;
+                }
+            }
+            foreach (var card in Phones) card.NotifyMonitor();
+            StopMonitorCommand.NotifyCanExecuteChanged();
+        }
+        finally { _monitorRefreshing = false; }
+    }
+
+    /// <summary>The debug line is one switch for all phones: every card shows the new value.</summary>
+    public void MonitorOverlayChanged()
+    {
+        foreach (var card in Phones) card.NotifyOverlay();
+    }
+
+    private bool CanStopMonitor(PhoneCard? card) => card?.MonitorActive == true;
+
+    /// <summary>«Выключить»: POST /admin/monitor {"op":"stop"}; the phone goes back to the panel.</summary>
+    [RelayCommand(CanExecute = nameof(CanStopMonitor))]
+    private async Task StopMonitor(PhoneCard? card)
+    {
+        try
+        {
+            var r = await Session.Admin.StopMonitorAsync();
+            MonitorMessage = r.Ok ? "" : Loc.F("MonPhone_StopFailed", r.Error ?? "?");
+        }
+        catch (AdminException e) { MonitorMessage = Loc.F("MonPhone_StopFailed", e.Message); }
+        await RefreshMonitorAsync();
+        StopMonitorCommand.NotifyCanExecuteChanged();
     }
 
     public WizardViewModel Wizard { get; }
@@ -235,6 +387,7 @@ public sealed partial class PhonesViewModel : SectionBase
         _active = true;
         _pairTimer.Start();
         _ = RefreshPairsAsync();
+        _ = RefreshMonitorAsync();
     }
 
     public override void Deactivated()

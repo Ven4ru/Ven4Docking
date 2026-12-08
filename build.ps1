@@ -6,11 +6,14 @@
   dist\stage\ mirrors the installed folder (%LOCALAPPDATA%\Programs\Ven4Docking):
     ven4docking-agent.exe, Ven4Docking.exe + editor files, panel\ (built page), apk\ven4docking.apk + latest.json
   Results: dist\Ven4Docking-Setup-<ver>.exe, dist\Ven4Docking-<ver>.zip (portable copy of the installed folder),
-  dist\ven4docking-launcher-<ver>.apk, dist\Ven4Docking-Camera-<ver>.zip (optional camera module), dist\SHA256SUMS.
+  dist\ven4docking-launcher-<ver>.apk, dist\Ven4Docking-Camera-<ver>.zip (optional camera module),
+  dist\Ven4Docking-Monitor-<ver>.zip (optional monitor module, tools\pack-monitor.ps1), dist\SHA256SUMS.
 
   The camera module package (spec 1.3 sections 5.1 and 11) is built only when both parts exist: vcam\ (Rust crate of
   ven4docking_vcam.dll) and android\camera\ (Gradle module of the phone APK). Without them the build goes on and
   says that the package was skipped. The installer never contains the module: the editor installs it.
+  The monitor module package (spec 1.4 section 4.1) is made from monitor\vdd\ (signed Virtual Display Driver files)
+  by tools\pack-monitor.ps1; the editor installs it, the agent sets the driver up (--monitor install).
   Releases for users are built only in GitHub Actions (.github/workflows/build.yml); this script is for local tests.
 
   Needs: Rust (cargo; agent\.cargo\config.toml selects x86_64-pc-windows-gnu + rust-lld), Node.js + npm,
@@ -185,6 +188,16 @@ if ($vcamDll -and (Test-Path $cameraApk)) {
     Write-Warning 'Camera module package skipped: it needs both vcam\ and android\camera\.'
 }
 
+# ---------------------------------------------------------------- monitor module (optional: signed driver files)
+Step 'Monitor module (Ven4Docking-Monitor zip)'
+$monitorZip = $null
+if (Test-Path (Join-Path $root 'monitor\vdd\MttVDD.inf')) {
+    $monitorZip = & (Join-Path $root 'tools\pack-monitor.ps1') -Version $version -Root $root -Dist $dist | Select-Object -Last 1
+    if (-not $monitorZip -or -not (Test-Path $monitorZip)) { throw 'Monitor module package was not made' }
+} else {
+    Write-Warning 'Monitor module package skipped: monitor\vdd\ not found.'
+}
+
 # ---------------------------------------------------------------- installer and zip
 Step 'Installer (makensis)'
 $setup = Join-Path $dist "Ven4Docking-Setup-$version.exe"
@@ -196,7 +209,7 @@ Run $makensis @('/V3', '/WX', "/DVERSION=$version", "/DSTAGE=$stage", "/DOUTFILE
 Step 'Portable zip'
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
 
-$released = @($setup, $zip, $apkDist) + @($cameraZip | Where-Object { $_ })
+$released = @($setup, $zip, $apkDist) + @($cameraZip, $monitorZip | Where-Object { $_ })
 $sums = foreach ($f in $released) {
     '{0}  {1}' -f (Get-FileHash $f -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path $f -Leaf)
 }

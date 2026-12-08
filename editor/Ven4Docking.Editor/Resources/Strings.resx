@@ -918,6 +918,53 @@ https://dl.google.com/android/repository/platform-tools-latest-windows.zip
   <data name="ModuleErr_Declined" xml:space="preserve"><value>Права администратора не получены — виртуальная камера не зарегистрирована. Файлы модуля на месте; «Зарегистрировать камеру» повторит запрос.</value></data>
   <data name="ModuleErr_RegisterFailed" xml:space="preserve"><value>Агент не смог изменить регистрацию камеры ({0}).</value></data>
   <data name="ModuleErr_AgentNotFound" xml:space="preserve"><value>Не найден ven4docking-agent.exe — камеру зарегистрировать нельзя.</value></data>
+  <data name="ModMon_Title" xml:space="preserve"><value>Телефон по USB как второй монитор</value></data>
+  <data name="ModMon_Hint" xml:space="preserve"><value>Телефон, подключённый к ПК кабелем, по кнопке «Стать монитором» на панели становится вторым экраном Windows с касаниями. Ставит драйвер виртуального монитора (Virtual Display Driver, лицензия MIT); экран есть в Windows, только пока режим включён.</value></data>
+  <data name="ModMon_Win11" xml:space="preserve"><value>При установке и удалении Windows один раз попросит права администратора — для драйвера монитора.</value></data>
+  <data name="ModMon_Win10Only" xml:space="preserve"><value>Монитор — только Windows 11.</value></data>
+  <data name="ModMon_AgentOffline" xml:space="preserve"><value>Агент не запущен — состояние монитора появится, когда он работает.</value></data>
+  <data name="ModMon_AgentNoMonitor" xml:space="preserve"><value>Агент не отвечает на запросы монитора (нужен Ven4Docking 1.4 или новее).</value></data>
+  <data name="ModMon_AgentSees" xml:space="preserve"><value>Агент видит модуль.</value></data>
+  <data name="ModMon_DriverInstalled" xml:space="preserve"><value>Драйвер монитора установлен.</value></data>
+  <data name="ModMon_DriverMissing" xml:space="preserve"><value>Драйвер монитора не установлен — нажмите «Установить драйвер».</value></data>
+  <data name="ModMon_DriverError" xml:space="preserve"><value>Драйвер монитора не отвечает — переустановите его кнопкой «Установить драйвер».</value></data>
+  <data name="ModMon_InstallDriver" xml:space="preserve"><value>Установить драйвер</value></data>
+  <data name="ModMon_FromFileHint" xml:space="preserve"><value>Пакет Ven4Docking-Monitor-X.Y.Z.zip из выпуска. Если рядом лежит SHA256SUMS, пакет сверяется и с ним.</value></data>
+  <data name="ModMon_FileFilter" xml:space="preserve"><value>Пакет модуля «Монитор»</value></data>
+  <data name="ModMon_Installing" xml:space="preserve"><value>Проверяю SHA-256 и ставлю драйвер — подтвердите запрос прав администратора…</value></data>
+  <data name="ModMon_Installed" xml:space="preserve"><value>Модуль «Монитор» {0} установлен.</value></data>
+  <data name="ModMon_InstalledUnchecked" xml:space="preserve"><value>Модуль «Монитор» {0} установлен. SHA256SUMS рядом с файлом не было — проверены хеши из module.json.</value></data>
+  <data name="ModMon_DriverDone" xml:space="preserve"><value>Драйвер монитора установлен.</value></data>
+  <data name="ModMon_RemoveConfirm" xml:space="preserve"><value>Удалить модуль «Монитор» с этого ПК? Монитор выключится, драйвер будет удалён — Windows попросит права администратора.</value></data>
+  <data name="ModMon_Removed" xml:space="preserve"><value>Модуль «Монитор» и драйвер удалены с этого ПК.</value></data>
+  <data name="ModMonErr_NoPackage" xml:space="preserve"><value>В последнем выпуске на GitHub нет пакета модуля «Монитор» или SHA256SUMS ({0}).</value></data>
+  <data name="ModMonErr_BadPackage" xml:space="preserve"><value>Это не пакет модуля «Монитор»: лишний или повреждённый файл ({0}).</value></data>
+  <data name="ModMonErr_Declined" xml:space="preserve"><value>Права администратора не получены — драйвер монитора не установлен. Файлы модуля на месте; «Установить драйвер» повторит запрос.</value></data>
+  <data name="ModMonErr_SetupFailed" xml:space="preserve"><value>Агент не смог установить или удалить драйвер монитора (код {0}). Подробности — в журнале агента.</value></data>
+  <data name="ModMonErr_AgentNotFound" xml:space="preserve"><value>Не найден ven4docking-agent.exe — драйвер монитора поставить нельзя.</value></data>
+  <data name="MonPhone_Title" xml:space="preserve"><value>USB-монитор</value></data>
+  <data name="MonPhone_Allowed" xml:space="preserve"><value>USB-монитор разрешён</value></data>
+  <data name="MonPhone_AllowedHint" xml:space="preserve"><value>Снятый флажок — кнопки «Стать монитором» на панели этого телефона нет.</value></data>
+  <data name="MonPhone_DebugOverlay" xml:space="preserve"><value>Отладочная строка на телефоне</value></data>
+  <data name="MonPhone_DebugOverlayHint" xml:space="preserve"><value>Кадры в секунду, Мбит/с, время декодирования и задержка касания на экране монитора. Для всех телефонов этого ПК.</value></data>
+  <data name="MonPhone_Stop" xml:space="preserve"><value>Выключить</value></data>
+  <data name="MonPhone_StopFailed" xml:space="preserve"><value>Не удалось выключить монитор: {0}</value></data>
+  <data name="MonPhone_AgentOffline" xml:space="preserve"><value>Агент не запущен.</value></data>
+  <data name="MonPhone_NoModule" xml:space="preserve"><value>Модуль «Монитор» не установлен.</value></data>
+  <data name="MonPhone_NoDriver" xml:space="preserve"><value>Драйвер монитора не установлен — «Модули» → «Монитор».</value></data>
+  <data name="MonPhone_DriverError" xml:space="preserve"><value>Драйвер монитора не отвечает — переустановите его в «Модули» → «Монитор».</value></data>
+  <data name="MonPhone_Blocked" xml:space="preserve"><value>Запрещён для этого телефона.</value></data>
+  <data name="MonPhone_Cable" xml:space="preserve"><value>Кабель подключён — на панели есть кнопка «Стать монитором».</value></data>
+  <data name="MonPhone_NoCable" xml:space="preserve"><value>Нет кабеля.</value></data>
+  <data name="MonPhone_Unauthorized" xml:space="preserve"><value>Отладка по USB не разрешена этому ПК.</value></data>
+  <data name="MonPhone_UnauthorizedHint" xml:space="preserve"><value>Включите на телефоне «Отладку по USB» и подтвердите «Разрешить отладку по USB?» для этого ПК (галочка «Всегда разрешать»).</value></data>
+  <data name="MonPhone_Unknown" xml:space="preserve"><value>Кабель подключён, но телефон ещё не опознан — откройте на нём панель.</value></data>
+  <data name="MonPhone_Active" xml:space="preserve"><value>Включён.</value></data>
+  <data name="MonPhone_ActiveDetails" xml:space="preserve"><value>Включён: {0}.</value></data>
+  <data name="MonPhone_Fps" xml:space="preserve"><value>{0} к/с</value></data>
+  <data name="MonPhone_EncoderHardware" xml:space="preserve"><value>кодер аппаратный</value></data>
+  <data name="MonPhone_EncoderSoftware" xml:space="preserve"><value>кодер программный</value></data>
+  <data name="MonPhone_Latency" xml:space="preserve"><value>задержка ~{0} мс</value></data>
   <data name="Camera_Subtitle" xml:space="preserve"><value>Камера телефона как веб-камера ПК. Включается только вручную и только после «Да» на телефоне.</value></data>
   <data name="Camera_NoModule" xml:space="preserve"><value>Модуль «Камера» не установлен на этом ПК — установите его в разделе «Модули».</value></data>
   <data name="Camera_Unavailable" xml:space="preserve"><value>Модуль недоступен: агент не отвечает на запросы камеры. Перезапустите агент после установки модуля или обновите Ven4Docking.</value></data>
