@@ -191,11 +191,12 @@
                                 </DockPanel>
                                 <TextBlock Text="{l:L ModMon_Win10Only}" Style="{StaticResource Hint}" Margin="0,0,0,6"
                                            Visibility="{Binding MonitorUnsupported, Converter={StaticResource Vis}}"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                    <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding MonitorLevel, Converter={StaticResource StateBrushConv}}"/>
-                                    <TextBlock Text="{Binding MonitorStateText}" Margin="8,0,0,0" FontSize="13" TextWrapping="Wrap" MaxWidth="520"
+                                <DockPanel Margin="0,0,0,8" LastChildFill="True">
+                                    <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="0,5,0,0" VerticalAlignment="Top"
+                                             Fill="{Binding MonitorLevel, Converter={StaticResource StateBrushConv}}"/>
+                                    <TextBlock Text="{Binding MonitorStateText}" Margin="8,0,0,0" FontSize="13" TextWrapping="Wrap"
                                                AutomationProperties.Name="{Binding MonitorStateText}"/>
-                                </StackPanel>
+                                </DockPanel>
                                 <TextBlock Text="{l:L MonPhone_UnauthorizedHint}" Style="{StaticResource Hint}" Margin="16,0,0,8"
                                            Visibility="{Binding MonitorUnauthorized, Converter={StaticResource Vis}}"/>
                                 <CheckBox Content="{l:L MonPhone_Allowed}" IsChecked="{Binding MonitorAllowed}"/>
