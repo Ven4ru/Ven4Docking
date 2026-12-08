@@ -16,7 +16,7 @@ export function createMonitor(deps) {
 
   const bar = h('div', null);
   bar.id = 'monbar';
-  const btn = h('span', 'btn', T('Стать монитором'));
+  const btn = h('span', 'monbtn', T('Стать монитором'));
   btn.setAttribute('role', 'button');
   const note = h('div', 'note');
   bar.appendChild(btn);
@@ -26,7 +26,7 @@ export function createMonitor(deps) {
   function render() {
     const v = buttonView(mon, startingSince, Date.now());
     if (btn.textContent !== v.text && v.text) btn.textContent = v.text;
-    btn.className = 'btn' + (v.busy ? ' busy' : '') + (v.show ? '' : ' off');
+    btn.className = 'monbtn' + (v.busy ? ' busy' : '') + (v.show ? '' : ' off');
     bar.className = v.show || note.textContent ? 'on' : '';
   }
 
