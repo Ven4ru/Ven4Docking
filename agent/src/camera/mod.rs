@@ -238,10 +238,11 @@ pub struct Camera {
 const NET_CACHE: Duration = Duration::from_secs(5);
 const REFUSED_NET: Duration = Duration::from_secs(600);
 
-/// Random hex (one-time numbers, request ids).
+/// Random hex (one-time numbers, request ids, monitor session keys).
+/// Without the system generator there is nothing safe to hand out: zeros would be a known key.
 pub fn random_hex(bytes: usize) -> String {
     let mut b = vec![0u8; bytes];
-    let _ = getrandom::fill(&mut b);
+    getrandom::fill(&mut b).expect("os random");
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
