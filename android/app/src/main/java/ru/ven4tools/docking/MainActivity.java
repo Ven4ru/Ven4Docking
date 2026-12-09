@@ -654,9 +654,10 @@ public class MainActivity extends Activity {
         /** PC's MAC and broadcast address from layout.wol, remembered for «Включить ПК» (paired agent only). */
         @JavascriptInterface
         public void setWake(final String mac, final String broadcast) {
-            String base = prefs.baseUrl();
-            if (base.isEmpty() || !pageOrigin.equals(Prefs.origin(base))) return;
-            prefs.saveWake(mac, broadcast);
+            if (!fromAgent()) return;
+            // the PC list lives on the UI thread; a switch to another PC may happen between this call and the write,
+            // so the page is checked again there (as hostName does)
+            ui.post(() -> { if (fromAgent()) prefs.saveWake(mac, broadcast); });
         }
 
         /** Is the PC's MAC known (the panel shows «Включить ПК» on "ПК не отвечает")? */
