@@ -48,7 +48,12 @@ pub struct Live {
     touch: Option<WinInjector>,
     video: Option<Video>,
     com: bool,
+    /// this session's key (spec §10), passed to the screen in `am start`
+    key: proto::SessionKey,
 }
+
+/// A launcher of 1.4.0 answers `hello` without the key.
+const OLD_LAUNCHER: &str = "лаунчер на телефоне устарел — обновите его: Ven4Docking на ПК → «Телефоны» → «Обновить лаунчер»";
 
 impl Live {
     pub fn new(serial: &str, cfg: MonitorCfg, stats: Arc<Stats>) -> Live {
@@ -65,7 +70,13 @@ impl Live {
             touch: None,
             video: None,
             com,
+            key: proto::SessionKey::new(),
         }
+    }
+
+    /// The `key` extra of this session (the test bench gives it to a phone stand-in).
+    pub fn key_extra(&self) -> String {
+        self.key.extra()
     }
 }
 
@@ -95,22 +106,24 @@ fn is_locked() -> bool {
     }
 }
 
-/// Waits for `hello` on a fresh connection; `Ok(None)` — adb closed it (the screen does not listen yet).
-fn try_hello(port: u16, until: Instant) -> Result<Option<(TcpStream, Hello)>, String> {
-    let Ok(s) = TcpStream::connect_timeout(&local(port), Duration::from_secs(2)) else { return Ok(None) };
-    let _ = s.set_nodelay(true);
+/// Reads lines from a fresh connection until `pick` takes one; `Ok(None)` — adb closed it (the screen does not listen
+/// yet) or the line was not this session's (the agent connects again).
+fn first_line<T>(s: &TcpStream, until: Instant, mut pick: impl FnMut(&str) -> Option<Result<T, String>>) -> Result<Option<T>, String> {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 512];
     let _ = s.set_read_timeout(Some(Duration::from_millis(200)));
-    let mut r = &s;
+    let mut r = s;
     while Instant::now() < until {
         match r.read(&mut chunk) {
             Ok(0) => return Ok(None),
             Ok(n) => {
                 buf.extend_from_slice(&chunk[..n]);
+                if buf.len() > 4096 {
+                    return Ok(None);
+                }
                 for l in proto::take_lines(&mut buf) {
-                    if let Some(PhoneMsg::Hello { w, h, dpi }) = proto::parse_line(&l) {
-                        return Ok(Some((s, Hello { w, h, dpi })));
+                    if let Some(r) = pick(&l) {
+                        return r.map(Some);
                     }
                 }
             }
@@ -119,6 +132,67 @@ fn try_hello(port: u16, until: Instant) -> Result<Option<(TcpStream, Hello)>, St
         }
     }
     Err("экран монитора на телефоне не ответил".into())
+}
+
+/// Waits for this session's `hello` on a fresh connection (the phone proves itself before the agent says anything).
+fn try_hello(port: u16, until: Instant, key: &proto::SessionKey) -> Result<Option<(TcpStream, Hello)>, String> {
+    let Ok(s) = TcpStream::connect_timeout(&local(port), Duration::from_secs(2)) else { return Ok(None) };
+    let _ = s.set_nodelay(true);
+    let hello = first_line(&s, until, |l| {
+        let Some(PhoneMsg::Hello { w, h, dpi }) = proto::parse_line(l) else { return None };
+        Some(match proto::hello_proof(l) {
+            None => Err(OLD_LAUNCHER.to_string()),
+            Some(p) if key.phone_ok(p) => Ok(Some(Hello { w, h, dpi })),
+            // another key: an earlier screen that has not got this session's intent yet, or a foreign app
+            Some(_) => Ok(None),
+        })
+    })?;
+    Ok(hello.flatten().map(|h| (s, h)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::TcpListener;
+
+    /// A stand-in phone on a local port that writes `line` to the first connection and keeps it open.
+    fn phone(line: &'static str) -> (u16, std::thread::JoinHandle<Vec<u8>>) {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        let t = std::thread::spawn(move || {
+            let (mut s, _) = l.accept().unwrap();
+            s.write_all(line.as_bytes()).unwrap();
+            let _ = s.set_read_timeout(Some(Duration::from_millis(500)));
+            let mut got = Vec::new();
+            let _ = s.read_to_end(&mut got);
+            got
+        });
+        (port, t)
+    }
+
+    fn key() -> proto::SessionKey {
+        proto::SessionKey { phone: "0123456789abcdef0123456789abcdef".into(), agent: "fedcba9876543210fedcba9876543210".into() }
+    }
+
+    #[test]
+    fn hello_with_this_sessions_key_is_taken() {
+        let (port, t) = phone("hello 1600 720 320 0123456789abcdef0123456789abcdef\n");
+        let got = try_hello(port, Instant::now() + Duration::from_secs(3), &key()).unwrap();
+        let (s, h) = got.expect("hello");
+        assert_eq!((h.w, h.h, h.dpi), (1600, 720, 320));
+        drop(s);
+        assert!(t.join().unwrap().is_empty(), "the agent said nothing before checking");
+    }
+
+    #[test]
+    fn a_foreign_key_gets_nothing_and_an_old_launcher_is_named() {
+        let (port, t) = phone("hello 1600 720 320 ffffffffffffffffffffffffffffffff\n");
+        assert!(try_hello(port, Instant::now() + Duration::from_secs(3), &key()).unwrap().is_none());
+        assert!(t.join().unwrap().is_empty(), "no auth, no video for a foreign app");
+        let (port, _t) = phone("hello 1600 720 320\n");
+        let e = try_hello(port, Instant::now() + Duration::from_secs(3), &key()).unwrap_err();
+        assert!(e.contains("обновите"), "{e}");
+    }
 }
 
 /// The control thread: touches with hold frames, `key`, `exit`; ends when the channel closes.
@@ -166,7 +240,7 @@ fn control_loop(sock: TcpStream, mut touch: Touch<WinInjector>, shared: Arc<Shar
 }
 
 impl Video {
-    fn open(port: u16, area: Rect) -> Result<Video, String> {
+    fn open(port: u16, area: Rect, key: &proto::SessionKey) -> Result<Video, String> {
         let gpu = Gpu::new().map_err(|e| format!("видеокарта: {e}"))?;
         let hmon = vdisplay::hmonitor(area).ok_or("экран монитора не найден")?;
         let cap = Capture::new(&gpu.device, hmon).map_err(|e| format!("захват экрана: {e}"))?;
@@ -178,16 +252,16 @@ impl Video {
         let sock = loop {
             if let Ok(s) = TcpStream::connect_timeout(&local(port), Duration::from_secs(2)) {
                 let _ = s.set_nodelay(true);
+                // adb takes the connection even when the phone does not listen yet, then closes it: the phone's
+                // `video P` first, and nothing of the screen goes to whoever cannot show this session's key
+                let line_until = (Instant::now() + Duration::from_secs(2)).min(until.max(Instant::now()));
+                let ok = matches!(
+                    first_line(&s, line_until, |l| proto::video_proof(l).map(|p| Ok::<bool, String>(key.phone_ok(p)))),
+                    Ok(Some(true))
+                );
                 let mut w8 = &s;
-                if w8.write_all(&proto::header(w, h)).is_ok() {
-                    // adb takes the connection even when the phone does not listen yet, then closes it
-                    let _ = s.set_read_timeout(Some(Duration::from_millis(300)));
-                    let mut one = [0u8; 1];
-                    let mut r = &s;
-                    match r.read(&mut one) {
-                        Err(e) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => break s,
-                        _ => {}
-                    }
+                if ok && w8.write_all(proto::auth(key).as_bytes()).is_ok() && w8.write_all(&proto::header(w, h)).is_ok() {
+                    break s;
                 }
             }
             if Instant::now() > until {
@@ -221,14 +295,16 @@ impl Steps for Live {
     }
 
     fn start_activity(&mut self) -> Result<(), String> {
-        adb::start_monitor_activity(&self.serial)
+        adb::start_monitor_activity(&self.serial, &self.key)
     }
 
     fn connect_control(&mut self, port: u16) -> Result<Hello, String> {
         let until = Instant::now() + HELLO_WAIT;
         loop {
-            if let Some((s, h)) = try_hello(port, until)? {
+            if let Some((s, h)) = try_hello(port, until, &self.key)? {
                 let mut w = &s;
+                // the phone trusts this connection (sends touches, obeys `bye`) only after `auth`
+                w.write_all(proto::auth(&self.key).as_bytes()).map_err(|e| format!("канал управления: {e}"))?;
                 let _ = w.write_all(proto::debug_line(self.cfg.debug_overlay).as_bytes());
                 self.control = Some(s);
                 return Ok(h);
@@ -261,7 +337,7 @@ impl Steps for Live {
     }
 
     fn start_video(&mut self, port: u16, area: Rect) -> Result<(), String> {
-        let v = Video::open(port, area)?;
+        let v = Video::open(port, area, &self.key)?;
         self.stats.encoder.store(if v.enc.hardware() { 1 } else { 2 }, Ordering::Relaxed);
         self.video = Some(v);
         Ok(())

@@ -236,9 +236,14 @@ pub fn forward_remove(serial: &str, local: u16) -> Result<(), String> {
 }
 
 /// `am start` of the monitor screen of the launcher.
-pub fn start_monitor_activity(serial: &str) -> Result<(), String> {
+pub fn start_monitor_activity(serial: &str, key: &super::proto::SessionKey) -> Result<(), String> {
     let c = format!("{LAUNCHER_PACKAGE}/.MonitorActivity");
-    let out = run(&["-s", serial, "shell", "am", "start", "-n", &c], CMD)?;
+    let k = key.extra();
+    if !super::proto::is_hex(&k, 64) {
+        return Err("bad key".into());
+    }
+    // an explicit component: only the launcher's screen gets the key (spec §10)
+    let out = run(&["-s", serial, "shell", "am", "start", "-n", &c, "--es", "key", &k], CMD)?;
     if out.contains("Error") || out.contains("does not exist") {
         let line = out.lines().map(str::trim).filter(|l| l.contains("Error") || l.contains("does not exist")).last().unwrap_or("").to_string();
         return Err(format!("лаунчер на телефоне не открыл экран монитора (обновите лаунчер): {line}"));

@@ -3,6 +3,11 @@
 //! Video, PC → phone: 1 byte type, 4 bytes length (big-endian), data. Type 1 — JSON header, type 2 — 8 bytes
 //! capture time (µs, big-endian) + H.264 Annex-B of one frame, type 3 — JSON `{"locked":bool}`.
 //! Control, both ways: ASCII lines ending with `\n`.
+//!
+//! 1.4.1, a key per session (spec 1.4 §10): any app on the phone may open 127.0.0.1 ports, so both ends prove they
+//! know the key the agent passed in `am start --es key <P><A>` (only the launcher's screen gets that intent). The phone
+//! proves itself first — `hello w h dpi P` on control, `video P` on video — so the agent sends nothing to an app that
+//! took the port; then the agent answers `auth A`, and the phone trusts the connection (touches, video) only after it.
 
 /// Ports the monitor screen listens on (127.0.0.1 of the phone, reached through `adb forward`).
 pub const VIDEO_PORT: u16 = 27183;
@@ -14,6 +19,58 @@ pub const T_STATE: u8 = 3;
 
 /// A frame larger than this breaks the channel (the phone does the same).
 pub const MAX_FRAME: usize = 2 * 1024 * 1024;
+
+/// The key of one session: what the phone shows (`phone`) and what the agent shows (`agent`), 32 hex digits each.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionKey {
+    pub phone: String,
+    pub agent: String,
+}
+
+impl SessionKey {
+    pub fn new() -> SessionKey {
+        SessionKey { phone: super::random_hex(16), agent: super::random_hex(16) }
+    }
+
+    /// The value of the `key` extra of `am start` (64 hex digits).
+    pub fn extra(&self) -> String {
+        format!("{}{}", self.phone, self.agent)
+    }
+
+    /// The phone's proof from a `hello` / `video` line is this session's.
+    pub fn phone_ok(&self, proof: &str) -> bool {
+        super::ct_eq_str(&self.phone, proof)
+    }
+}
+
+impl Default for SessionKey {
+    fn default() -> Self {
+        SessionKey::new()
+    }
+}
+
+/// The 4th word of `hello w h dpi P`: the phone's proof. `None` — a launcher of 1.4.0 (no key yet).
+pub fn hello_proof(line: &str) -> Option<&str> {
+    let mut p = line.split_ascii_whitespace();
+    (p.next()? == "hello").then_some(())?;
+    p.nth(3).filter(|s| is_hex(s, 32))
+}
+
+/// `video P`: the phone's first line on the video channel; its proof.
+pub fn video_proof(line: &str) -> Option<&str> {
+    let mut p = line.split_ascii_whitespace();
+    (p.next()? == "video").then_some(())?;
+    p.next().filter(|s| is_hex(s, 32))
+}
+
+/// PC → phone, the first line of both channels once the phone proved itself.
+pub fn auth(key: &SessionKey) -> String {
+    format!("auth {}\n", key.agent)
+}
+
+pub fn is_hex(s: &str, len: usize) -> bool {
+    s.len() == len && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
 
 /// One message of the video channel.
 pub fn message(kind: u8, data: &[u8]) -> Vec<u8> {

@@ -16,8 +16,12 @@ import java.util.Locale;
  * Video, PC → phone (phone port 27183): message = 1 byte type, 4 bytes length (big-endian), data.
  *   1 header {"v":1,"codec":"h264","w":W,"h":H}; 2 frame: 8 bytes capture time (µs, BE) + H.264 Annex-B of one frame;
  *   3 state {"locked":bool}. A frame over 2 MB breaks the connection.
- * Control, ASCII lines (phone port 27184): phone → PC `hello w h dpi` first, `d|m|u id x y ms`, `key`, `exit`;
- *   PC → phone `bye <reason>` (and, proposed by J, `debug 0|1`).
+ * Control, ASCII lines (phone port 27184): phone → PC `hello w h dpi P` first, `d|m|u id x y ms`, `key`, `exit`;
+ *   PC → phone `auth A` first, then `bye <reason>` (and, proposed by J, `debug 0|1`).
+ *
+ * 1.4.1, a key per session (spec «Монитор» 10): the agent passes `--es key <P><A>` (32 hex digits each) in `am start`;
+ * any app on the phone could open these local ports. The phone shows P first (in `hello`, and as `video P` — the
+ * first line of the video channel), the PC answers `auth A`; touches go and video is read only on a proven connection.
  */
 final class MonitorProto {
     static final int VIDEO_PORT = 27183, CONTROL_PORT = 27184;
@@ -127,7 +131,51 @@ final class MonitorProto {
 
     // ---------- control ----------
 
-    static String hello(int w, int h, int dpi) { return "hello " + w + " " + h + " " + dpi + "\n"; }
+    static String hello(int w, int h, int dpi, String proof) { return "hello " + w + " " + h + " " + dpi + " " + proof + "\n"; }
+
+    /** The phone's first line on the video channel. */
+    static String videoProof(String proof) { return "video " + proof + "\n"; }
+
+    /** The key of a session: what the phone shows and what the PC must show. */
+    static final class Key {
+        final String phone, agent;
+        Key(String phone, String agent) { this.phone = phone; this.agent = agent; }
+    }
+
+    /** The `key` extra (64 hex digits) → the key; null when missing or malformed (an agent of 1.4.0). */
+    static Key key(String extra) {
+        if (extra == null || extra.length() != 64) return null;
+        for (int i = 0; i < 64; i++) if (Character.digit(extra.charAt(i), 16) < 0) return null;
+        String k = extra.toLowerCase(Locale.ROOT);
+        return new Key(k.substring(0, 32), k.substring(32));
+    }
+
+    /** The PC's `auth A` line shows this session's key. */
+    static boolean authOk(String line, Key key) {
+        if (line == null || key == null) return false;
+        String s = line.trim();
+        if (!s.startsWith("auth ")) return false;
+        String a = s.substring(5).trim().toLowerCase(Locale.ROOT);
+        if (a.length() != key.agent.length()) return false;
+        int diff = 0;
+        for (int i = 0; i < a.length(); i++) diff |= a.charAt(i) ^ key.agent.charAt(i);
+        return diff == 0;
+    }
+
+    /**
+     * One line of at most {@link #MAX_LINE} bytes, read byte by byte (the video channel goes on in binary right after
+     * it, nothing may be read ahead). Without the `\n`; null at the end of the stream or for a longer line.
+     */
+    static String readLine(InputStream in) throws IOException {
+        StringBuilder b = new StringBuilder();
+        while (b.length() <= MAX_LINE) {
+            int c = in.read();
+            if (c < 0) return null;
+            if (c == '\n') return b.toString();
+            b.append((char) c);
+        }
+        return null;
+    }
 
     /** kind: 'd', 'm' or 'u'; x, y — fractions of the picture, clamped to 0..1; ms — phone time. */
     static String touch(char kind, int id, float x, float y, long ms) {

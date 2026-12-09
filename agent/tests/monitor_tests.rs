@@ -62,6 +62,23 @@ fn control_lines() {
     assert_eq!(proto::parse_line("hello 4096 4096 0"), Some(PhoneMsg::Hello { w: 4096, h: 4096, dpi: 0 }));
     assert_eq!(proto::parse_line("hello 16384 16384 320"), None);
     assert_eq!(proto::parse_line("hello 4097 720 320"), None);
+    // 1.4.1: the key of the session in the 4th word; a 1.4.0 launcher has none
+    let k = proto::SessionKey { phone: "0123456789abcdef0123456789abcdef".into(), agent: "fedcba9876543210fedcba9876543210".into() };
+    let line = "hello 1600 720 320 0123456789abcdef0123456789abcdef";
+    assert_eq!(proto::parse_line(line), Some(PhoneMsg::Hello { w: 1600, h: 720, dpi: 320 }), "an older agent still reads it");
+    assert_eq!(proto::hello_proof(line), Some("0123456789abcdef0123456789abcdef"));
+    assert!(k.phone_ok(proto::hello_proof(line).unwrap()));
+    assert!(!k.phone_ok("ffffffffffffffffffffffffffffffff"));
+    assert_eq!(proto::hello_proof("hello 1600 720 320"), None);
+    assert_eq!(proto::hello_proof("hello 1600 720 320 short"), None);
+    assert_eq!(proto::hello_proof("d 0 0.5 0.5 1"), None);
+    assert_eq!(proto::video_proof("video 0123456789abcdef0123456789abcdef"), Some("0123456789abcdef0123456789abcdef"));
+    assert_eq!(proto::video_proof("video"), None);
+    assert_eq!(proto::auth(&k), "auth fedcba9876543210fedcba9876543210\n");
+    assert_eq!(k.extra(), "0123456789abcdef0123456789abcdeffedcba9876543210fedcba9876543210");
+    let fresh = proto::SessionKey::new();
+    assert!(proto::is_hex(&fresh.extra(), 64));
+    assert_ne!(fresh, proto::SessionKey::new(), "a new key every session");
     assert_eq!(
         proto::parse_line("d 3 0.25000 0.50000 1733650000123"),
         Some(PhoneMsg::Touch { kind: TouchKind::Down, id: 3, x: 0.25, y: 0.5, ms: 1733650000123 })
