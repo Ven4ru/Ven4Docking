@@ -561,6 +561,9 @@ impl Steps for FakeSteps {
         Ok(())
     }
     fn run(&mut self, stop: &Stop) -> String {
+        if self.fail == Some("panic") {
+            panic!("test: the session thread fails");
+        }
         while !stop.requested() {
             std::thread::sleep(Duration::from_millis(5));
         }
@@ -712,6 +715,27 @@ async fn start_while_switching_off_is_refused_not_lost() {
     // once it is off, the start works again
     wait_for(|| e.st.monitor.active_phone().is_none()).await;
     assert!(rec.0.lock().unwrap().contains(&"detach".to_string()));
+    let (s, _) = call(&e.st, PHONE, "POST", "/api/v1/monitor/start", &[("authorization", &auth(&e.t1))], None).await;
+    assert_eq!(s, StatusCode::ACCEPTED);
+    wait_for(|| e.st.monitor.active_phone().is_some_and(|(_, r)| r)).await;
+    e.st.monitor.stop("test");
+    wait_for(|| e.st.monitor.active_phone().is_none()).await;
+}
+
+#[tokio::test]
+async fn a_failing_session_thread_does_not_leave_the_mode_busy() {
+    let e = env("panic", true, json!({}));
+    let _ = fake_steps(&e, Some("panic"));
+    plug(&e, &e.t1).await;
+    let (s, _) = call(&e.st, PHONE, "POST", "/api/v1/monitor/start", &[("authorization", &auth(&e.t1))], None).await;
+    assert_eq!(s, StatusCode::ACCEPTED);
+    wait_for(|| e.st.monitor.active_phone().is_none()).await;
+    wait_for(|| e.st.monitor.shared.errors.lock().unwrap().contains_key("p1")).await;
+    let m = state_of(&e, &e.t1).await["monitor"].clone();
+    assert_eq!((m["active"].as_bool(), m["available"].as_bool()), (Some(false), Some(true)), "{m}");
+    assert_eq!(m["error"], "внутренняя ошибка");
+    // and the next start works
+    let _ = fake_steps(&e, None);
     let (s, _) = call(&e.st, PHONE, "POST", "/api/v1/monitor/start", &[("authorization", &auth(&e.t1))], None).await;
     assert_eq!(s, StatusCode::ACCEPTED);
     wait_for(|| e.st.monitor.active_phone().is_some_and(|(_, r)| r)).await;
