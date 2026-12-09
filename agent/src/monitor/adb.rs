@@ -102,6 +102,9 @@ impl Devices {
                 if d.state != "device" {
                     e.phone = None;
                     e.nonce = None;
+                    // the cable went away for a moment (or the phone re-authorized): ask again as soon as it is back,
+                    // not after PROBE_RETRY — the button is hidden until the phone is known
+                    e.last_probe = None;
                 }
             }
         }

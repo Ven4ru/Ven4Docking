@@ -283,6 +283,21 @@ fn probe_ties_cable_to_phone() {
     assert_eq!(d.update(&[Dev { serial: "S1".into(), state: "device".into() }], t0 + Duration::from_secs(1003)).len(), 1);
 }
 
+#[test]
+fn a_cable_that_blinks_is_asked_again_at_once() {
+    let d = Devices::default();
+    let t0 = Instant::now();
+    let dev = |state: &str| vec![Dev { serial: "S1".into(), state: state.into() }];
+    // the first code is lost (the launcher was not up yet)
+    assert_eq!(d.update(&dev("device"), t0).len(), 1);
+    // the cable wobbles: device → offline → device within a few seconds, long before PROBE_RETRY
+    d.update(&dev("offline"), t0 + Duration::from_secs(2));
+    let due = d.update(&dev("device"), t0 + Duration::from_secs(3));
+    assert_eq!(due.len(), 1, "a fresh code right away");
+    assert!(d.answer(&due[0].1, "p1", t0 + Duration::from_secs(4)));
+    assert_eq!(d.serial_of("p1").as_deref(), Some("S1"));
+}
+
 // ---------- vdd_settings.xml ----------
 
 const XML: &str = r#"<?xml version='1.0' encoding='utf-8'?>
