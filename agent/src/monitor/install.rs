@@ -6,7 +6,9 @@
 //! «trust this publisher?» window), creates the root device `Root\MttVDD` through SetupAPI and installs the driver on
 //! it, detaches the new screen from the desktop and adds the firewall rule «Ven4Docking adb» (adb.exe of the editor,
 //! 127.0.0.1 only). A second install updates the files and the driver, no second device.
-//! remove: the device, the driver package, the certificate, the registry value, the folder and the rule.
+//! remove: the device, the driver package, the certificate (unless it was trusted before Ven4Docking), the registry
+//! value, the folder and the rule.
+//! 1.4.1: only the driver files pinned in this agent are installed (`PINNED`).
 //! Exit code 0 — done; otherwise one line in Russian on stderr.
 
 use super::{module_dir, sha256_file, ModuleInfo};
@@ -15,6 +17,38 @@ use std::path::{Path, PathBuf};
 pub const HWID: &str = r"Root\MttVDD";
 pub const FW_RULE: &str = "Ven4Docking adb";
 pub const DRIVER_FILES: [&str; 3] = ["MttVDD.inf", "MttVDD.dll", "mttvdd.cat"];
+
+/// SHA-256 of the driver this agent installs (`monitor/vdd`, Virtual Display Driver 25.7.23). module.json lives in a
+/// folder the user can write, so the elevated step trusts only these bytes: a swapped package cannot make Windows trust
+/// another publisher or load another driver. A new driver comes with a new agent (the module has the agent's version).
+pub const PINNED: [(&str, &str); 3] = [
+    ("MttVDD.inf", "550d211fe481e74dfe3f9d724ed78be48b3a9113405965d683d9373e8d672f5d"),
+    ("MttVDD.dll", "c9ca837f57a98fbd43bc416a7f535a95843626e7759eaf85cf0cd7ce334dbb05"),
+    ("mttvdd.cat", "08a0093fc9b2e32b287a6f8a77ca4de0a31830d29fc33d2b13a918dc859468f6"),
+];
+
+/// `%ProgramData%\Ven4Docking\vdd\publisher-kept`: the driver's publisher was in TrustedPublisher before Ven4Docking,
+/// so removal leaves it there. No mark (also every 1.4.0 install) — Ven4Docking trusted it and takes it out.
+const PUBLISHER_KEPT: &str = "publisher-kept";
+
+/// The driver files in `driver_dir` are the pinned ones.
+pub fn check_pinned(driver_dir: &Path) -> Result<(), String> {
+    for (f, want) in PINNED {
+        let p = driver_dir.join(f);
+        let got = sha256_file(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+        if !got.eq_ignore_ascii_case(want) {
+            return Err(format!("файл драйвера {} не тот, что выпущен с этой версией Ven4Docking — переустановите модуль «Монитор»", p.display()));
+        }
+    }
+    Ok(())
+}
+
+/// Whether removal must leave the publisher trusted. `trusted_before` — the certificate was in TrustedPublisher
+/// before this install; `kept` — the «kept» mark is there already; `ours_before` — our driver was installed before
+/// (then the certificate there is our own trust, from this or an earlier version).
+pub fn publisher_kept(trusted_before: bool, kept: bool, ours_before: bool) -> bool {
+    trusted_before && (kept || !ours_before)
+}
 
 pub fn program_data_dir() -> PathBuf {
     crate::camera::install::program_data_dir()
@@ -77,8 +111,11 @@ fn install() -> Result<(), String> {
     let dir = module_dir(&exe_dir()?);
     let info = ModuleInfo::read(&dir).ok_or_else(|| format!("модуль «Монитор» не найден: {}", dir.join("module.json").display()))?;
     check_files(&dir, &info)?;
+    check_pinned(&dir.join("driver"))?;
     let root = vdd_dir();
     let drv = root.join("driver");
+    // our driver was installed before (by 1.4.0 too, which left no mark)
+    let ours_before = drv.join("mttvdd.cat").is_file();
     std::fs::create_dir_all(&drv).map_err(|e| format!("{}: {e}", drv.display()))?;
     crate::camera::install::secure_dir(&program_data_dir())?;
     crate::camera::install::secure_dir(&root)?;
@@ -104,8 +141,18 @@ fn install() -> Result<(), String> {
     win::settings_writable_by_user(&settings)?;
     win::set_vddpath(&root)?;
     let cat = drv.join("mttvdd.cat");
+    // the copies in ProgramData (admin-only folder) are checked again: they are what Windows installs
+    check_pinned(&drv)?;
     tracing::info!("monitor install: files, settings and VDDPATH done; trusting the publisher");
+    let kept = root.join(PUBLISHER_KEPT);
+    let trusted_before = win::publisher_trusted(&cat)?;
     win::trust_publisher(&cat)?;
+    if publisher_kept(trusted_before, kept.is_file(), ours_before) {
+        tracing::info!("monitor install: the publisher was trusted before Ven4Docking, it stays on removal");
+        std::fs::write(&kept, b"").map_err(|e| format!("{}: {e}", kept.display()))?;
+    } else {
+        let _ = std::fs::remove_file(&kept);
+    }
     tracing::info!("monitor install: publisher trusted; installing the device");
     win::install_device(&drv.join("MttVDD.inf"))?;
     // the new screen appears on the desktop by itself: take it off until the mode is turned on
@@ -133,8 +180,8 @@ fn remove() -> Result<(), String> {
     }
     let root = vdd_dir();
     let cat = root.join("driver").join("mttvdd.cat");
-    // the certificate is found by the catalog, read it before the files go
-    if cat.is_file() {
+    // the certificate is found by the catalog, read it before the files go; only one Ven4Docking trusted goes
+    if cat.is_file() && !root.join(PUBLISHER_KEPT).is_file() {
         if let Err(e) = win::untrust_publisher(&cat) {
             errors.push(e);
         }
@@ -210,6 +257,9 @@ mod win {
         Ok(())
     }
     pub fn trust_publisher(_p: &Path) -> Result<(), String> {
+        Err("только Windows".into())
+    }
+    pub fn publisher_trusted(_p: &Path) -> Result<bool, String> {
         Err("только Windows".into())
     }
     pub fn untrust_publisher(_p: &Path) -> Result<(), String> {
@@ -378,14 +428,36 @@ mod win {
         }
     }
 
+    /// SHA-1 of the catalog's signer certificate (how TrustedPublisher finds it).
+    unsafe fn signer_sha1(cat: &Path) -> Result<([u8; 20], u32), String> {
+        let c = signer_of(cat)?;
+        let mut hash = [0u8; 20];
+        let mut len = hash.len() as u32;
+        let got = CertGetCertificateContextProperty(c, CERT_SHA1_HASH_PROP_ID, Some(hash.as_mut_ptr() as _), &mut len);
+        let _ = CertFreeCertificateContext(Some(c));
+        got.map_err(|e| werr("сертификат", e))?;
+        Ok((hash, len))
+    }
+
+    /// The catalog's signer is in LocalMachine\TrustedPublisher now.
+    pub fn publisher_trusted(cat: &Path) -> Result<bool, String> {
+        unsafe {
+            let (mut hash, len) = signer_sha1(cat)?;
+            let s = trusted_store()?;
+            let blob = CRYPT_INTEGER_BLOB { cbData: len, pbData: hash.as_mut_ptr() };
+            let found = CertFindCertificateInStore(s, ENC, 0, CERT_FIND_SHA1_HASH, Some(&blob as *const _ as _), None);
+            let yes = !found.is_null();
+            if yes {
+                let _ = CertFreeCertificateContext(Some(found));
+            }
+            let _ = CertCloseStore(Some(s), 0);
+            Ok(yes)
+        }
+    }
+
     pub fn untrust_publisher(cat: &Path) -> Result<(), String> {
         unsafe {
-            let c = signer_of(cat)?;
-            let mut hash = [0u8; 20];
-            let mut len = hash.len() as u32;
-            let got = CertGetCertificateContextProperty(c, CERT_SHA1_HASH_PROP_ID, Some(hash.as_mut_ptr() as _), &mut len);
-            let _ = CertFreeCertificateContext(Some(c));
-            got.map_err(|e| werr("сертификат", e))?;
+            let (mut hash, len) = signer_sha1(cat)?;
             let s = trusted_store()?;
             let blob = CRYPT_INTEGER_BLOB { cbData: len, pbData: hash.as_mut_ptr() };
             let found = CertFindCertificateInStore(s, ENC, 0, CERT_FIND_SHA1_HASH, Some(&blob as *const _ as _), None);

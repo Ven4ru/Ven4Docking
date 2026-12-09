@@ -446,7 +446,29 @@ fn module_json_like_camera() {
     let mut missing = good;
     missing.files.remove("driver/mttvdd.cat");
     assert!(monitor::install::check_files(&dir, &missing).is_err());
+    // a package that matches its own module.json but is not the pinned driver: refused by the elevated step
+    let e = monitor::install::check_pinned(&dir.join("driver")).unwrap_err();
+    assert!(e.contains("MttVDD.inf"), "{e}");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_driver_in_the_repository_is_the_pinned_one() {
+    // monitor/vdd is what tools/pack-monitor.ps1 packs: the agent must accept exactly these bytes
+    let vdd = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("monitor").join("vdd");
+    monitor::install::check_pinned(&vdd).unwrap();
+    assert_eq!(monitor::install::PINNED.len(), monitor::install::DRIVER_FILES.len());
+}
+
+#[test]
+fn the_publisher_stays_trusted_only_if_it_was_before_us() {
+    use monitor::install::publisher_kept as kept;
+    // (trusted before this install, «kept» mark, our driver installed before) → leave it on removal
+    assert!(!kept(false, false, false), "a fresh install trusts it: ours to take out");
+    assert!(kept(true, false, false), "trusted before Ven4Docking ever installed the driver");
+    assert!(!kept(true, false, true), "trusted by our earlier install (1.4.0 left no mark)");
+    assert!(kept(true, true, true), "a reinstall keeps the earlier decision");
+    assert!(!kept(false, true, true), "not trusted any more: added now, ours");
 }
 
 #[test]
