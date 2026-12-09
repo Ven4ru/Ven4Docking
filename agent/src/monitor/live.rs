@@ -7,12 +7,12 @@ use super::encode::{ensure_params, Converter, Encoded, Encoder, Gpu, Params, HW_
 use super::proto::{self, PhoneMsg};
 use super::session::{Hello, Steps, Stop};
 use super::touch::{Area, Touch, WinInjector};
-use super::vdisplay::{self, Rect};
+use super::vdisplay::{self, Rect, ScreenNow};
 use super::{MonitorCfg, Stats};
 use std::io::{Read, Write};
 use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// From the start of the monitor screen to its `hello`.
@@ -25,6 +25,8 @@ struct Shared {
     end: Stop,
     key: AtomicBool,
     locked: AtomicBool,
+    /// the screen was dragged elsewhere: the touch thread takes the new place
+    moved: Mutex<Option<Area>>,
 }
 
 struct Video {
@@ -50,6 +52,8 @@ pub struct Live {
     com: bool,
     /// this session's key (spec §10), passed to the screen in `am start`
     key: proto::SessionKey,
+    /// the driver's screen (name, where it is) while it is on the desktop
+    screen: Option<(String, Rect)>,
 }
 
 /// A launcher of 1.4.0 answers `hello` without the key.
@@ -65,13 +69,14 @@ impl Live {
             serial: serial.to_string(),
             cfg,
             stats,
-            shared: Arc::new(Shared { end: Stop::default(), key: AtomicBool::new(false), locked: AtomicBool::new(false) }),
+            shared: Arc::new(Shared { end: Stop::default(), key: AtomicBool::new(false), locked: AtomicBool::new(false), moved: Mutex::new(None) }),
             control: None,
             control_thread: None,
             touch: None,
             video: None,
             com,
             key: proto::SessionKey::new(),
+            screen: None,
         }
     }
 
@@ -233,6 +238,9 @@ fn control_loop(sock: TcpStream, mut touch: Touch<WinInjector>, shared: Arc<Shar
             touch.release_all(Instant::now());
         }
         touch.paused = locked;
+        if let Some(a) = shared.moved.lock().unwrap_or_else(|p| p.into_inner()).take() {
+            touch.move_to(Instant::now(), a);
+        }
         touch.tick(Instant::now());
     }
     touch.release_all(Instant::now());
@@ -319,7 +327,9 @@ impl Steps for Live {
     }
 
     fn attach_display(&mut self, w: u32, h: u32) -> Result<Rect, String> {
-        vdisplay::attach_monitor(w, h).map(|(_, r)| r)
+        let (name, r) = vdisplay::attach_monitor(w, h)?;
+        self.screen = Some((name, r));
+        Ok(r)
     }
 
     fn keep_awake(&mut self, on: bool) {
@@ -355,6 +365,8 @@ impl Steps for Live {
         let mut last_push = Instant::now() - Duration::from_secs(1);
         let (mut frames, mut bytes, mut lat_sum, mut lat_n) = (0u32, 0u64, 0i64, 0i64);
         let mut second = Instant::now();
+        // a changed screen must hold for two checks: Windows rearranging screens may show a step in between
+        let mut changed = 0;
         loop {
             if stop.requested() {
                 return stop.reason().unwrap_or_else(|| "stop".into());
@@ -375,6 +387,24 @@ impl Steps for Live {
                     }
                     if !l {
                         first = true;
+                    }
+                }
+                if let Some((name, was)) = self.screen.as_mut() {
+                    match vdisplay::screen_now(*was, vdisplay::current(name)) {
+                        ScreenNow::Same => changed = 0,
+                        ScreenNow::Moved(r) => {
+                            changed = 0;
+                            tracing::info!("monitor: screen moved to ({},{})", r.x, r.y);
+                            *was = r;
+                            *self.shared.moved.lock().unwrap_or_else(|p| p.into_inner()) = Some(Area { x: r.x, y: r.y, w: r.w, h: r.h });
+                        }
+                        ScreenNow::Changed => {
+                            changed += 1;
+                            if changed >= 2 {
+                                tracing::info!("monitor: screen changed in the display settings");
+                                return "display".into();
+                            }
+                        }
                     }
                 }
             }
@@ -472,6 +502,7 @@ impl Steps for Live {
     }
 
     fn detach_display(&mut self) {
+        self.screen = None;
         if let Err(e) = vdisplay::detach_if_attached() {
             tracing::warn!("monitor: detaching the virtual screen: {e}");
         }

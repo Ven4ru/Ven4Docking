@@ -235,6 +235,26 @@ fn lost_up_and_paused() {
 }
 
 #[test]
+fn a_moved_screen_lifts_fingers_and_takes_new_touches_there() {
+    let inj = FakeInj::default();
+    let log = inj.0.clone();
+    let mut t = Touch::new(AREA, inj);
+    let t0 = Instant::now();
+    t.event(t0, TouchKind::Down, 0, 0.5, 0.5);
+    let moved = Area { x: -1600, y: 200, ..AREA };
+    // the same place: nothing happens
+    t.move_to(t0 + Duration::from_millis(10), AREA);
+    assert_eq!(t.active(), 1);
+    t.move_to(t0 + Duration::from_millis(100), moved);
+    assert_eq!(t.active(), 0, "the finger is lifted where it was");
+    let up = log.lock().unwrap().last().unwrap()[0];
+    assert_eq!((up.phase, up.x, up.y), (Phase::Up, 1920 + 800, 360));
+    t.event(t0 + Duration::from_millis(200), TouchKind::Down, 1, 0.5, 0.5);
+    let down = log.lock().unwrap().last().unwrap()[0];
+    assert_eq!((down.x, down.y), to_pixel(moved, 0.5, 0.5));
+}
+
+#[test]
 fn at_most_ten_fingers() {
     let mut t = Touch::new(AREA, FakeInj::default());
     let t0 = Instant::now();
@@ -368,6 +388,28 @@ fn display_placement_and_identity() {
     assert!(vdisplay::is_vdd("Virtual Display Driver", r"Root\MttVDD"));
     assert!(vdisplay::is_vdd("x", r"ROOT\MTTVDD\0000"));
     assert!(!vdisplay::is_vdd("Intel(R) UHD Graphics 630", r"PCI\VEN_8086"));
+}
+
+#[test]
+fn what_happened_to_the_screen() {
+    use vdisplay::{screen_now, ScreenNow};
+    let was = Rect { x: 2560, y: 0, w: 1600, h: 720 };
+    assert_eq!(screen_now(was, Some(was)), ScreenNow::Same);
+    let moved = Rect { x: -1600, y: 300, ..was };
+    assert_eq!(screen_now(was, Some(moved)), ScreenNow::Moved(moved));
+    assert_eq!(screen_now(was, Some(Rect { w: 1280, ..was })), ScreenNow::Changed);
+    assert_eq!(screen_now(was, Some(Rect { x: 0, h: 600, ..was })), ScreenNow::Changed);
+    // off the desktop
+    assert_eq!(screen_now(was, None), ScreenNow::Changed);
+}
+
+#[test]
+fn a_changed_screen_is_told_on_the_panel() {
+    let e = monitor::ended_error("display").expect("display");
+    assert!(e.contains("настройках Windows"), "{e}");
+    for r in ["exit", "stop", "phone", "video", "usb", "frame_too_big"] {
+        assert_eq!(monitor::ended_error(r), None, "{r}");
+    }
 }
 
 #[test]

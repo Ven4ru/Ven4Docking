@@ -17,7 +17,7 @@ import { demoLayout, demoState } from '../src/demo.js';
 import { dateText } from '../src/dates.js';
 import { alertBar } from '../src/alert-bar.js';
 import { parseJson, filming, askOf, blockView, startError, NOT_INSTALLED } from '../src/camera-core.js';
-import { buttonView, errorNews, startError as monitorStartError, reasonText, STARTING_MS } from '../src/monitor-core.js';
+import { buttonView, errorNews, errorText, startError as monitorStartError, reasonText, STARTING_MS } from '../src/monitor-core.js';
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 function sources() {
@@ -290,6 +290,11 @@ test('monitor: which agent errors are news', () => {
   assert.equal(errorNews('экран не открылся', 'экран не открылся', true, false), true);
   assert.equal(errorNews('экран не открылся', 'экран не открылся', true, true), true);
   assert.equal(errorNews(undefined, 'экран не открылся', true, false), false);
+});
+
+test('monitor: a running mode that ended on its own is not a failed start', () => {
+  assert.equal(errorText('экран не открылся', false), 'Не удалось включить монитор: экран не открылся');
+  assert.equal(errorText('экран монитора изменили', true), 'Монитор выключен: экран монитора изменили');
 });
 
 test('monitor: why it did not start', () => {

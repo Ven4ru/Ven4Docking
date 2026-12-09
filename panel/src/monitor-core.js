@@ -45,6 +45,11 @@ export function errorNews(err, prev, armed, first) {
   return !first && err !== prev;
 }
 
+/** The plate for the agent's error: a running mode that ended on its own (wasActive) did not fail to start. */
+export function errorText(err, wasActive) {
+  return T(wasActive ? 'Монитор выключен: ' : 'Не удалось включить монитор: ') + String(err);
+}
+
 /** Reason of a failed POST /api/v1/monitor/start (409 busy, 412 no USB / driver / module). */
 export function startError(e) {
   const s = e && e.status;

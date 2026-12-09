@@ -109,6 +109,14 @@ pub struct Active {
     pub thread: Option<std::thread::JoinHandle<()>>,
 }
 
+/// A mode that ended on its own for a reason the person should know (the panel shows it as an error).
+pub fn ended_error(reason: &str) -> Option<&'static str> {
+    match reason {
+        "display" => Some("экран монитора изменили в настройках Windows (разрешение или отключение) — включите монитор снова"),
+        _ => None,
+    }
+}
+
 /// Why a phone cannot become a monitor now (`ok` — it can).
 pub fn reason_for(installed: bool, driver: bool, blocked: bool, busy: bool, usb: bool) -> &'static str {
     if !installed {
@@ -310,7 +318,12 @@ impl Monitor {
                 let outcome = session::run(steps.as_mut(), &st2, &mut on_running);
                 drop(steps);
                 match &outcome {
-                    session::Outcome::Ended(r) => tracing::info!("monitor: off ({r})"),
+                    session::Outcome::Ended(r) => {
+                        tracing::info!("monitor: off ({r})");
+                        if let Some(e) = ended_error(r) {
+                            shared.errors.lock().unwrap().insert(p2.clone(), e.into());
+                        }
+                    }
                     session::Outcome::Failed(e) => {
                         tracing::warn!("monitor: could not turn on: {e}");
                         shared.errors.lock().unwrap().insert(p2.clone(), e.clone());

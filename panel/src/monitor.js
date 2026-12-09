@@ -4,7 +4,7 @@
 // (the agent starts it over adb). 409 / 412 — a plate with the reason.
 import { h } from './util.js';
 import { T } from './i18n.js';
-import { buttonView, errorNews, startError, STARTING_MS } from './monitor-core.js';
+import { buttonView, errorNews, errorText, startError, STARTING_MS } from './monitor-core.js';
 
 const NOTE_MS = 6000;
 
@@ -66,7 +66,7 @@ export function createMonitor(deps) {
       // the mode went on (or the agent reports a failure of the start): «Включаю…» is over
       if (next && (next.active || (startingSince && next.error))) { startingSince = 0; clearTimeout(startTimer); }
       const err = next && next.error;
-      if (errorNews(err, mon && mon.error, armed, first)) showNote(T('Не удалось включить монитор: ') + String(err));
+      if (errorNews(err, mon && mon.error, armed, first)) showNote(errorText(err, !!(mon && mon.active)));
       if (next && (next.active || err)) armed = false;
       if (state) first = false;
       mon = next;

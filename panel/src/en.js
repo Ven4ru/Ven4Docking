@@ -104,4 +104,5 @@ export const EN = {
   'Монитор сейчас недоступен': 'The monitor is not available now',
   'Нет кабеля USB, драйвера или модуля «Монитор» на ПК': 'No USB cable, driver or Monitor module on the PC',
   'Не удалось включить монитор': 'Could not turn the monitor on', 'Не удалось включить монитор: ': 'Could not turn the monitor on: ',
+  'Монитор выключен: ': 'The monitor is off: ',
 };

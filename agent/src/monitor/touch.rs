@@ -165,6 +165,15 @@ impl<I: Injector> Touch<I> {
         }
     }
 
+    /// The screen was dragged elsewhere in the display settings: fingers on it are lifted where they were, the next
+    /// touches land at the new place.
+    pub fn move_to(&mut self, now: Instant, area: Area) {
+        if area != self.area {
+            self.release_all(now);
+            self.area = area;
+        }
+    }
+
     /// When the next tick is needed (`None` — no finger is down).
     pub fn next_due(&self, now: Instant) -> Option<Duration> {
         if self.active.is_empty() {
