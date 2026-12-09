@@ -14,6 +14,32 @@ public static class MonitorDriverSetup
 {
     public static readonly TimeSpan Timeout = TimeSpan.FromMinutes(3);
 
+    /// <summary>How long «Удалить» / «Обновить» wait for a running monitor to be switched off before touching the driver.</summary>
+    public static readonly TimeSpan StopWait = TimeSpan.FromSeconds(6);
+
+    /// <summary>
+    /// The driver must not be removed or reinstalled under a running monitor: the agent only asks its session to stop
+    /// and cleans up (detaches the screen) on its own thread. Sends «stop» and waits until the agent reports no active
+    /// phone, at most <paramref name="timeout"/>. true — off (or nothing was on); false — still on, or no answer.
+    /// </summary>
+    public static async Task<bool> StopAndWaitAsync(Func<CancellationToken, Task<string?>> active, Func<CancellationToken, Task> stop,
+        TimeSpan timeout, TimeSpan poll, CancellationToken ct = default)
+    {
+        try
+        {
+            if (await active(ct).ConfigureAwait(false) is null) return true;
+            await stop(ct).ConfigureAwait(false);
+            var end = DateTime.UtcNow + timeout;
+            while (DateTime.UtcNow < end)
+            {
+                await Task.Delay(poll, ct).ConfigureAwait(false);
+                if (await active(ct).ConfigureAwait(false) is null) return true;
+            }
+        }
+        catch (AdminException) { }
+        return false;
+    }
+
     public static ProcessStartInfo StartInfo(string agentExe, bool install) => new(agentExe, install ? MonitorModule.InstallArgs : MonitorModule.RemoveArgs)
     {
         UseShellExecute = true,

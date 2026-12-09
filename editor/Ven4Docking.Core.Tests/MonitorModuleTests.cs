@@ -749,3 +749,39 @@ public class MonitorStringsTests
         Assert.Empty(missing);
     }
 }
+
+/// <summary>1.4.1: «Удалить» / «Обновить» wait for the running monitor to be switched off before touching the driver.</summary>
+public class MonitorStopBeforeDriverTests
+{
+    private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(5);
+
+    [Fact]
+    public async Task NothingOn_NoStopSent()
+    {
+        int stops = 0;
+        Assert.True(await MonitorDriverSetup.StopAndWaitAsync(_ => Task.FromResult<string?>(null), _ => { stops++; return Task.CompletedTask; },
+            TimeSpan.FromSeconds(1), Poll));
+        Assert.Equal(0, stops);
+    }
+
+    [Fact]
+    public async Task WaitsUntilTheAgentReportsItOff()
+    {
+        int asks = 0, stops = 0;
+        // the clean-up takes a few polls: «p1» until the third answer after the stop
+        var ok = await MonitorDriverSetup.StopAndWaitAsync(
+            _ => Task.FromResult<string?>(++asks <= 3 ? "p1" : null), _ => { stops++; return Task.CompletedTask; }, TimeSpan.FromSeconds(2), Poll);
+        Assert.True(ok);
+        Assert.Equal(1, stops);
+        Assert.Equal(4, asks);
+    }
+
+    [Fact]
+    public async Task StillOnAfterTheTimeout_OrNoAnswer_IsFalse()
+    {
+        Assert.False(await MonitorDriverSetup.StopAndWaitAsync(_ => Task.FromResult<string?>("p1"), _ => Task.CompletedTask,
+            TimeSpan.FromMilliseconds(60), Poll));
+        Assert.False(await MonitorDriverSetup.StopAndWaitAsync(_ => throw new AdminException(null, "offline"), _ => Task.CompletedTask,
+            TimeSpan.FromMilliseconds(60), Poll));
+    }
+}
