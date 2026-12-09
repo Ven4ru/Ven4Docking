@@ -77,6 +77,8 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
     private volatile MonitorProto.Key key;
     /** A connection has this long from `accept` to `auth` (the agent sends it right after `hello`). */
     private static final int AUTH_MS = 10000;
+    /** How long closing waits for `exit` to go to the PC. */
+    private static final long EXIT_WAIT_MS = 500;
     private final LinkedBlockingQueue<String> out = new LinkedBlockingQueue<>();
 
     /** UI thread: the area without the cut-out (null until laid out) and the picture inside it. */
@@ -671,7 +673,14 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
         final Ctl c = ctl, p = pending;
         Thread t = new Thread(() -> {
             if (sendExit && c != null && c.authed) {
-                try { c.write(MonitorProto.EXIT); } catch (IOException ignored) { }
+                // `exit` first (the PC learns why), but a hung PC must not hold the sockets, the decoder and the ports:
+                // the write gets half a second, then everything is closed anyway (that also ends a stuck write)
+                Thread w = new Thread(() -> {
+                    try { c.write(MonitorProto.EXIT); } catch (IOException ignored) { }
+                }, "mon-exit");
+                w.setDaemon(true);
+                w.start();
+                try { w.join(EXIT_WAIT_MS); } catch (InterruptedException ignored) { }
             }
             running = false;
             out.offer(""); // wakes the sender
