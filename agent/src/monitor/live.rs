@@ -60,6 +60,7 @@ impl Live {
         // COM (MTA) for capture and Media Foundation on this (session) thread
         let com = unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED) }.is_ok();
         let _ = crate::camera::mf::startup();
+        vdisplay::physical_pixels();
         Live {
             serial: serial.to_string(),
             cfg,
@@ -197,6 +198,7 @@ mod tests {
 
 /// The control thread: touches with hold frames, `key`, `exit`; ends when the channel closes.
 fn control_loop(sock: TcpStream, mut touch: Touch<WinInjector>, shared: Arc<Shared>) {
+    vdisplay::physical_pixels();
     let mut buf = Vec::new();
     let mut chunk = [0u8; 2048];
     let mut r = &sock;
