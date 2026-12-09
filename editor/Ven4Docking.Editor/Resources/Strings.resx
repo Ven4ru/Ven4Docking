@@ -959,6 +959,7 @@ https://dl.google.com/android/repository/platform-tools-latest-windows.zip
   <data name="MonPhone_Unauthorized" xml:space="preserve"><value>Отладка по USB не разрешена этому ПК.</value></data>
   <data name="MonPhone_UnauthorizedHint" xml:space="preserve"><value>Включите на телефоне «Отладку по USB» и подтвердите «Разрешить отладку по USB?» для этого ПК (галочка «Всегда разрешать»).</value></data>
   <data name="MonPhone_Unknown" xml:space="preserve"><value>Кабель подключён, но телефон ещё не опознан — откройте на нём панель.</value></data>
+  <data name="MonPhone_Waiting" xml:space="preserve"><value>Агент пока не ответил о модуле «Монитор»…</value></data>
   <data name="MonPhone_Active" xml:space="preserve"><value>Включён.</value></data>
   <data name="MonPhone_ActiveDetails" xml:space="preserve"><value>Включён: {0}.</value></data>
   <data name="MonPhone_Fps" xml:space="preserve"><value>{0} к/с</value></data>

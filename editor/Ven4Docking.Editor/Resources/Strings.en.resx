@@ -948,6 +948,7 @@ Download?</value></data>
   <data name="MonPhone_Unauthorized" xml:space="preserve"><value>USB debugging is not allowed for this PC.</value></data>
   <data name="MonPhone_UnauthorizedHint" xml:space="preserve"><value>Turn on «USB debugging» on the phone and confirm «Allow USB debugging?» for this PC (tick «Always allow»).</value></data>
   <data name="MonPhone_Unknown" xml:space="preserve"><value>Cable connected, but the phone is not recognised yet: open the panel on it.</value></data>
+  <data name="MonPhone_Waiting" xml:space="preserve"><value>The agent has not answered about the «Monitor» module yet…</value></data>
   <data name="MonPhone_Active" xml:space="preserve"><value>On.</value></data>
   <data name="MonPhone_ActiveDetails" xml:space="preserve"><value>On: {0}.</value></data>
   <data name="MonPhone_Fps" xml:space="preserve"><value>{0} fps</value></data>
