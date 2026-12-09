@@ -17,7 +17,7 @@ import { demoLayout, demoState } from '../src/demo.js';
 import { dateText } from '../src/dates.js';
 import { alertBar } from '../src/alert-bar.js';
 import { parseJson, filming, askOf, blockView, startError, NOT_INSTALLED } from '../src/camera-core.js';
-import { buttonView, startError as monitorStartError, reasonText, STARTING_MS } from '../src/monitor-core.js';
+import { buttonView, errorNews, errorText, startError as monitorStartError, reasonText, STARTING_MS } from '../src/monitor-core.js';
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 function sources() {
@@ -280,8 +280,27 @@ test('monitor: the button follows state.monitor', () => {
   setLang('ru');
 });
 
+test('monitor: which agent errors are news', () => {
+  // the first state of a page (a reload, a switch to another PC) brings an old failure: not shown
+  assert.equal(errorNews('экран не открылся', undefined, false, true), false);
+  // a failure that appears later (the editor started it): shown once
+  assert.equal(errorNews('экран не открылся', undefined, false, false), true);
+  assert.equal(errorNews('экран не открылся', 'экран не открылся', false, false), false);
+  // after this panel's start was accepted, the same text is a new failure
+  assert.equal(errorNews('экран не открылся', 'экран не открылся', true, false), true);
+  assert.equal(errorNews('экран не открылся', 'экран не открылся', true, true), true);
+  assert.equal(errorNews(undefined, 'экран не открылся', true, false), false);
+});
+
+test('monitor: a running mode that ended on its own is not a failed start', () => {
+  assert.equal(errorText('экран не открылся', false), 'Не удалось включить монитор: экран не открылся');
+  assert.equal(errorText('экран монитора изменили', true), 'Монитор выключен: экран монитора изменили');
+});
+
 test('monitor: why it did not start', () => {
   assert.equal(monitorStartError({ status: 409 }), 'Монитор уже включён на другом телефоне');
+  assert.equal(monitorStartError({ status: 409, body: { reason: 'busy' } }), 'Монитор уже включён на другом телефоне');
+  assert.equal(monitorStartError({ status: 409, body: { reason: 'stopping' } }), 'Монитор ещё выключается — нажмите через пару секунд');
   assert.equal(monitorStartError({ status: 412, body: { reason: 'no_usb' } }), 'Подключите телефон к ПК кабелем USB');
   assert.equal(monitorStartError({ status: 412, body: { reason: 'no_driver' } }), 'На ПК не установлен драйвер монитора');
   assert.equal(monitorStartError({ status: 412 }), 'Нет кабеля USB, драйвера или модуля «Монитор» на ПК');
@@ -291,5 +310,6 @@ test('monitor: why it did not start', () => {
   assert.equal(reasonText('что-то новое'), 'Монитор сейчас недоступен');
   setLang('en');
   assert.equal(monitorStartError({ status: 409 }), 'The monitor is already on for another phone');
+  assert.equal(monitorStartError({ status: 409, body: { reason: 'stopping' } }), 'The monitor is still switching off — tap again in a couple of seconds');
   setLang('ru');
 });

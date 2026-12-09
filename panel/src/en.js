@@ -99,8 +99,10 @@ export const EN = {
   'На ПК не установлен драйвер монитора': 'The monitor driver is not installed on the PC',
   'На ПК не установлен модуль «Монитор»': 'The Monitor module is not installed on the PC',
   'Монитор уже включён на другом телефоне': 'The monitor is already on for another phone',
+  'Монитор ещё выключается — нажмите через пару секунд': 'The monitor is still switching off — tap again in a couple of seconds',
   'Монитор запрещён для этого телефона в Ven4Docking на ПК': 'The monitor is not allowed for this phone in Ven4Docking on the PC',
   'Монитор сейчас недоступен': 'The monitor is not available now',
   'Нет кабеля USB, драйвера или модуля «Монитор» на ПК': 'No USB cable, driver or Monitor module on the PC',
   'Не удалось включить монитор': 'Could not turn the monitor on', 'Не удалось включить монитор: ': 'Could not turn the monitor on: ',
+  'Монитор выключен: ': 'The monitor is off: ',
 };

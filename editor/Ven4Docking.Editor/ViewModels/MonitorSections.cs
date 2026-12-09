@@ -230,6 +230,8 @@ public sealed partial class MonitorModuleViewModel : ObservableObject
         bool checkedSums = false;
         if (fromUserFile) CameraPackage.VerifyAgainstSums(zip, out checkedSums);
         Say(Loc.T("ModMon_Installing"));
+        // an update may reinstall the driver: not under a running monitor
+        await StopMonitorFirstAsync();
         var r = await CreateManager().InstallAsync(zip, AboutViewModel.AppVersion, fromUserFile, AgentMonitor?.DriverInstalled == true);
         _driverPending = !r.Ok && r.Monitor is not null && r.Error is ModuleError.Declined or ModuleError.RegisterFailed or ModuleError.AgentNotFound;
         if (r.Ok)
@@ -256,6 +258,16 @@ public sealed partial class MonitorModuleViewModel : ObservableObject
         finally { Busy = false; }
     }
 
+    /// <summary>A running monitor is switched off and its clean-up awaited (the screen leaves the desktop) before the driver is touched.</summary>
+    private async Task StopMonitorFirstAsync()
+    {
+        if (!_session.AgentOnline || AgentMonitor?.Active is null) return;
+        await MonitorDriverSetup.StopAndWaitAsync(
+            async ct => (await _session.Admin.GetMonitorAsync(ct)).Active,
+            async ct => await _session.Admin.StopMonitorAsync(ct),
+            MonitorDriverSetup.StopWait, TimeSpan.FromMilliseconds(250));
+    }
+
     private bool CanRemove() => !Busy && IsInstalled;
 
     /// <summary>«Удалить»: the monitor is turned off, the driver goes (one UAC prompt), then the folder.</summary>
@@ -268,11 +280,7 @@ public sealed partial class MonitorModuleViewModel : ObservableObject
         try
         {
             Say(Loc.T("ModCam_Removing"));
-            if (_session.AgentOnline && AgentMonitor?.Active is not null)
-            {
-                try { await _session.Admin.StopMonitorAsync(); }
-                catch (AdminException) { }
-            }
+            await StopMonitorFirstAsync();
             bool driverPresent = AgentMonitor is { } s ? s.Driver != MonitorStates.DriverMissing : true;
             var r = await CreateManager().RemoveAsync(driverPresent);
             if (r.Ok)

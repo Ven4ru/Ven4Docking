@@ -13,8 +13,8 @@ android {
         applicationId 'ru.ven4tools.docking.camera'
         minSdk 24
         targetSdk 34
-        versionCode 3
-        versionName '1.4.0'
+        versionCode 4
+        versionName '1.4.1'
     }
 
     // Same signing scheme as android/app: release key from the environment (CI), otherwise the debug key.

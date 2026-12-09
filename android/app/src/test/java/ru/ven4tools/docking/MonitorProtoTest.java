@@ -173,7 +173,9 @@ public class MonitorProtoTest {
 
     @Test
     public void phoneLines() {
-        assertEquals("hello 1600 720 320\n", MonitorProto.hello(1600, 720, 320));
+        assertEquals("hello 1600 720 320 0123456789abcdef0123456789abcdef\n",
+                MonitorProto.hello(1600, 720, 320, "0123456789abcdef0123456789abcdef"));
+        assertEquals("video 0123456789abcdef0123456789abcdef\n", MonitorProto.videoProof("0123456789abcdef0123456789abcdef"));
         assertEquals("d 0 0.50000 0.25000 1234\n", MonitorProto.touch('d', 0, 0.5f, 0.25f, 1234));
         assertEquals("m 3 1.00000 0.00000 5\n", MonitorProto.touch('m', 3, 1.7f, -0.2f, 5));
         assertEquals("u 1 0.00000 0.00000 9\n", MonitorProto.touch('u', 1, Float.NaN, 0f, 9));
@@ -206,6 +208,53 @@ public class MonitorProtoTest {
         StringBuilder longLine = new StringBuilder("bye ");
         for (int i = 0; i < 300; i++) longLine.append('x');
         assertEquals(MonitorProto.Command.UNKNOWN, MonitorProto.parse(longLine.toString()).kind);
+    }
+
+    // ---------- the key of a session (1.4.1) ----------
+
+    private static final String P = "0123456789abcdef0123456789abcdef", A = "FEDCBA9876543210FEDCBA9876543210";
+
+    @Test
+    public void keyFromTheIntent() {
+        MonitorProto.Key k = MonitorProto.key(P + A);
+        assertEquals(P, k.phone);
+        assertEquals(A.toLowerCase(java.util.Locale.ROOT), k.agent);
+        // an agent of 1.4.0 passes nothing; garbage is no key
+        assertNull(MonitorProto.key(null));
+        assertNull(MonitorProto.key(""));
+        assertNull(MonitorProto.key(P));
+        assertNull(MonitorProto.key(P + A.substring(1) + "g"));
+    }
+
+    @Test
+    public void authLineOfThisSessionOnly() {
+        MonitorProto.Key k = MonitorProto.key(P + A);
+        assertTrue(MonitorProto.authOk("auth " + A.toLowerCase(java.util.Locale.ROOT), k));
+        assertTrue(MonitorProto.authOk("auth " + A + "\r", k));
+        assertFalse(MonitorProto.authOk("auth " + P, k));
+        assertFalse(MonitorProto.authOk("auth", k));
+        assertFalse(MonitorProto.authOk("d 0 0.5 0.5 1", k));
+        assertFalse(MonitorProto.authOk(null, k));
+        assertFalse(MonitorProto.authOk("auth " + A, null));
+    }
+
+    @Test
+    public void lineBeforeTheBinaryStreamIsReadExactly() throws IOException {
+        byte[] head = ("auth " + A + "\n").getBytes(StandardCharsets.US_ASCII);
+        byte[] msg = MonitorProto.message(MonitorProto.T_HEADER, "{\"v\":1,\"codec\":\"h264\",\"w\":8,\"h\":8}".getBytes(StandardCharsets.UTF_8));
+        byte[] all = new byte[head.length + msg.length];
+        System.arraycopy(head, 0, all, 0, head.length);
+        System.arraycopy(msg, 0, all, head.length, msg.length);
+        java.io.ByteArrayInputStream in = new java.io.ByteArrayInputStream(all);
+        assertEquals("auth " + A, MonitorProto.readLine(in));
+        // nothing of the stream was read ahead
+        MonitorProto.Message m = MonitorProto.read(new java.io.DataInputStream(in));
+        assertEquals(MonitorProto.T_HEADER, m.type);
+        // endless garbage without a line end, or an empty stream: no line
+        StringBuilder junk = new StringBuilder();
+        for (int i = 0; i < 400; i++) junk.append('x');
+        assertNull(MonitorProto.readLine(new java.io.ByteArrayInputStream(junk.toString().getBytes(StandardCharsets.US_ASCII))));
+        assertNull(MonitorProto.readLine(new java.io.ByteArrayInputStream(new byte[0])));
     }
 
     // ---------- area without the cut-out ----------

@@ -636,7 +636,9 @@ public class MonitorPhoneStateTests
     public void Module_and_driver_come_first()
     {
         Assert.Equal(MonitorPhoneKind.NoModule, MonitorStates.ForPhone(null, "p1", moduleHere: false, blocked: false).Kind);
-        Assert.Equal(MonitorPhoneKind.NoDriver, MonitorStates.ForPhone(null, "p1", moduleHere: true, blocked: false).Kind);
+        // no answer from the agent, or it does not see the module yet: not «драйвер не установлен»
+        Assert.Equal(MonitorPhoneKind.Waiting, MonitorStates.ForPhone(null, "p1", moduleHere: true, blocked: false).Kind);
+        Assert.Equal(MonitorPhoneKind.Waiting, MonitorStates.ForPhone(new MonitorStatus { Module = false }, "p1", moduleHere: true, blocked: false).Kind);
         Assert.Equal(MonitorPhoneKind.NoModule, MonitorStates.ForPhone(new MonitorStatus { Module = false }, "p1", false, false).Kind);
         Assert.Equal(MonitorPhoneKind.NoDriver, MonitorStates.ForPhone(Status("missing", null, P("p1", true, "ok")), "p1", true, false).Kind);
         Assert.Equal(MonitorPhoneKind.DriverError, MonitorStates.ForPhone(Status("error", null, P("p1", true, "ok")), "p1", true, false).Kind);
@@ -745,5 +747,41 @@ public class MonitorStringsTests
             .Concat(Enum.GetNames<ModuleError>().Where(e => e != "None").Select(e => "ModuleErr_" + e));
         var missing = keys.Where(k => !ru.Contains(k)).ToList();
         Assert.Empty(missing);
+    }
+}
+
+/// <summary>1.4.1: «Удалить» / «Обновить» wait for the running monitor to be switched off before touching the driver.</summary>
+public class MonitorStopBeforeDriverTests
+{
+    private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(5);
+
+    [Fact]
+    public async Task NothingOn_NoStopSent()
+    {
+        int stops = 0;
+        Assert.True(await MonitorDriverSetup.StopAndWaitAsync(_ => Task.FromResult<string?>(null), _ => { stops++; return Task.CompletedTask; },
+            TimeSpan.FromSeconds(1), Poll));
+        Assert.Equal(0, stops);
+    }
+
+    [Fact]
+    public async Task WaitsUntilTheAgentReportsItOff()
+    {
+        int asks = 0, stops = 0;
+        // the clean-up takes a few polls: «p1» until the third answer after the stop
+        var ok = await MonitorDriverSetup.StopAndWaitAsync(
+            _ => Task.FromResult<string?>(++asks <= 3 ? "p1" : null), _ => { stops++; return Task.CompletedTask; }, TimeSpan.FromSeconds(2), Poll);
+        Assert.True(ok);
+        Assert.Equal(1, stops);
+        Assert.Equal(4, asks);
+    }
+
+    [Fact]
+    public async Task StillOnAfterTheTimeout_OrNoAnswer_IsFalse()
+    {
+        Assert.False(await MonitorDriverSetup.StopAndWaitAsync(_ => Task.FromResult<string?>("p1"), _ => Task.CompletedTask,
+            TimeSpan.FromMilliseconds(60), Poll));
+        Assert.False(await MonitorDriverSetup.StopAndWaitAsync(_ => throw new AdminException(null, "offline"), _ => Task.CompletedTask,
+            TimeSpan.FromMilliseconds(60), Poll));
     }
 }

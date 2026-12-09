@@ -45,8 +45,9 @@ import java.util.concurrent.LinkedBlockingQueue;
 
 /**
  * 1.4 «Монитор»: the phone as the PC's second screen with touches, over USB (spec «Монитор», sections 6–7).
- * The agent starts it over adb (`am start -n ru.ven4tools.docking/.MonitorActivity`, no extras) and connects through
- * `adb forward` to 127.0.0.1:27183 (video) and 127.0.0.1:27184 (control). Landscape, full screen, the screen stays on.
+ * The agent starts it over adb (`am start -n ru.ven4tools.docking/.MonitorActivity --es key <session key>`) and
+ * connects through `adb forward` to 127.0.0.1:27183 (video) and 127.0.0.1:27184 (control); both connections prove
+ * the key ({@link MonitorProto}), other apps on the phone get nothing. Landscape, full screen, the screen stays on.
  * SurfaceView + hardware MediaCodec with low-latency keys; the decoder's output is drained by its own thread (otherwise
  * a ready frame waits for the next input — proven in the 08.12 test). The picture is drawn 1:1 in the area without the
  * camera cut-out. «← Панель», `bye`, a broken channel, no PC in 3 s, the screen off or leaving the screen —
@@ -68,9 +69,16 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
     private volatile boolean running = true;
     private volatile boolean closing;
     private volatile Surface surface;
-    private ServerSocket videoServer, controlServer;
+    private volatile ServerSocket videoServer, controlServer;
     private volatile Socket videoSock;
-    private volatile Ctl ctl;
+    /** The proven control connection (touches go here) and the newest one still to prove itself with `auth`. */
+    private volatile Ctl ctl, pending;
+    /** This session's key from `am start` (spec «Монитор» 10); null — started by an agent of 1.4.0. */
+    private volatile MonitorProto.Key key;
+    /** A connection has this long from `accept` to `auth` (the agent sends it right after `hello`). */
+    private static final int AUTH_MS = 10000;
+    /** How long closing waits for `exit` to go to the PC. */
+    private static final long EXIT_WAIT_MS = 500;
     private final LinkedBlockingQueue<String> out = new LinkedBlockingQueue<>();
 
     /** UI thread: the area without the cut-out (null until laid out) and the picture inside it. */
@@ -87,11 +95,20 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
     private volatile String codecName = "-";
     private final ConcurrentHashMap<Long, Long> queuedAt = new ConcurrentHashMap<>();
 
-    /** One control connection; a new connection from the PC replaces the old one (it may be half-dead). */
+    /**
+     * One control connection. A new connection from the PC replaces the old one (it may be half-dead) — but only once
+     * it showed this session's key, so another app on the phone can neither read touches nor push the PC out.
+     */
     private static final class Ctl {
         final Socket s;
-        volatile boolean hello;
+        volatile boolean hello, authed;
         Ctl(Socket s) { this.s = s; }
+
+        synchronized void write(String line) throws IOException {
+            OutputStream os = s.getOutputStream();
+            os.write(line.getBytes(StandardCharsets.US_ASCII));
+            os.flush();
+        }
     }
 
     private final Runnable dim = () -> { if (back != null) back.animate().alpha(DIM_ALPHA).setDuration(400).start(); };
@@ -168,6 +185,15 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
         Screen.immersive(this);
         getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(vis -> Screen.immersive(this));
 
+        key = MonitorProto.key(getIntent() == null ? null : getIntent().getStringExtra("key"));
+        if (key == null) {
+            // an agent of 1.4.0 (or another app) started the screen without a key: nothing listens, back to the panel
+            Log.w(TAG, "started without a key");
+            lockedText.setText("Обновите Ven4Docking на ПК до 1.4.1 или новее — без этого монитор не включится");
+            lockedText.setVisibility(View.VISIBLE);
+            ui.postDelayed(() -> close("no_key", false), 5000);
+            return;
+        }
         listenAt = System.currentTimeMillis();
         start(new Thread(this::controlLoop, "mon-control"));
         start(new Thread(this::senderLoop, "mon-send"));
@@ -232,14 +258,16 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
     private void controlLoop() {
         try {
             controlServer = listen(MonitorProto.CONTROL_PORT);
+            // closed while the port was being opened: close() saw no server yet, so this thread frees it
+            if (!running) { closeQuietly(controlServer); return; }
             while (running) {
                 Socket s = controlServer.accept();
                 s.setTcpNoDelay(true);
                 Ctl c = new Ctl(s);
-                Ctl old = ctl;
-                out.clear();
-                ctl = c;
-                if (old != null) closeQuietly(old.s);
+                // one connection waits for `auth` at a time; the proven one keeps working meanwhile
+                Ctl was = pending;
+                pending = c;
+                if (was != null && was != ctl) closeQuietly(was.s);
                 if (connectedAt == 0) connectedAt = System.currentTimeMillis();
                 start(new Thread(() -> readControl(c), "mon-control-read"));
                 ui.post(sendHello);
@@ -252,6 +280,25 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
     private void readControl(Ctl c) {
         try {
             BufferedReader in = new BufferedReader(new InputStreamReader(c.s.getInputStream(), StandardCharsets.US_ASCII), 1024);
+            // the first line from the PC: `auth A` of this session; anything else — the connection is dropped
+            c.s.setSoTimeout(AUTH_MS);
+            String first = in.readLine();
+            if (!MonitorProto.authOk(first, key)) {
+                Log.w(TAG, "control: a connection without the session key dropped");
+                if (pending == c) pending = null;
+                closeQuietly(c.s);
+                return;
+            }
+            c.s.setSoTimeout(0);
+            synchronized (this) {
+                if (!running) { closeQuietly(c.s); return; }
+                c.authed = true;
+                Ctl old = ctl;
+                out.clear();
+                ctl = c;
+                if (pending == c) pending = null;
+                if (old != null) closeQuietly(old.s);
+            }
             String line;
             while (running && (line = in.readLine()) != null) {
                 MonitorProto.Command cmd = MonitorProto.parse(line);
@@ -272,29 +319,35 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
         if (ctl == c && running) close("control_closed", false);
     }
 
-    /** First line of every control connection: the area in px and the density. */
+    /**
+     * First line of every control connection: the area in px, the density and this session's proof — the phone shows
+     * it before the PC says anything (UI thread: the area lives here; the write goes on a thread of its own).
+     */
     private void sendHello() {
-        Ctl c = ctl;
-        if (c == null || c.hello || area == null || area.empty()) return;
-        out.offer(MonitorProto.hello(area.w, area.h, getResources().getDisplayMetrics().densityDpi));
+        final Ctl c = pending;
+        final MonitorProto.Key k = key;
+        if (c == null || c.hello || k == null || area == null || area.empty()) return;
+        c.hello = true;
+        final String line = MonitorProto.hello(area.w, area.h, getResources().getDisplayMetrics().densityDpi, k.phone);
+        start(new Thread(() -> {
+            try {
+                c.write(line);
+                if (helloAt == 0) helloAt = System.currentTimeMillis();
+            } catch (IOException e) {
+                closeQuietly(c.s);
+            }
+        }, "mon-hello"));
     }
 
+    /** Touches, `key`, `exit` — to the proven connection only. */
     private void senderLoop() {
         while (running) {
             String line;
             try { line = out.take(); } catch (InterruptedException e) { continue; }
             Ctl c = ctl;
-            if (c == null) continue;
-            boolean isHello = line.startsWith("hello ");
-            if (isHello == c.hello) continue; // nothing before hello, hello only once
+            if (c == null || !c.authed || line.isEmpty()) continue;
             try {
-                OutputStream os = c.s.getOutputStream();
-                os.write(line.getBytes(StandardCharsets.US_ASCII));
-                os.flush();
-                if (isHello) {
-                    c.hello = true;
-                    if (helloAt == 0) helloAt = System.currentTimeMillis();
-                }
+                c.write(line);
             } catch (IOException e) {
                 if (ctl == c && running) close("control_closed", false);
             }
@@ -306,7 +359,7 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
     private void touch(MotionEvent e) {
         MonitorArea.Rect p = picRect;
         Ctl c = ctl;
-        if (p == null || c == null || !c.hello || locked || closing) return;
+        if (p == null || c == null || !c.authed || locked || closing) return;
         long now = System.currentTimeMillis();
         int a = e.getActionMasked();
         switch (a) {
@@ -378,7 +431,16 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
     private void videoLoop() {
         try {
             videoServer = listen(MonitorProto.VIDEO_PORT);
-            Socket s = videoServer.accept();
+            if (!running) { closeQuietly(videoServer); return; }
+            Socket s;
+            // the first connection that shows this session's key; another app's connection is dropped
+            while (true) {
+                s = videoServer.accept();
+                if (videoAuth(s)) break;
+                Log.w(TAG, "video: a connection without the session key dropped");
+                closeQuietly(s);
+                if (!running) return;
+            }
             // one video connection per screen: the server is not needed any more
             closeQuietly(videoServer);
             videoSock = s;
@@ -389,6 +451,23 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
             if (running) close("video_closed", false);
         } catch (IOException e) {
             if (running) { Log.w(TAG, "video: " + e); close(e instanceof MonitorProto.ProtocolException ? "video_protocol" : "video_closed", false); }
+        }
+    }
+
+    /** `video P` to the PC, then its `auth A` (read byte by byte: the binary stream follows right after it). */
+    private boolean videoAuth(Socket s) {
+        MonitorProto.Key k = key;
+        if (k == null) return false;
+        try {
+            s.setSoTimeout(AUTH_MS);
+            OutputStream os = s.getOutputStream();
+            os.write(MonitorProto.videoProof(k.phone).getBytes(StandardCharsets.US_ASCII));
+            os.flush();
+            boolean ok = MonitorProto.authOk(MonitorProto.readLine(s.getInputStream()), k);
+            s.setSoTimeout(0);
+            return ok;
+        } catch (IOException e) {
+            return false;
         }
     }
 
@@ -481,9 +560,24 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
         f.setInteger("low-latency", 1);       // MediaFormat.KEY_LOW_LATENCY, Android 11+
         f.setInteger("vdec-lowlatency", 1);   // MediaTek
         MediaCodec c = createDecoder();
+        try {
+            c.configure(f, sf, null, 0);
+            c.start();
+        } catch (RuntimeException e) {
+            // a picky hardware decoder (size, SPS): free it at once — phones have few decoder instances — and try
+            // the system's default once; a failure is a broken video channel, not an uncaught exception
+            Log.w(TAG, "decoder " + c.getName() + ": " + e);
+            release(c);
+            c = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
+            try {
+                c.configure(f, sf, null, 0);
+                c.start();
+            } catch (RuntimeException e2) {
+                release(c);
+                throw new IOException("декодер: " + e2.getMessage());
+            }
+        }
         codecName = c.getName();
-        c.configure(f, sf, null, 0);
-        c.start();
         final MediaCodec dc = c;
         start(new Thread(() -> drain(dc), "mon-drain"));
         Log.i(TAG, "decoder " + codecName + " " + videoW + "x" + videoH);
@@ -496,7 +590,8 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
             for (MediaCodecInfo i : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
                 if (i.isEncoder()) continue;
                 String n = i.getName().toLowerCase(Locale.ROOT);
-                if (n.startsWith("omx.google.") || n.startsWith("c2.android.") || n.contains(".sw.")) continue;
+                // .secure: protected content only, it refuses a plain surface
+                if (n.startsWith("omx.google.") || n.startsWith("c2.android.") || n.contains(".sw.") || n.endsWith(".secure")) continue;
                 if (Build.VERSION.SDK_INT >= 29 && !i.isHardwareAccelerated()) continue;
                 for (String t : i.getSupportedTypes()) {
                     if (t.equalsIgnoreCase(MediaFormat.MIMETYPE_VIDEO_AVC)) return MediaCodec.createByCodecName(i.getName());
@@ -575,14 +670,17 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
             closing = true;
         }
         Log.i(TAG, "monitor closes: " + why);
-        final Ctl c = ctl;
+        final Ctl c = ctl, p = pending;
         Thread t = new Thread(() -> {
-            if (sendExit && c != null) {
-                try {
-                    OutputStream os = c.s.getOutputStream();
-                    os.write(MonitorProto.EXIT.getBytes(StandardCharsets.US_ASCII));
-                    os.flush();
-                } catch (IOException ignored) { }
+            if (sendExit && c != null && c.authed) {
+                // `exit` first (the PC learns why), but a hung PC must not hold the sockets, the decoder and the ports:
+                // the write gets half a second, then everything is closed anyway (that also ends a stuck write)
+                Thread w = new Thread(() -> {
+                    try { c.write(MonitorProto.EXIT); } catch (IOException ignored) { }
+                }, "mon-exit");
+                w.setDaemon(true);
+                w.start();
+                try { w.join(EXIT_WAIT_MS); } catch (InterruptedException ignored) { }
             }
             running = false;
             out.offer(""); // wakes the sender
@@ -590,6 +688,7 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
             closeQuietly(controlServer);
             closeQuietly(videoSock);
             if (c != null) closeQuietly(c.s);
+            if (p != null) closeQuietly(p.s);
         }, "mon-close");
         t.setDaemon(true);
         t.start();
@@ -635,6 +734,9 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         // the agent started the screen again while it is open: the same screen, new connections replace the old ones
+        // once they show the new session's key
+        MonitorProto.Key k = MonitorProto.key(intent == null ? null : intent.getStringExtra("key"));
+        if (k != null) key = k;
     }
 
     @Override

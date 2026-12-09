@@ -153,6 +153,17 @@ final class PcList {
         return true;
     }
 
+    /**
+     * The PC with this id revoked the phone: its token is dropped only while it is still the one the request was sent
+     * with. A late answer must not touch another PC selected since (or the same PC paired again).
+     */
+    boolean revoke(String id, String token) {
+        Pc p = byId(id);
+        if (p == null || token == null || token.isEmpty() || !token.equals(p.token)) return false;
+        p.token = "";
+        return true;
+    }
+
     boolean rename(String id, String name) {
         Pc p = byId(id);
         String n = name == null ? "" : name.trim();

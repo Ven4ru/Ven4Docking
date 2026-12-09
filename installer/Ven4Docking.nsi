@@ -99,6 +99,16 @@ FunctionEnd
 !insertmacro CLOSE_RUNNING ""
 !insertmacro CLOSE_RUNNING "un."
 
+; Сервер adb, который запустил агент (модуль «Монитор»), живёт дольше агента и держит файлы platform-tools —
+; папка кэша не удаляется. Закрываем только наш adb.exe (по полному пути): «adb kill-server» погасил бы и чужой
+; сервер на 127.0.0.1:5037 (Android Studio и т. п.). Путь — через переменную окружения (в нём может быть апостроф).
+Function un.CloseAdb
+  System::Call 'kernel32::SetEnvironmentVariable(t "V4D_ADB", t "$LOCALAPPDATA\${APP}\platform-tools\adb.exe")i'
+  nsExec::Exec `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$p=$$env:V4D_ADB; Get-Process adb -ErrorAction SilentlyContinue | Where-Object { $$_.Path -and $$_.Path -ieq $$p } | Stop-Process -Force -ErrorAction SilentlyContinue; exit 0"`
+  Pop $0
+  Sleep 500
+FunctionEnd
+
 ; Правила брандмауэра привязаны к программе агента (program=...), а не только к портам: без правила
 ; на саму программу Windows при первом запуске агента показывает окно «Разрешить доступ?» и до ответа
 ; (или при «Отмена») создаёт свои запрещающие правила для ven4docking-agent.exe — запрет сильнее
@@ -279,12 +289,18 @@ Section "-un.Main"
   ${OrIf} ${FileExists} "$INSTDIR\modules\monitor\module.json"
     DetailPrint "Удаляю драйвер монитора «Ven4Docking» (нужны права администратора)…"
     ExecShellWait "runas" "$INSTDIR\${AGENT_EXE}" "--monitor remove" SW_HIDE
-    ${If} ${FileExists} "$1\Ven4Docking\vdd\*.*"
+    ; с правами агент сразу снимает VDDPATH (он указывает на нашу папку); занятые файлы папки могут дожидаться
+    ; перезагрузки, поэтому сама папка — не признак отказа в правах. Реестр 64-битный: агент пишет туда.
+    SetRegView 64
+    ReadRegStr $3 HKLM "SOFTWARE\MikeTheTech\VirtualDisplayDriver" "VDDPATH"
+    SetRegView default
+    ${If} $3 == "$1\Ven4Docking\vdd"
       MessageBox MB_OK|MB_ICONEXCLAMATION "Драйвер монитора «Ven4Docking» не удалён — права администратора не получены.$\r$\nЧтобы убрать его полностью, установите Ven4Docking и удалите модуль в редакторе («Модули» → «Монитор» → «Удалить»)." /SD IDOK
     ${EndIf}
   ${EndIf}
 
   ; программа и её кэш (platform-tools, данные WebView2); настройки — отдельным пунктом
+  Call un.CloseAdb
   RMDir /r "$INSTDIR"
   RMDir /r "$LOCALAPPDATA\${APP}"
   DeleteRegKey HKCU "${UNINST_KEY}"

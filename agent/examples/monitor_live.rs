@@ -56,7 +56,11 @@ fn main() {
         Some((it.next()?, it.next()?))
     });
     let mut steps: Box<dyn session::Steps> = match fake {
-        Some(ports) => Box::new(NoAdb(live, ports)),
+        Some(ports) => {
+            // the stand-in shows the first half in `hello` / `video` and expects `auth <second half>` (spec §10)
+            say(format!("ключ сеанса для подставного телефона: {}", live.key_extra()));
+            Box::new(NoAdb(live, ports))
+        }
         None => Box::new(live),
     };
     let t0 = Instant::now();

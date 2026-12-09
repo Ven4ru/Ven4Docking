@@ -123,6 +123,33 @@ pub struct VddScreen {
     pub attached: bool,
 }
 
+/// What happened to the monitor's screen during a session (checked twice a second).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScreenNow {
+    Same,
+    /// dragged elsewhere in the display settings: touches follow it
+    Moved(Rect),
+    /// another resolution, or no longer on the desktop: the picture does not fit the phone any more
+    Changed,
+}
+
+pub fn screen_now(was: Rect, now: Option<Rect>) -> ScreenNow {
+    match now {
+        Some(r) if r == was => ScreenNow::Same,
+        Some(r) if (r.w, r.h) == (was.w, was.h) => ScreenNow::Moved(r),
+        _ => ScreenNow::Changed,
+    }
+}
+
+/// Screen coordinates on this thread in real pixels. The agent process is DPI-unaware: Windows gives such a thread
+/// coordinates scaled by each screen's scaling (a 1600×900 screen at 150 % is 1067×600 to it), while the display modes
+/// the monitor's place comes from are in real pixels — the two must not meet in MonitorFromPoint and touches.
+#[cfg(windows)]
+pub fn physical_pixels() {
+    use windows::Win32::UI::HiDpi::{SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
+    unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+}
+
 /// Where to put the monitor: right of every other attached screen, top-aligned with the main one.
 pub fn place_right(others: &[Rect]) -> (i32, i32) {
     let x = others.iter().map(|r| r.x + r.w as i32).max().unwrap_or(0);

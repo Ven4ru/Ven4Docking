@@ -161,6 +161,8 @@ public class MainActivity extends Activity {
             @Override public void add() { showPairing(null); }
             @Override public void forgotten(String id, boolean wasActive) {
                 if (!wasActive) return;
+                // the camera, the retries and the LAN search belonged to the forgotten PC (as in switchTo)
+                stopPanel();
                 if (prefs.paired()) { showPanel(); switcher.showName(prefs.activeName()); } else showPairing(null);
             }
         });
@@ -409,14 +411,14 @@ public class MainActivity extends Activity {
     }
 
     private void sendReport() {
-        final String base = prefs.baseUrl(), token = prefs.token();
+        final String base = prefs.baseUrl(), token = prefs.token(), pcId = prefs.activeId();
         if (base.isEmpty() || token.isEmpty()) return;
         io.execute(() -> {
             try {
                 Http.Response r = Http.postJson(base + "api/v1/phone", token, DeviceInfo.report(this).toString());
                 if (r.code == 401) ui.post(() -> {
-                    // the PC revoked this phone
-                    prefs.forgetToken();
+                    // the PC this report went to revoked the phone; the person may have switched to another PC since
+                    if (!prefs.forgetToken(pcId, token) || !pcId.equals(prefs.activeId())) return;
                     showPairing("Компьютер отозвал привязку этого телефона. Привяжите заново.");
                 });
             } catch (Exception ignored) {
@@ -469,7 +471,10 @@ public class MainActivity extends Activity {
         String before = prefs.baseUrl() + "|" + prefs.token();
         takeProvisioning(intent);
         if (!before.equals(prefs.baseUrl() + "|" + prefs.token())) {
+            // the editor picked another PC (or paired this one again): nothing of the page shown before may go on
+            stopPanel();
             if (prefs.paired()) showPanel(); else showPairing(null);
+            switcher.showName(prefs.activeName());
         }
     }
 
@@ -649,9 +654,10 @@ public class MainActivity extends Activity {
         /** PC's MAC and broadcast address from layout.wol, remembered for «Включить ПК» (paired agent only). */
         @JavascriptInterface
         public void setWake(final String mac, final String broadcast) {
-            String base = prefs.baseUrl();
-            if (base.isEmpty() || !pageOrigin.equals(Prefs.origin(base))) return;
-            prefs.saveWake(mac, broadcast);
+            if (!fromAgent()) return;
+            // the PC list lives on the UI thread; a switch to another PC may happen between this call and the write,
+            // so the page is checked again there (as hostName does)
+            ui.post(() -> { if (fromAgent()) prefs.saveWake(mac, broadcast); });
         }
 
         /** Is the PC's MAC known (the panel shows «Включить ПК» on "ПК не отвечает")? */

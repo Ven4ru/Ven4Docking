@@ -70,6 +70,11 @@ public enum MonitorPhoneKind
     Unauthorized,
     /// <summary>A cable is there but the agent could not match it to this phone yet.</summary>
     Unknown,
+    /// <summary>
+    /// The module is in the folder, but the agent has not answered about it yet (the request failed, or the agent has
+    /// not caught up after the install): nothing is known about the driver.
+    /// </summary>
+    Waiting,
 }
 
 public sealed record MonitorPhoneState(MonitorPhoneKind Kind, int? Fps = null, string? Encoder = null, int? LatencyMs = null);
@@ -96,8 +101,9 @@ public static class MonitorStates
     /// </summary>
     public static MonitorPhoneState ForPhone(MonitorStatus? status, string phoneId, bool moduleHere, bool blocked)
     {
+        // no answer, or the agent does not see the module yet: «драйвер не установлен» would be a guess
         if (status is null || !status.Module)
-            return new MonitorPhoneState(moduleHere ? MonitorPhoneKind.NoDriver : MonitorPhoneKind.NoModule);
+            return new MonitorPhoneState(moduleHere ? MonitorPhoneKind.Waiting : MonitorPhoneKind.NoModule);
         if (status.Active == phoneId && status.Phone(phoneId) is var active)
             return new MonitorPhoneState(MonitorPhoneKind.Active, active?.Fps, active?.Encoder, active?.LatencyMs);
         if (status.Driver == DriverError) return new MonitorPhoneState(MonitorPhoneKind.DriverError);

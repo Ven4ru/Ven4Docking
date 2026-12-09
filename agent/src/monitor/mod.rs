@@ -109,6 +109,14 @@ pub struct Active {
     pub thread: Option<std::thread::JoinHandle<()>>,
 }
 
+/// A mode that ended on its own for a reason the person should know (the panel shows it as an error).
+pub fn ended_error(reason: &str) -> Option<&'static str> {
+    match reason {
+        "display" => Some("экран монитора изменили в настройках Windows (разрешение или отключение) — включите монитор снова"),
+        _ => None,
+    }
+}
+
 /// Why a phone cannot become a monitor now (`ok` — it can).
 pub fn reason_for(installed: bool, driver: bool, blocked: bool, busy: bool, usb: bool) -> &'static str {
     if !installed {
@@ -134,6 +142,29 @@ pub struct Shared {
     pub active: Mutex<Option<Active>>,
     /// last failure per phone (the panel shows «Не удалось включить монитор: …»)
     pub errors: Mutex<BTreeMap<String, String>>,
+}
+
+/// End of a session thread: clears `active` for its phone. After a panic the normal clean-up of `session::run` did not
+/// run, so the virtual screen is detached here and the panel gets an error instead of a mode stuck at "busy".
+struct SessionEnd {
+    shared: Arc<Shared>,
+    phone: String,
+}
+
+impl Drop for SessionEnd {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            tracing::error!("monitor: the session thread failed, cleaning up");
+            if let Err(e) = vdisplay::detach_if_attached() {
+                tracing::warn!("monitor: could not detach the screen: {e}");
+            }
+            self.shared.errors.lock().unwrap_or_else(|p| p.into_inner()).insert(self.phone.clone(), "внутренняя ошибка".into());
+        }
+        let mut a = self.shared.active.lock().unwrap_or_else(|p| p.into_inner());
+        if a.as_ref().is_some_and(|x| x.phone == self.phone) {
+            *a = None;
+        }
+    }
 }
 
 pub struct Monitor {
@@ -248,7 +279,15 @@ impl Monitor {
     pub fn start(&self, phone: &str, cfg: MonitorCfg) -> Result<(), (u16, &'static str)> {
         let mut a = self.shared.active.lock().unwrap();
         if let Some(cur) = a.as_ref() {
-            return if cur.phone == phone { Ok(()) } else { Err((409, "busy")) };
+            // the same phone tapping again while it starts is fine; while it is being switched off the start would be
+            // lost (the thread ends and clears `active`), so the panel is told to try again in a moment
+            return if cur.phone != phone {
+                Err((409, "busy"))
+            } else if cur.stop.requested() {
+                Err((409, "stopping"))
+            } else {
+                Ok(())
+            };
         }
         let Some(serial) = self.devices.serial_of(phone) else { return Err((412, "no_usb")) };
         let stop = Arc::new(session::Stop::default());
@@ -266,6 +305,8 @@ impl Monitor {
         let thread = std::thread::Builder::new()
             .name("monitor".into())
             .spawn(move || {
+                // whatever happens on this thread (a panic included), the mode ends and the screen does not stay
+                let _end = SessionEnd { shared: shared.clone(), phone: p2.clone() };
                 let sh = shared.clone();
                 let mut on_running = |h: session::Hello, r: vdisplay::Rect| {
                     tracing::info!("monitor: on, phone area {}×{} dpi {}, screen {}×{} at ({},{})", h.w, h.h, h.dpi, r.w, r.h, r.x, r.y);
@@ -277,15 +318,16 @@ impl Monitor {
                 let outcome = session::run(steps.as_mut(), &st2, &mut on_running);
                 drop(steps);
                 match &outcome {
-                    session::Outcome::Ended(r) => tracing::info!("monitor: off ({r})"),
+                    session::Outcome::Ended(r) => {
+                        tracing::info!("monitor: off ({r})");
+                        if let Some(e) = ended_error(r) {
+                            shared.errors.lock().unwrap().insert(p2.clone(), e.into());
+                        }
+                    }
                     session::Outcome::Failed(e) => {
                         tracing::warn!("monitor: could not turn on: {e}");
                         shared.errors.lock().unwrap().insert(p2.clone(), e.clone());
                     }
-                }
-                let mut a = shared.active.lock().unwrap();
-                if a.as_ref().is_some_and(|x| x.phone == p2) {
-                    *a = None;
                 }
             })
             .map_err(|_| (500, "error"))?;

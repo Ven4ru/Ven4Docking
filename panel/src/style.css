@@ -735,6 +735,8 @@ body.paused #camband .dot { animation-play-state: paused; }
   flex-direction: column; align-items: flex-end; pointer-events: none;
 }
 #monbar.on { display: flex; }
+/* not over the screen saver: a bright pill in one place all night, and a tap there must only wake the screen */
+#saver.on ~ #monbar { display: none; }
 #monbar .monbtn {
   pointer-events: auto; padding: 5px 14px; border-radius: 15px; font-size: 14px; font-weight: 600; white-space: nowrap;
   background: var(--acc); color: var(--on-acc); box-shadow: 0 4px 18px rgba(0, 0, 0, .45);

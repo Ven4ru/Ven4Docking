@@ -57,6 +57,28 @@ fn video_messages() {
 fn control_lines() {
     assert_eq!(proto::parse_line("hello 1600 720 320"), Some(PhoneMsg::Hello { w: 1600, h: 720, dpi: 320 }));
     assert_eq!(proto::parse_line("hello 0 720 320"), None);
+    // a 3K tablet is fine; a giant size (broken or foreign line) never reaches the driver's settings
+    assert_eq!(proto::parse_line("hello 3840 2400 280"), Some(PhoneMsg::Hello { w: 3840, h: 2400, dpi: 280 }));
+    assert_eq!(proto::parse_line("hello 4096 4096 0"), Some(PhoneMsg::Hello { w: 4096, h: 4096, dpi: 0 }));
+    assert_eq!(proto::parse_line("hello 16384 16384 320"), None);
+    assert_eq!(proto::parse_line("hello 4097 720 320"), None);
+    // 1.4.1: the key of the session in the 4th word; a 1.4.0 launcher has none
+    let k = proto::SessionKey { phone: "0123456789abcdef0123456789abcdef".into(), agent: "fedcba9876543210fedcba9876543210".into() };
+    let line = "hello 1600 720 320 0123456789abcdef0123456789abcdef";
+    assert_eq!(proto::parse_line(line), Some(PhoneMsg::Hello { w: 1600, h: 720, dpi: 320 }), "an older agent still reads it");
+    assert_eq!(proto::hello_proof(line), Some("0123456789abcdef0123456789abcdef"));
+    assert!(k.phone_ok(proto::hello_proof(line).unwrap()));
+    assert!(!k.phone_ok("ffffffffffffffffffffffffffffffff"));
+    assert_eq!(proto::hello_proof("hello 1600 720 320"), None);
+    assert_eq!(proto::hello_proof("hello 1600 720 320 short"), None);
+    assert_eq!(proto::hello_proof("d 0 0.5 0.5 1"), None);
+    assert_eq!(proto::video_proof("video 0123456789abcdef0123456789abcdef"), Some("0123456789abcdef0123456789abcdef"));
+    assert_eq!(proto::video_proof("video"), None);
+    assert_eq!(proto::auth(&k), "auth fedcba9876543210fedcba9876543210\n");
+    assert_eq!(k.extra(), "0123456789abcdef0123456789abcdeffedcba9876543210fedcba9876543210");
+    let fresh = proto::SessionKey::new();
+    assert!(proto::is_hex(&fresh.extra(), 64));
+    assert_ne!(fresh, proto::SessionKey::new(), "a new key every session");
     assert_eq!(
         proto::parse_line("d 3 0.25000 0.50000 1733650000123"),
         Some(PhoneMsg::Touch { kind: TouchKind::Down, id: 3, x: 0.25, y: 0.5, ms: 1733650000123 })
@@ -213,6 +235,26 @@ fn lost_up_and_paused() {
 }
 
 #[test]
+fn a_moved_screen_lifts_fingers_and_takes_new_touches_there() {
+    let inj = FakeInj::default();
+    let log = inj.0.clone();
+    let mut t = Touch::new(AREA, inj);
+    let t0 = Instant::now();
+    t.event(t0, TouchKind::Down, 0, 0.5, 0.5);
+    let moved = Area { x: -1600, y: 200, ..AREA };
+    // the same place: nothing happens
+    t.move_to(t0 + Duration::from_millis(10), AREA);
+    assert_eq!(t.active(), 1);
+    t.move_to(t0 + Duration::from_millis(100), moved);
+    assert_eq!(t.active(), 0, "the finger is lifted where it was");
+    let up = log.lock().unwrap().last().unwrap()[0];
+    assert_eq!((up.phase, up.x, up.y), (Phase::Up, 1920 + 800, 360));
+    t.event(t0 + Duration::from_millis(200), TouchKind::Down, 1, 0.5, 0.5);
+    let down = log.lock().unwrap().last().unwrap()[0];
+    assert_eq!((down.x, down.y), to_pixel(moved, 0.5, 0.5));
+}
+
+#[test]
 fn at_most_ten_fingers() {
     let mut t = Touch::new(AREA, FakeInj::default());
     let t0 = Instant::now();
@@ -278,6 +320,21 @@ fn probe_ties_cable_to_phone() {
     assert_eq!(d.update(&[Dev { serial: "S1".into(), state: "device".into() }], t0 + Duration::from_secs(1003)).len(), 1);
 }
 
+#[test]
+fn a_cable_that_blinks_is_asked_again_at_once() {
+    let d = Devices::default();
+    let t0 = Instant::now();
+    let dev = |state: &str| vec![Dev { serial: "S1".into(), state: state.into() }];
+    // the first code is lost (the launcher was not up yet)
+    assert_eq!(d.update(&dev("device"), t0).len(), 1);
+    // the cable wobbles: device → offline → device within a few seconds, long before PROBE_RETRY
+    d.update(&dev("offline"), t0 + Duration::from_secs(2));
+    let due = d.update(&dev("device"), t0 + Duration::from_secs(3));
+    assert_eq!(due.len(), 1, "a fresh code right away");
+    assert!(d.answer(&due[0].1, "p1", t0 + Duration::from_secs(4)));
+    assert_eq!(d.serial_of("p1").as_deref(), Some("S1"));
+}
+
 // ---------- vdd_settings.xml ----------
 
 const XML: &str = r#"<?xml version='1.0' encoding='utf-8'?>
@@ -331,6 +388,28 @@ fn display_placement_and_identity() {
     assert!(vdisplay::is_vdd("Virtual Display Driver", r"Root\MttVDD"));
     assert!(vdisplay::is_vdd("x", r"ROOT\MTTVDD\0000"));
     assert!(!vdisplay::is_vdd("Intel(R) UHD Graphics 630", r"PCI\VEN_8086"));
+}
+
+#[test]
+fn what_happened_to_the_screen() {
+    use vdisplay::{screen_now, ScreenNow};
+    let was = Rect { x: 2560, y: 0, w: 1600, h: 720 };
+    assert_eq!(screen_now(was, Some(was)), ScreenNow::Same);
+    let moved = Rect { x: -1600, y: 300, ..was };
+    assert_eq!(screen_now(was, Some(moved)), ScreenNow::Moved(moved));
+    assert_eq!(screen_now(was, Some(Rect { w: 1280, ..was })), ScreenNow::Changed);
+    assert_eq!(screen_now(was, Some(Rect { x: 0, h: 600, ..was })), ScreenNow::Changed);
+    // off the desktop
+    assert_eq!(screen_now(was, None), ScreenNow::Changed);
+}
+
+#[test]
+fn a_changed_screen_is_told_on_the_panel() {
+    let e = monitor::ended_error("display").expect("display");
+    assert!(e.contains("настройках Windows"), "{e}");
+    for r in ["exit", "stop", "phone", "video", "usb", "frame_too_big"] {
+        assert_eq!(monitor::ended_error(r), None, "{r}");
+    }
 }
 
 #[test]
@@ -409,7 +488,29 @@ fn module_json_like_camera() {
     let mut missing = good;
     missing.files.remove("driver/mttvdd.cat");
     assert!(monitor::install::check_files(&dir, &missing).is_err());
+    // a package that matches its own module.json but is not the pinned driver: refused by the elevated step
+    let e = monitor::install::check_pinned(&dir.join("driver")).unwrap_err();
+    assert!(e.contains("MttVDD.inf"), "{e}");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_driver_in_the_repository_is_the_pinned_one() {
+    // monitor/vdd is what tools/pack-monitor.ps1 packs: the agent must accept exactly these bytes
+    let vdd = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("monitor").join("vdd");
+    monitor::install::check_pinned(&vdd).unwrap();
+    assert_eq!(monitor::install::PINNED.len(), monitor::install::DRIVER_FILES.len());
+}
+
+#[test]
+fn the_publisher_stays_trusted_only_if_it_was_before_us() {
+    use monitor::install::publisher_kept as kept;
+    // (trusted before this install, «kept» mark, our driver installed before) → leave it on removal
+    assert!(!kept(false, false, false), "a fresh install trusts it: ours to take out");
+    assert!(kept(true, false, false), "trusted before Ven4Docking ever installed the driver");
+    assert!(!kept(true, false, true), "trusted by our earlier install (1.4.0 left no mark)");
+    assert!(kept(true, true, true), "a reinstall keeps the earlier decision");
+    assert!(!kept(false, true, true), "not trusted any more: added now, ours");
 }
 
 #[test]
@@ -508,6 +609,8 @@ struct Rec(Arc<Mutex<Vec<String>>>);
 struct FakeSteps {
     rec: Rec,
     fail: Option<&'static str>,
+    /// Clean-up takes a while (the screen detaches slowly).
+    slow_detach: bool,
 }
 
 impl Steps for FakeSteps {
@@ -539,6 +642,9 @@ impl Steps for FakeSteps {
         Ok(())
     }
     fn run(&mut self, stop: &Stop) -> String {
+        if self.fail == Some("panic") {
+            panic!("test: the session thread fails");
+        }
         while !stop.requested() {
             std::thread::sleep(Duration::from_millis(5));
         }
@@ -550,15 +656,23 @@ impl Steps for FakeSteps {
     }
     fn remove_forward(&mut self, _l: u16) {}
     fn detach_display(&mut self) {
+        if self.slow_detach {
+            std::thread::sleep(Duration::from_millis(400));
+        }
         self.rec.0.lock().unwrap().push("detach".into());
     }
     fn remove_touch(&mut self) {}
 }
 
 fn fake_steps(e: &Env, fail: Option<&'static str>) -> Rec {
+    fake_steps_with(e, fail, false)
+}
+
+fn fake_steps_with(e: &Env, fail: Option<&'static str>, slow_detach: bool) -> Rec {
     let rec = Rec::default();
     let r2 = rec.clone();
-    let f: StepsFactory = Arc::new(move |_s: &str, _c: MonitorCfg, _st| Box::new(FakeSteps { rec: r2.clone(), fail }) as Box<dyn Steps>);
+    let f: StepsFactory =
+        Arc::new(move |_s: &str, _c: MonitorCfg, _st| Box::new(FakeSteps { rec: r2.clone(), fail, slow_detach }) as Box<dyn Steps>);
     e.st.monitor.set_steps(Some(f));
     rec
 }
@@ -664,6 +778,50 @@ async fn start_busy_stop_and_cable_pulled() {
     assert_eq!(s, StatusCode::BAD_REQUEST);
     let (s, _) = call(&e.st, "127.0.0.1", "POST", "/admin/monitor", &[("x-admin-key", KEY)], Some(json!({"op": "dance"}))).await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn start_while_switching_off_is_refused_not_lost() {
+    let e = env("stopping", true, json!({}));
+    let rec = fake_steps_with(&e, None, true);
+    plug(&e, &e.t1).await;
+    let (s, _) = call(&e.st, PHONE, "POST", "/api/v1/monitor/start", &[("authorization", &auth(&e.t1))], None).await;
+    assert_eq!(s, StatusCode::ACCEPTED);
+    wait_for(|| e.st.monitor.active_phone().is_some_and(|(_, r)| r)).await;
+    // «← Панель» and straight away «Стать монитором»: the clean-up is still running
+    let (s, _) = call(&e.st, PHONE, "POST", "/api/v1/monitor/stop", &[("authorization", &auth(&e.t1))], None).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, v) = call(&e.st, PHONE, "POST", "/api/v1/monitor/start", &[("authorization", &auth(&e.t1))], None).await;
+    assert_eq!((s, v["reason"].as_str()), (StatusCode::CONFLICT, Some("stopping")));
+    // once it is off, the start works again
+    wait_for(|| e.st.monitor.active_phone().is_none()).await;
+    assert!(rec.0.lock().unwrap().contains(&"detach".to_string()));
+    let (s, _) = call(&e.st, PHONE, "POST", "/api/v1/monitor/start", &[("authorization", &auth(&e.t1))], None).await;
+    assert_eq!(s, StatusCode::ACCEPTED);
+    wait_for(|| e.st.monitor.active_phone().is_some_and(|(_, r)| r)).await;
+    e.st.monitor.stop("test");
+    wait_for(|| e.st.monitor.active_phone().is_none()).await;
+}
+
+#[tokio::test]
+async fn a_failing_session_thread_does_not_leave_the_mode_busy() {
+    let e = env("panic", true, json!({}));
+    let _ = fake_steps(&e, Some("panic"));
+    plug(&e, &e.t1).await;
+    let (s, _) = call(&e.st, PHONE, "POST", "/api/v1/monitor/start", &[("authorization", &auth(&e.t1))], None).await;
+    assert_eq!(s, StatusCode::ACCEPTED);
+    wait_for(|| e.st.monitor.active_phone().is_none()).await;
+    wait_for(|| e.st.monitor.shared.errors.lock().unwrap().contains_key("p1")).await;
+    let m = state_of(&e, &e.t1).await["monitor"].clone();
+    assert_eq!((m["active"].as_bool(), m["available"].as_bool()), (Some(false), Some(true)), "{m}");
+    assert_eq!(m["error"], "внутренняя ошибка");
+    // and the next start works
+    let _ = fake_steps(&e, None);
+    let (s, _) = call(&e.st, PHONE, "POST", "/api/v1/monitor/start", &[("authorization", &auth(&e.t1))], None).await;
+    assert_eq!(s, StatusCode::ACCEPTED);
+    wait_for(|| e.st.monitor.active_phone().is_some_and(|(_, r)| r)).await;
+    e.st.monitor.stop("test");
+    wait_for(|| e.st.monitor.active_phone().is_none()).await;
 }
 
 #[tokio::test]
