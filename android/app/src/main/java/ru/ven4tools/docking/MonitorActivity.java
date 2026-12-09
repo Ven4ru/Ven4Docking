@@ -555,9 +555,24 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
         f.setInteger("low-latency", 1);       // MediaFormat.KEY_LOW_LATENCY, Android 11+
         f.setInteger("vdec-lowlatency", 1);   // MediaTek
         MediaCodec c = createDecoder();
+        try {
+            c.configure(f, sf, null, 0);
+            c.start();
+        } catch (RuntimeException e) {
+            // a picky hardware decoder (size, SPS): free it at once — phones have few decoder instances — and try
+            // the system's default once; a failure is a broken video channel, not an uncaught exception
+            Log.w(TAG, "decoder " + c.getName() + ": " + e);
+            release(c);
+            c = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
+            try {
+                c.configure(f, sf, null, 0);
+                c.start();
+            } catch (RuntimeException e2) {
+                release(c);
+                throw new IOException("декодер: " + e2.getMessage());
+            }
+        }
         codecName = c.getName();
-        c.configure(f, sf, null, 0);
-        c.start();
         final MediaCodec dc = c;
         start(new Thread(() -> drain(dc), "mon-drain"));
         Log.i(TAG, "decoder " + codecName + " " + videoW + "x" + videoH);
@@ -570,7 +585,8 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
             for (MediaCodecInfo i : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
                 if (i.isEncoder()) continue;
                 String n = i.getName().toLowerCase(Locale.ROOT);
-                if (n.startsWith("omx.google.") || n.startsWith("c2.android.") || n.contains(".sw.")) continue;
+                // .secure: protected content only, it refuses a plain surface
+                if (n.startsWith("omx.google.") || n.startsWith("c2.android.") || n.contains(".sw.") || n.endsWith(".secure")) continue;
                 if (Build.VERSION.SDK_INT >= 29 && !i.isHardwareAccelerated()) continue;
                 for (String t : i.getSupportedTypes()) {
                     if (t.equalsIgnoreCase(MediaFormat.MIMETYPE_VIDEO_AVC)) return MediaCodec.createByCodecName(i.getName());
