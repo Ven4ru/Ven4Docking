@@ -161,6 +161,8 @@ public class MainActivity extends Activity {
             @Override public void add() { showPairing(null); }
             @Override public void forgotten(String id, boolean wasActive) {
                 if (!wasActive) return;
+                // the camera, the retries and the LAN search belonged to the forgotten PC (as in switchTo)
+                stopPanel();
                 if (prefs.paired()) { showPanel(); switcher.showName(prefs.activeName()); } else showPairing(null);
             }
         });
@@ -469,7 +471,10 @@ public class MainActivity extends Activity {
         String before = prefs.baseUrl() + "|" + prefs.token();
         takeProvisioning(intent);
         if (!before.equals(prefs.baseUrl() + "|" + prefs.token())) {
+            // the editor picked another PC (or paired this one again): nothing of the page shown before may go on
+            stopPanel();
             if (prefs.paired()) showPanel(); else showPairing(null);
+            switcher.showName(prefs.activeName());
         }
     }
 
