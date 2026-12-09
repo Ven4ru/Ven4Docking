@@ -234,6 +234,26 @@ public class PcListTest {
     }
 
     @Test
+    public void aLateRevokeTouchesOnlyThePcItWasSentTo() {
+        PcList l = new PcList();
+        PcList.Ids ids = seq();
+        PcList.Pc a = l.add("http://10.0.0.1:8765/", "ta", null, ids);
+        PcList.Pc b = l.add("http://10.0.0.2:8765/", "tb", null, ids);
+        // the report went to A, the person switched to B before the 401 came back
+        assertTrue(l.revoke(a.id, "ta"));
+        assertEquals("", l.byId(a.id).token);
+        assertEquals("tb", l.byId(b.id).token);
+        assertEquals(b.id, l.activeId());
+        // A was paired again since: the old token's 401 changes nothing
+        l.add("http://10.0.0.1:8765/", "ta2", null, ids);
+        assertFalse(l.revoke(a.id, "ta"));
+        assertEquals("ta2", l.byId(a.id).token);
+        // forgotten PC, empty token
+        assertFalse(l.revoke("zz", "ta2"));
+        assertFalse(l.revoke(b.id, ""));
+    }
+
+    @Test
     public void renameSticksAndTheHostNameNoLongerReplacesIt() {
         PcList l = new PcList();
         PcList.Pc p = l.add("http://10.0.0.1:8765/", "t", null, seq());

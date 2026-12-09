@@ -409,14 +409,14 @@ public class MainActivity extends Activity {
     }
 
     private void sendReport() {
-        final String base = prefs.baseUrl(), token = prefs.token();
+        final String base = prefs.baseUrl(), token = prefs.token(), pcId = prefs.activeId();
         if (base.isEmpty() || token.isEmpty()) return;
         io.execute(() -> {
             try {
                 Http.Response r = Http.postJson(base + "api/v1/phone", token, DeviceInfo.report(this).toString());
                 if (r.code == 401) ui.post(() -> {
-                    // the PC revoked this phone
-                    prefs.forgetToken();
+                    // the PC this report went to revoked the phone; the person may have switched to another PC since
+                    if (!prefs.forgetToken(pcId, token) || !pcId.equals(prefs.activeId())) return;
                     showPairing("Компьютер отозвал привязку этого телефона. Привяжите заново.");
                 });
             } catch (Exception ignored) {

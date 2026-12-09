@@ -134,6 +134,13 @@ final class Prefs {
         save();
     }
 
+    /** The PC with this id revoked the phone (see {@link PcList#revoke}); false — nothing changed. */
+    boolean forgetToken(String id, String token) {
+        if (!list.revoke(id, token)) return false;
+        save();
+        return true;
+    }
+
     /** The PC address as the user typed it on the pairing screen; kept so an expired code is one tap to renew. */
     String typedAddress() { return p.getString("typedAddress", ""); }
 
