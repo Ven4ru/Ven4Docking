@@ -248,7 +248,15 @@ impl Monitor {
     pub fn start(&self, phone: &str, cfg: MonitorCfg) -> Result<(), (u16, &'static str)> {
         let mut a = self.shared.active.lock().unwrap();
         if let Some(cur) = a.as_ref() {
-            return if cur.phone == phone { Ok(()) } else { Err((409, "busy")) };
+            // the same phone tapping again while it starts is fine; while it is being switched off the start would be
+            // lost (the thread ends and clears `active`), so the panel is told to try again in a moment
+            return if cur.phone != phone {
+                Err((409, "busy"))
+            } else if cur.stop.requested() {
+                Err((409, "stopping"))
+            } else {
+                Ok(())
+            };
         }
         let Some(serial) = self.devices.serial_of(phone) else { return Err((412, "no_usb")) };
         let stop = Arc::new(session::Stop::default());

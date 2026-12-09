@@ -282,6 +282,8 @@ test('monitor: the button follows state.monitor', () => {
 
 test('monitor: why it did not start', () => {
   assert.equal(monitorStartError({ status: 409 }), 'Монитор уже включён на другом телефоне');
+  assert.equal(monitorStartError({ status: 409, body: { reason: 'busy' } }), 'Монитор уже включён на другом телефоне');
+  assert.equal(monitorStartError({ status: 409, body: { reason: 'stopping' } }), 'Монитор ещё выключается — нажмите через пару секунд');
   assert.equal(monitorStartError({ status: 412, body: { reason: 'no_usb' } }), 'Подключите телефон к ПК кабелем USB');
   assert.equal(monitorStartError({ status: 412, body: { reason: 'no_driver' } }), 'На ПК не установлен драйвер монитора');
   assert.equal(monitorStartError({ status: 412 }), 'Нет кабеля USB, драйвера или модуля «Монитор» на ПК');
@@ -291,5 +293,6 @@ test('monitor: why it did not start', () => {
   assert.equal(reasonText('что-то новое'), 'Монитор сейчас недоступен');
   setLang('en');
   assert.equal(monitorStartError({ status: 409 }), 'The monitor is already on for another phone');
+  assert.equal(monitorStartError({ status: 409, body: { reason: 'stopping' } }), 'The monitor is still switching off — tap again in a couple of seconds');
   setLang('ru');
 });

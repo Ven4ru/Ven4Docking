@@ -11,6 +11,7 @@ const REASONS = {
   no_driver: 'На ПК не установлен драйвер монитора',
   no_module: 'На ПК не установлен модуль «Монитор»',
   busy: 'Монитор уже включён на другом телефоне',
+  stopping: 'Монитор ещё выключается — нажмите через пару секунд',
   blocked: 'Монитор запрещён для этого телефона в Ven4Docking на ПК',
   disabled: 'Монитор запрещён для этого телефона в Ven4Docking на ПК',
 };
@@ -36,7 +37,7 @@ export function buttonView(mon, startingSince, now) {
 export function startError(e) {
   const s = e && e.status;
   const why = e && e.body && (e.body.reason || e.body.error);
-  if (s === 409) return reasonText('busy');
+  if (s === 409) return reasonText(why === 'stopping' ? 'stopping' : 'busy');
   if (s === 412) return REASONS[why] ? reasonText(why) : T('Нет кабеля USB, драйвера или модуля «Монитор» на ПК');
   if (s === 403) return reasonText('blocked');
   if (s === 404) return reasonText('no_module');

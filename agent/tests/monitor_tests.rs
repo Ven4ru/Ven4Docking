@@ -508,6 +508,8 @@ struct Rec(Arc<Mutex<Vec<String>>>);
 struct FakeSteps {
     rec: Rec,
     fail: Option<&'static str>,
+    /// Clean-up takes a while (the screen detaches slowly).
+    slow_detach: bool,
 }
 
 impl Steps for FakeSteps {
@@ -550,15 +552,23 @@ impl Steps for FakeSteps {
     }
     fn remove_forward(&mut self, _l: u16) {}
     fn detach_display(&mut self) {
+        if self.slow_detach {
+            std::thread::sleep(Duration::from_millis(400));
+        }
         self.rec.0.lock().unwrap().push("detach".into());
     }
     fn remove_touch(&mut self) {}
 }
 
 fn fake_steps(e: &Env, fail: Option<&'static str>) -> Rec {
+    fake_steps_with(e, fail, false)
+}
+
+fn fake_steps_with(e: &Env, fail: Option<&'static str>, slow_detach: bool) -> Rec {
     let rec = Rec::default();
     let r2 = rec.clone();
-    let f: StepsFactory = Arc::new(move |_s: &str, _c: MonitorCfg, _st| Box::new(FakeSteps { rec: r2.clone(), fail }) as Box<dyn Steps>);
+    let f: StepsFactory =
+        Arc::new(move |_s: &str, _c: MonitorCfg, _st| Box::new(FakeSteps { rec: r2.clone(), fail, slow_detach }) as Box<dyn Steps>);
     e.st.monitor.set_steps(Some(f));
     rec
 }
@@ -664,6 +674,29 @@ async fn start_busy_stop_and_cable_pulled() {
     assert_eq!(s, StatusCode::BAD_REQUEST);
     let (s, _) = call(&e.st, "127.0.0.1", "POST", "/admin/monitor", &[("x-admin-key", KEY)], Some(json!({"op": "dance"}))).await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn start_while_switching_off_is_refused_not_lost() {
+    let e = env("stopping", true, json!({}));
+    let rec = fake_steps_with(&e, None, true);
+    plug(&e, &e.t1).await;
+    let (s, _) = call(&e.st, PHONE, "POST", "/api/v1/monitor/start", &[("authorization", &auth(&e.t1))], None).await;
+    assert_eq!(s, StatusCode::ACCEPTED);
+    wait_for(|| e.st.monitor.active_phone().is_some_and(|(_, r)| r)).await;
+    // «← Панель» and straight away «Стать монитором»: the clean-up is still running
+    let (s, _) = call(&e.st, PHONE, "POST", "/api/v1/monitor/stop", &[("authorization", &auth(&e.t1))], None).await;
+    assert_eq!(s, StatusCode::OK);
+    let (s, v) = call(&e.st, PHONE, "POST", "/api/v1/monitor/start", &[("authorization", &auth(&e.t1))], None).await;
+    assert_eq!((s, v["reason"].as_str()), (StatusCode::CONFLICT, Some("stopping")));
+    // once it is off, the start works again
+    wait_for(|| e.st.monitor.active_phone().is_none()).await;
+    assert!(rec.0.lock().unwrap().contains(&"detach".to_string()));
+    let (s, _) = call(&e.st, PHONE, "POST", "/api/v1/monitor/start", &[("authorization", &auth(&e.t1))], None).await;
+    assert_eq!(s, StatusCode::ACCEPTED);
+    wait_for(|| e.st.monitor.active_phone().is_some_and(|(_, r)| r)).await;
+    e.st.monitor.stop("test");
+    wait_for(|| e.st.monitor.active_phone().is_none()).await;
 }
 
 #[tokio::test]
