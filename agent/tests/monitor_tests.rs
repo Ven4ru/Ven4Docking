@@ -57,6 +57,11 @@ fn video_messages() {
 fn control_lines() {
     assert_eq!(proto::parse_line("hello 1600 720 320"), Some(PhoneMsg::Hello { w: 1600, h: 720, dpi: 320 }));
     assert_eq!(proto::parse_line("hello 0 720 320"), None);
+    // a 3K tablet is fine; a giant size (broken or foreign line) never reaches the driver's settings
+    assert_eq!(proto::parse_line("hello 3840 2400 280"), Some(PhoneMsg::Hello { w: 3840, h: 2400, dpi: 280 }));
+    assert_eq!(proto::parse_line("hello 4096 4096 0"), Some(PhoneMsg::Hello { w: 4096, h: 4096, dpi: 0 }));
+    assert_eq!(proto::parse_line("hello 16384 16384 320"), None);
+    assert_eq!(proto::parse_line("hello 4097 720 320"), None);
     assert_eq!(
         proto::parse_line("d 3 0.25000 0.50000 1733650000123"),
         Some(PhoneMsg::Touch { kind: TouchKind::Down, id: 3, x: 0.25, y: 0.5, ms: 1733650000123 })

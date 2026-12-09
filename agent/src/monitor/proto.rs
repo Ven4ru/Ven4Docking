@@ -84,6 +84,9 @@ pub enum PhoneMsg {
     Exit,
 }
 
+/// Largest side of the picture area a `hello` may report.
+pub const MAX_SIDE: u32 = 4096;
+
 /// Parses one line (without `\n`); unknown or broken lines → `None` (ignored).
 pub fn parse_line(line: &str) -> Option<PhoneMsg> {
     let mut p = line.split_ascii_whitespace();
@@ -93,7 +96,10 @@ pub fn parse_line(line: &str) -> Option<PhoneMsg> {
             let w = p.next()?.parse().ok()?;
             let h = p.next()?.parse().ok()?;
             let dpi = p.next().and_then(|s| s.parse().ok()).unwrap_or(0);
-            (w > 0 && h > 0 && w <= 16384 && h <= 16384).then_some(PhoneMsg::Hello { w, h, dpi })
+            // the size becomes a mode in the driver's settings file and the textures of capture and encoder: no phone
+            // screen is bigger than 4096 (also the usual limit of hardware H.264 encoders), a larger one is a broken
+            // or foreign line
+            (w > 0 && h > 0 && w <= MAX_SIDE && h <= MAX_SIDE).then_some(PhoneMsg::Hello { w, h, dpi })
         }
         "d" | "m" | "u" => {
             let kind = match cmd {
