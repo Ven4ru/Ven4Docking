@@ -203,9 +203,9 @@
                                 <TextBlock Text="{l:L MonPhone_AllowedHint}" Style="{StaticResource Hint}" Margin="26,0,0,6"/>
                                 <CheckBox Content="{l:L MonPhone_DebugOverlay}" IsChecked="{Binding MonitorDebugOverlay}"/>
                                 <TextBlock Text="{l:L MonPhone_DebugOverlayHint}" Style="{StaticResource Hint}" Margin="26,0,0,0"/>
-                                <TextBlock Text="{Binding DataContext.MonitorMessage, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                <TextBlock Text="{Binding MonitorMessage}"
                                            Foreground="{DynamicResource StatusDanger}" TextWrapping="Wrap" Margin="0,8,0,0"
-                                           Visibility="{Binding DataContext.MonitorMessage, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Vis}}"/>
+                                           Visibility="{Binding MonitorMessage, Converter={StaticResource Vis}}"/>
                             </StackPanel>
                         </Border>
 

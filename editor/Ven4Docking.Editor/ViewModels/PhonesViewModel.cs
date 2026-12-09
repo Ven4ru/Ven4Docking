@@ -28,6 +28,9 @@ public sealed partial class PhoneCard : ObservableObject
     public PhoneInfo? Info { get; }
     public PhoneEntry? Entry { get; private set; }
 
+    /// <summary>«Не удалось выключить монитор: …» of this phone; gone once its monitor is off.</summary>
+    [ObservableProperty] private string _monitorMessage = "";
+
     public string Name => Info?.Name ?? Entry?.Name ?? Id;
     public string Model => Info?.Model ?? "—";
     public string Android => Info?.Android is { } a ? "Android " + a : "—";
@@ -307,8 +310,6 @@ public sealed partial class PhonesViewModel : SectionBase
     public bool MonitorShown => MonitorModuleHere || MonitorStatus?.Module == true;
     public bool MonitorSupported => MonitorModule.IsSupported(CameraModule.CurrentWindowsBuild);
 
-    [ObservableProperty] private string _monitorMessage = "";
-
     private async Task RefreshMonitorAsync()
     {
         if (_monitorRefreshing) return;
@@ -327,7 +328,13 @@ public sealed partial class PhonesViewModel : SectionBase
                     MonitorAgentTooOld = e.AgentTooOld && MonitorModuleHere;
                 }
             }
-            foreach (var card in Phones) card.NotifyMonitor();
+            foreach (var card in Phones)
+            {
+                card.NotifyMonitor();
+                // a stop that failed is no news once the agent says the monitor of that phone is off (no answer —
+                // nothing is known, the message stays)
+                if (MonitorStatus is not null && !card.MonitorActive) card.MonitorMessage = "";
+            }
             StopMonitorCommand.NotifyCanExecuteChanged();
         }
         finally { _monitorRefreshing = false; }
@@ -345,12 +352,14 @@ public sealed partial class PhonesViewModel : SectionBase
     [RelayCommand(CanExecute = nameof(CanStopMonitor))]
     private async Task StopMonitor(PhoneCard? card)
     {
+        string message;
         try
         {
             var r = await Session.Admin.StopMonitorAsync();
-            MonitorMessage = r.Ok ? "" : Loc.F("MonPhone_StopFailed", r.Error ?? "?");
+            message = r.Ok ? "" : Loc.F("MonPhone_StopFailed", r.Error ?? "?");
         }
-        catch (AdminException e) { MonitorMessage = Loc.F("MonPhone_StopFailed", e.Message); }
+        catch (AdminException e) { message = Loc.F("MonPhone_StopFailed", e.Message); }
+        if (card is not null) card.MonitorMessage = message;
         await RefreshMonitorAsync();
         StopMonitorCommand.NotifyCanExecuteChanged();
     }
