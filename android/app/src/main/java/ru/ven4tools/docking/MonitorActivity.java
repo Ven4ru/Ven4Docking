@@ -69,7 +69,7 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
     private volatile boolean running = true;
     private volatile boolean closing;
     private volatile Surface surface;
-    private ServerSocket videoServer, controlServer;
+    private volatile ServerSocket videoServer, controlServer;
     private volatile Socket videoSock;
     /** The proven control connection (touches go here) and the newest one still to prove itself with `auth`. */
     private volatile Ctl ctl, pending;
@@ -256,6 +256,8 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
     private void controlLoop() {
         try {
             controlServer = listen(MonitorProto.CONTROL_PORT);
+            // closed while the port was being opened: close() saw no server yet, so this thread frees it
+            if (!running) { closeQuietly(controlServer); return; }
             while (running) {
                 Socket s = controlServer.accept();
                 s.setTcpNoDelay(true);
@@ -427,6 +429,7 @@ public class MonitorActivity extends Activity implements SurfaceHolder.Callback 
     private void videoLoop() {
         try {
             videoServer = listen(MonitorProto.VIDEO_PORT);
+            if (!running) { closeQuietly(videoServer); return; }
             Socket s;
             // the first connection that shows this session's key; another app's connection is dropped
             while (true) {
