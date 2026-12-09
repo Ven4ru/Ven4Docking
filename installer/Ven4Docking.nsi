@@ -99,6 +99,16 @@ FunctionEnd
 !insertmacro CLOSE_RUNNING ""
 !insertmacro CLOSE_RUNNING "un."
 
+; Сервер adb, который запустил агент (модуль «Монитор»), живёт дольше агента и держит файлы platform-tools —
+; папка кэша не удаляется. Закрываем только наш adb.exe (по полному пути): «adb kill-server» погасил бы и чужой
+; сервер на 127.0.0.1:5037 (Android Studio и т. п.). Путь — через переменную окружения (в нём может быть апостроф).
+Function un.CloseAdb
+  System::Call 'kernel32::SetEnvironmentVariable(t "V4D_ADB", t "$LOCALAPPDATA\${APP}\platform-tools\adb.exe")i'
+  nsExec::Exec `"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$p=$$env:V4D_ADB; Get-Process adb -ErrorAction SilentlyContinue | Where-Object { $$_.Path -and $$_.Path -ieq $$p } | Stop-Process -Force -ErrorAction SilentlyContinue; exit 0"`
+  Pop $0
+  Sleep 500
+FunctionEnd
+
 ; Правила брандмауэра привязаны к программе агента (program=...), а не только к портам: без правила
 ; на саму программу Windows при первом запуске агента показывает окно «Разрешить доступ?» и до ответа
 ; (или при «Отмена») создаёт свои запрещающие правила для ven4docking-agent.exe — запрет сильнее
@@ -285,6 +295,7 @@ Section "-un.Main"
   ${EndIf}
 
   ; программа и её кэш (platform-tools, данные WebView2); настройки — отдельным пунктом
+  Call un.CloseAdb
   RMDir /r "$INSTDIR"
   RMDir /r "$LOCALAPPDATA\${APP}"
   DeleteRegKey HKCU "${UNINST_KEY}"
