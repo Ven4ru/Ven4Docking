@@ -289,7 +289,12 @@ Section "-un.Main"
   ${OrIf} ${FileExists} "$INSTDIR\modules\monitor\module.json"
     DetailPrint "Удаляю драйвер монитора «Ven4Docking» (нужны права администратора)…"
     ExecShellWait "runas" "$INSTDIR\${AGENT_EXE}" "--monitor remove" SW_HIDE
-    ${If} ${FileExists} "$1\Ven4Docking\vdd\*.*"
+    ; с правами агент сразу снимает VDDPATH (он указывает на нашу папку); занятые файлы папки могут дожидаться
+    ; перезагрузки, поэтому сама папка — не признак отказа в правах. Реестр 64-битный: агент пишет туда.
+    SetRegView 64
+    ReadRegStr $3 HKLM "SOFTWARE\MikeTheTech\VirtualDisplayDriver" "VDDPATH"
+    SetRegView default
+    ${If} $3 == "$1\Ven4Docking\vdd"
       MessageBox MB_OK|MB_ICONEXCLAMATION "Драйвер монитора «Ven4Docking» не удалён — права администратора не получены.$\r$\nЧтобы убрать его полностью, установите Ven4Docking и удалите модуль в редакторе («Модули» → «Монитор» → «Удалить»)." /SD IDOK
     ${EndIf}
   ${EndIf}
