@@ -17,7 +17,7 @@ import { demoLayout, demoState } from '../src/demo.js';
 import { dateText } from '../src/dates.js';
 import { alertBar } from '../src/alert-bar.js';
 import { parseJson, filming, askOf, blockView, startError, NOT_INSTALLED } from '../src/camera-core.js';
-import { buttonView, startError as monitorStartError, reasonText, STARTING_MS } from '../src/monitor-core.js';
+import { buttonView, errorNews, startError as monitorStartError, reasonText, STARTING_MS } from '../src/monitor-core.js';
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 function sources() {
@@ -278,6 +278,18 @@ test('monitor: the button follows state.monitor', () => {
   setLang('en');
   assert.equal(buttonView({ available: true, active: false }, 0, now).text, 'Become a monitor');
   setLang('ru');
+});
+
+test('monitor: which agent errors are news', () => {
+  // the first state of a page (a reload, a switch to another PC) brings an old failure: not shown
+  assert.equal(errorNews('экран не открылся', undefined, false, true), false);
+  // a failure that appears later (the editor started it): shown once
+  assert.equal(errorNews('экран не открылся', undefined, false, false), true);
+  assert.equal(errorNews('экран не открылся', 'экран не открылся', false, false), false);
+  // after this panel's start was accepted, the same text is a new failure
+  assert.equal(errorNews('экран не открылся', 'экран не открылся', true, false), true);
+  assert.equal(errorNews('экран не открылся', 'экран не открылся', true, true), true);
+  assert.equal(errorNews(undefined, 'экран не открылся', true, false), false);
 });
 
 test('monitor: why it did not start', () => {

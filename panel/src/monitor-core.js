@@ -33,6 +33,18 @@ export function buttonView(mon, startingSince, now) {
   return { show: true, busy: false, text: T('Стать монитором') };
 }
 
+/**
+ * Show the agent's `monitor.error` now? The agent keeps the last failure until the next start, so:
+ * first — the first state this page got (an old failure, not news: not shown); armed — this panel's start was
+ * accepted (202) and no answer came yet (the same text as before is a new failure then); prev — the error of the
+ * previous state.
+ */
+export function errorNews(err, prev, armed, first) {
+  if (!err) return false;
+  if (armed) return true;
+  return !first && err !== prev;
+}
+
 /** Reason of a failed POST /api/v1/monitor/start (409 busy, 412 no USB / driver / module). */
 export function startError(e) {
   const s = e && e.status;

@@ -4,7 +4,7 @@
 // (the agent starts it over adb). 409 / 412 — a plate with the reason.
 import { h } from './util.js';
 import { T } from './i18n.js';
-import { buttonView, startError, STARTING_MS } from './monitor-core.js';
+import { buttonView, errorNews, startError, STARTING_MS } from './monitor-core.js';
 
 const NOTE_MS = 6000;
 
@@ -12,6 +12,8 @@ const NOTE_MS = 6000;
 export function createMonitor(deps) {
   let mon;
   let startingSince = 0;
+  // the agent's error: not news on the first state; after this panel's accepted start — news even if the same text
+  let first = true, armed = false;
   let noteTimer = null, startTimer = null;
 
   const bar = h('div', null);
@@ -46,7 +48,11 @@ export function createMonitor(deps) {
     // no switch to the monitor screen in time: the button comes back
     startTimer = setTimeout(() => { startingSince = 0; render(); }, STARTING_MS);
     if (deps.demo) return;
-    deps.post('/api/v1/monitor/start', {}).then(() => { /* 202: the launcher takes over */ }, (e) => {
+    armed = false;
+    deps.post('/api/v1/monitor/start', {}).then(() => {
+      // 202: the launcher takes over; the agent cleared the old failure, a failure from now on is this start's
+      armed = true;
+    }, (e) => {
       startingSince = 0;
       clearTimeout(startTimer);
       showNote(startError(e));
@@ -59,7 +65,10 @@ export function createMonitor(deps) {
       const next = state ? state.monitor : undefined;
       // the mode went on (or the agent reports a failure of the start): «Включаю…» is over
       if (next && (next.active || (startingSince && next.error))) { startingSince = 0; clearTimeout(startTimer); }
-      if (next && next.error && next.error !== (mon && mon.error)) showNote(T('Не удалось включить монитор: ') + String(next.error));
+      const err = next && next.error;
+      if (errorNews(err, mon && mon.error, armed, first)) showNote(T('Не удалось включить монитор: ') + String(err));
+      if (next && (next.active || err)) armed = false;
+      if (state) first = false;
       mon = next;
       render();
     },
