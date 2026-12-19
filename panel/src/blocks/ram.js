@@ -50,6 +50,14 @@ export function render(el, opts) {
       if (opts.top) showTop(s.ramTop);
     },
     resize(w, hh) {
+      // A one-cell card has room for the label and percentage, not two columns.
+      const em = parseFloat(window.getComputedStyle(f.card).fontSize) || 10;
+      const compact = w < 13 * em;
+      f.aux.style.display = compact ? 'none' : '';
+      f.lbl.textContent = w < 6.5 * em ? T('ОЗУ') : T('Память');
+      row.style.flexDirection = compact ? 'column' : '';
+      sub.style.marginLeft = compact ? '0' : '';
+      sub.style.display = compact && (w < 9 * em || hh < 6.5 * em) ? 'none' : '';
       big.style.fontSize = Math.round(bigSize(w, opts.top ? hh * 0.8 : hh, 0.22)) + 'px';
       if (gauge) gauge.size(Math.max(34, Math.min(w * 0.5, hh * (opts.top ? 0.4 : 0.6))));
     },

@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ru.ven4tools.docking.rendertest">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
+    <application android:label="Ven4 Render Test" android:allowBackup="false" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <activity android:name="ru.ven4tools.docking.RenderTest" android:screenOrientation="sensorLandscape" android:exported="true"/>
+    </application>
+</manifest>

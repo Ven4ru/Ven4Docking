@@ -53,7 +53,7 @@ final class Discovery {
                     break;
                 }
                 try {
-                    JSONObject j = new JSONObject(new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8));
+                    JSONObject j = new JSONObject(Http.decodeUtf8(p.getData(), p.getLength()));
                     String host = p.getAddress().getHostAddress();
                     int port = j.optInt("port", BuildConfig.AGENT_PORT);
                     found.put(host + ":" + port, new Found(j.optString("name", host), host, port, j.optString("ver", "")));

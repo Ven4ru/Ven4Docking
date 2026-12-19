@@ -1,6 +1,6 @@
 {
   "name": "ven4docking-panel",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "private": true,
   "description": "Ven4Docking phone panel page (served by the agent, target: Android 7 WebView / Chrome 51)",
   "license": "MIT",
@@ -13,7 +13,8 @@
     "lint": "eslint src build.mjs dev-server.mjs es2015.mjs test && stylelint \"src/**/*.css\" && npm run lint:selftest",
     "lint:selftest": "node test/lint-selftest.mjs",
     "test": "node --test test/panel.test.mjs",
-    "dev": "node dev-server.mjs"
+    "dev": "node dev-server.mjs",
+    "test:render": "node test/render.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -22,6 +23,7 @@
     "eslint": "^10.15.0",
     "eslint-plugin-compat": "^7.0.2",
     "globals": "^17.14.0",
+    "playwright-core": "1.66.1",
     "stylelint": "^18.1.0",
     "stylelint-no-unsupported-browser-features": "^8.1.2"
   }

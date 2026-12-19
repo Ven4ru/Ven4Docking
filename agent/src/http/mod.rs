@@ -47,6 +47,11 @@ async fn private_only(req: Request, next: Next) -> Response {
     match peer(&req) {
         Some(a) if crate::util::is_private(a.ip()) => {
             let mut r = next.run(req).await;
+            // Windows PowerShell 5.1 otherwise decodes even UTF-8 JSON as Latin-1.
+            // Cover the editor, panel and error payloads without changing binary streams.
+            if r.headers().get(header::CONTENT_TYPE).is_some_and(|v| v == "application/json") {
+                r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json; charset=utf-8"));
+            }
             r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
             r
         }

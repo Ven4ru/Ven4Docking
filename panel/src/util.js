@@ -11,6 +11,12 @@ export function h(tag, cls, text) {
   return e;
 }
 
+// Keep both UTF-16 code units for app names starting with a supplementary character.
+export function initial(name) {
+  const s = String(name || '?');
+  return s.slice(0, s.codePointAt(0) > 0xffff ? 2 : 1).toUpperCase();
+}
+
 export function esc(t) {
   return String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }

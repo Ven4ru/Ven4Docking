@@ -6,6 +6,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 
 /** Minimal blocking HTTP client for background threads. The token goes only into the header. */
@@ -72,13 +74,21 @@ final class Http {
                 ByteArrayOutputStream bo = new ByteArrayOutputStream();
                 byte[] buf = new byte[8192];
                 int n;
-                while ((n = in.read(buf)) > 0 && bo.size() < 1 << 20) bo.write(buf, 0, n);
-                body = new String(bo.toByteArray(), StandardCharsets.UTF_8);
+                while ((n = in.read(buf)) > 0) {
+                    if (bo.size() + n > (1 << 20)) throw new IOException("JSON response too large");
+                    bo.write(buf, 0, n);
+                }
+                body = decodeUtf8(bo.toByteArray(), bo.size());
             } finally {
                 in.close();
             }
         }
         return new Response(code, body);
+    }
+
+    // A replacement character from a damaged packet must never become part of a saved PC name.
+    static String decodeUtf8(byte[] bytes, int length) throws CharacterCodingException {
+        return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes, 0, length)).toString();
     }
 
     static String hex(byte[] b) {

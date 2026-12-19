@@ -109,6 +109,13 @@ jobs:
           npm ci --no-audit --no-fund
           npm run lint
           npm test
+          npm run build
+          npm run test:render
+      - name: Render panel in Edge
+        working-directory: panel
+        env:
+          PANEL_BROWSER: msedge
+        run: npm run test:render
       - name: Editor tests
         run: dotnet test editor/Ven4Docking.Editor.sln -c Release
       - name: Launcher tests
