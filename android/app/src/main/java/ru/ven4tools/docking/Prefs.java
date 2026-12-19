@@ -37,6 +37,10 @@ final class Prefs {
         stored = l.stored;
     }
 
+    // Rendering depends on this device, not on the selected PC.
+    boolean softwarePanel() { return p.getBoolean("softwarePanel", false); }
+    void softwarePanel(boolean on) { p.edit().putBoolean("softwarePanel", on).apply(); }
+
     /** 8 random hex digits: the local number of a PC. */
     static String newId() {
         byte[] b = new byte[4];

@@ -259,7 +259,7 @@ public class MainActivity extends Activity {
         }
         web = new WebView(this);
         web.setBackgroundColor(PairingScreen.BG);
-        PanelSettings.apply(web.getSettings());
+        PanelSettings.apply(web, prefs.softwarePanel());
         web.addJavascriptInterface(new Bridge(), "DockAndroid");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
@@ -556,6 +556,11 @@ public class MainActivity extends Activity {
         }
         names.add("Перезагрузить панель");
         acts.add(() -> { if (prefs.paired()) showPanel(); });
+        names.add(prefs.softwarePanel() ? "Вернуть аппаратную отрисовку" : "Включить программную отрисовку");
+        acts.add(() -> {
+            prefs.softwarePanel(!prefs.softwarePanel());
+            if (web != null && prefs.paired()) showPanel();
+        });
         names.add("Проверить обновление");
         acts.add(() -> checkUpdate(true));
         names.add("О лаунчере");

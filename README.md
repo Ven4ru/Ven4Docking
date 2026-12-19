@@ -33,6 +33,8 @@ Ven4Docking превращает старый телефон на Android в п�
 - ПК и телефон в одной домашней сети: телефон по Wi-Fi, ПК — по Wi-Fi или кабелем к тому же роутеру.
 - Для мастера настройки — USB-кабель (рекомендуется) или Wi-Fi-отладка (Android 11+).
 
+Если панель пустая или текст пропадает, пять раз коснитесь левого верхнего угла и выберите «Включить программную отрисовку». Настройка сохраняется на телефоне. Она может увеличить нагрузку на процессор. Чтобы отменить её, выберите «Вернуть аппаратную отрисовку» в том же меню.
+
 ## Установка
 
 1. Скачайте `Ven4Docking-Setup-X.Y.Z.exe` со страницы [Releases](https://github.com/Ven4ru/Ven4Docking/releases) и запустите.
@@ -172,6 +174,8 @@ Three parts:
 - A phone with Android 7.0 or newer.
 - PC and phone on the same home network: the phone on Wi-Fi, the PC on Wi-Fi or wired to the same router.
 - For the setup wizard: a USB cable (recommended) or Wireless debugging (Android 11+).
+
+If the panel is blank or text disappears, tap the top left corner five times and choose “Включить программную отрисовку” (software rendering). This device setting may increase CPU use. Choose “Вернуть аппаратную отрисовку” in the same menu to switch back.
 
 ### Install
 

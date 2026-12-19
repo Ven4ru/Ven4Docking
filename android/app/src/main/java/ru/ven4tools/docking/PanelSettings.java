@@ -6,7 +6,9 @@ import android.webkit.WebSettings;
 final class PanelSettings {
     private PanelSettings() { }
 
-    static void apply(WebSettings s) {
+    static void apply(android.webkit.WebView view, boolean software) {
+        if (software) view.setLayerType(android.view.View.LAYER_TYPE_SOFTWARE, null);
+        WebSettings s = view.getSettings();
         // Older system WebViews may fall back to a legacy charset for unlabelled responses.
         s.setDefaultTextEncodingName("UTF-8");
         s.setJavaScriptEnabled(true);

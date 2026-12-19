@@ -484,3 +484,37 @@ fn hello_limit_window() {
     assert!(!l.allow(ip, t0 + Duration::from_millis(500)));
     assert!(l.allow(ip, t0 + Duration::from_millis(1001)), "new window");
 }
+
+// Exercise the actual legacy JSON reader over HTTP, using an isolated router and test data.
+#[cfg(windows)]
+#[tokio::test]
+async fn windows_powershell_51_round_trip() {
+    let e = env("ps51");
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/admin/config", listener.local_addr().unwrap());
+    let app = ven4docking_agent::http::router(e.st.clone());
+    let server = tokio::spawn(async move {
+        axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await.unwrap();
+    });
+    let result = tokio::task::spawn_blocking(move || {
+        std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-Command", r#"
+                $ErrorActionPreference = 'Stop'
+                $options = @{Uri=$env:TEST_URL; Headers=@{'x-admin-key'=$env:TEST_KEY}; TimeoutSec=10; UseBasicParsing=$true}
+                $config = Invoke-RestMethod @options
+                $config.theme = 'green'
+                $body = [Text.Encoding]::UTF8.GetBytes(($config | ConvertTo-Json -Depth 50 -Compress))
+                Invoke-RestMethod @options -Method Put -ContentType 'application/json; charset=utf-8' -Body $body
+            "#])
+            .env("TEST_URL", url)
+            .env("TEST_KEY", KEY)
+            .output()
+            .unwrap()
+    }).await.unwrap();
+    server.abort();
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let cfg = Config::load_or_create(&e.st.paths.config).unwrap();
+    assert_eq!(cfg.theme, "green");
+    assert_eq!(cfg.weather.unwrap().name, "Москва");
+    assert_eq!(cfg.apps[0].title, "Блокнот");
+}

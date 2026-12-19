@@ -26,16 +26,44 @@ public final class RenderTest extends Activity {
             + "return 'not visible '+sel;}"
             + "return 'PASS';})()";
 
+    // DOM metrics alone can pass while the GPU presents a blank surface.
+    private void checkPixels(WebView view) {
+        if (android.os.Build.VERSION.SDK_INT < 26) {
+            Log.i("V4Render", "DOM PASS; check screenshot manually");
+            return;
+        }
+        android.graphics.Bitmap image = android.graphics.Bitmap.createBitmap(480, 240, android.graphics.Bitmap.Config.ARGB_8888);
+        try {
+            android.view.PixelCopy.request(getWindow(), image, result -> {
+                // Both halves of this dark fixture contain light text.
+                int left = 0, right = 0;
+                for (int y = 0; y < image.getHeight(); y++) {
+                    for (int x = 0; x < image.getWidth(); x++) {
+                        if (android.graphics.Color.green(image.getPixel(x, y)) > 105) {
+                            if (x < 240) left++; else right++;
+                        }
+                    }
+                }
+                image.recycle();
+                if (result == android.view.PixelCopy.SUCCESS && left > 40 && right > 40) Log.i("V4Render", "PASS");
+                else Log.e("V4Render", "FAIL pixels " + result + " left=" + left + " right=" + right);
+            }, view.getHandler());
+        } catch (IllegalArgumentException ex) {
+            image.recycle();
+            Log.e("V4Render", "FAIL no surface", ex);
+        }
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         WebView view = new WebView(this);
-        PanelSettings.apply(view.getSettings());
+        PanelSettings.apply(view, getIntent().getBooleanExtra("software", false));
         view.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN);
         view.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView v, String url) {
                 v.postDelayed(() -> v.evaluateJavascript(CHECK, result -> {
-                    if ("\"PASS\"".equals(result)) Log.i("V4Render", "PASS");
+                    if ("\"PASS\"".equals(result)) checkPixels(v);
                     else Log.e("V4Render", "FAIL " + result);
                 }), 1000);
             }
