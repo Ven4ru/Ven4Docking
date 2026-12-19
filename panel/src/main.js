@@ -160,7 +160,7 @@ function buildScreen(sc, parent, cls, cols, rows, req) {
     try {
       const keys = reqOf(def, b.opts, layout);
       const inst = def.mod.render(cell, b.opts || {}, ctx, b.id);
-      const old = h('div', 'old num');
+      const old = h('div', 'stale-badge num');
       if (cell.firstChild) cell.firstChild.appendChild(old);
       blocks.push({ type: b.type, keys: keys.map((k) => STATE_KEY[k] || k), live: !!def.live, weather: !!def.weather, inst, cell, box, cols, rows, old, err: '' });
       keys.forEach((k) => { req[k] = true; });

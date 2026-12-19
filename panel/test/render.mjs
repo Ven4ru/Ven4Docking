@@ -60,6 +60,24 @@ try {
         note.text = sample;
         state.alerts.quiet = true;
         panel.setState(state);
+        if (!portrait) {
+          blocks.push({ type: 'servers', id: 'sv', x: 1, y: 2, w: 4, h: 2, opts: {} },
+            { type: 'ai', id: 'ai', x: 5, y: 2, w: 3, h: 2, opts: {} });
+          panel.setLayout({ version: 2, grid: { cols: 8, rows: 4 }, screens: [{ id: 's1', blocks }] });
+          state.servers = [{ id: 'site', name: 'Сайт', status: 'down' }];
+          state.ai = [{ id: 'codex', name: 'Codex' }];
+          panel.setState(state);
+          for (const selector of ['.sv-hd .nm', '.ai-hd .age']) {
+            const n = el(selector);
+            const cell = n.closest('.cell');
+            for (const stale of [false, true]) {
+              cell.classList.toggle('stale', stale);
+              check(n.offsetWidth > 0 && n.offsetHeight > 0, 'hidden ' + selector);
+              check((cell.querySelector('.stale-badge').offsetWidth > 0) === stale, 'stale badge');
+            }
+            cell.classList.remove('stale');
+          }
+        }
         return issues;
       });
       if (process.env.PANEL_SHOTS) await page.screenshot({path: process.env.PANEL_SHOTS + '/' + label + '.png'});

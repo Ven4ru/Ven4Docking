@@ -504,8 +504,8 @@ body.theme-paper .lbl { font-style: italic; text-transform: none; letter-spacing
 /* ---------- 1.2 ---------- */
 
 /* age of old data */
-.old { display: none; position: absolute; right: .6em; bottom: .35em; z-index: 2; padding: .1em .5em; border-radius: 8px; background: var(--raised); color: var(--warn); font-size: .78em; }
-.cell.stale .old { display: block; }
+.stale-badge { display: none; position: absolute; right: .6em; bottom: .35em; z-index: 2; padding: .1em .5em; border-radius: 8px; background: var(--raised); color: var(--warn); font-size: .78em; }
+.cell.stale .stale-badge { display: block; }
 .cell.stale .body { opacity: .35; }
 .blk-hidden { align-items: center; justify-content: center; }
 .blk-hidden .lock { color: var(--mute); font-size: 1em; }
