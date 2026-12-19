@@ -24,7 +24,6 @@ import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -260,14 +259,7 @@ public class MainActivity extends Activity {
         }
         web = new WebView(this);
         web.setBackgroundColor(PairingScreen.BG);
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
-        s.setTextZoom(100);
-        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
+        PanelSettings.apply(web.getSettings());
         web.addJavascriptInterface(new Bridge(), "DockAndroid");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {

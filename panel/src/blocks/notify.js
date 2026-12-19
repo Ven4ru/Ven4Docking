@@ -109,6 +109,8 @@ export function render(el, opts, ctx) {
       const why = reason(s, errors, ['notify']);
       const n = s.notify;
       if (why || ACCESS[n.access]) {
+        list.innerHTML = '';
+        sig = fitFor = '';
         f.aux.textContent = '';
         f.error(why || T(ACCESS[n.access]));
         return;
@@ -125,7 +127,8 @@ export function render(el, opts, ctx) {
       if (fresh && nightFlash(s) && ctx.night) ctx.night.flash(FLASH_MS);
       seen = ids;
       const shown = items.slice(0, max);
-      const nsig = shown.map((it) => it.id + ':' + it.count + ':' + timeText(it.time, now)).join('|');
+      // Windows can update the content in place, or the PC can remove a private field.
+      const nsig = JSON.stringify(shown.map((it) => [it.id, it.count, timeText(it.time, now), it.app, it.appName, it.icon, it.title, it.text]));
       if (nsig !== sig) {
         sig = nsig;
         list.innerHTML = '';

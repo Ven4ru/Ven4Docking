@@ -1,6 +1,6 @@
 // apps: launcher icons for PC programs; icons grow with the block, up to the whole screen.
 // opts: {apps: ["telegram", ...]} — ids from the layout's app list, in this order (default: all)
-import { h } from '../util.js';
+import { h, initial } from '../util.js';
 import { T } from '../i18n.js';
 
 export function render(el, opts, ctx) {
@@ -21,7 +21,7 @@ export function render(el, opts, ctx) {
   }
   list.forEach((a) => {
     const it = h('div', 'app');
-    const ph = h('div', 'ph', String(a.title || a.id).charAt(0).toUpperCase());
+    const ph = h('div', 'ph', initial(a.title || a.id));
     if (a.icon) {
       const img = document.createElement('img');
       img.alt = '';

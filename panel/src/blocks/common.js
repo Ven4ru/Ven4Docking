@@ -1,6 +1,6 @@
 // Shared block frame: a card with a header, a body and an error line.
 // A block that did not get its data shows the reason; other blocks keep working.
-import { h } from '../util.js';
+import { h, initial } from '../util.js';
 import { T } from '../i18n.js';
 
 export function frame(el, type, title) {
@@ -95,7 +95,7 @@ export function tiles(n, w, hgt, aspect) {
 
 /** Icon picture from the agent (/icons/…) with a letter in its place when it does not load. */
 export function iconEl(src, title, cls) {
-  const ph = h('div', 'ph ' + (cls || ''), String(title || '?').charAt(0).toUpperCase());
+  const ph = h('div', 'ph ' + (cls || ''), initial(title || '?'));
   if (!src) return ph;
   const img = document.createElement('img');
   img.alt = '';

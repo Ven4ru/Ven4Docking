@@ -45,17 +45,46 @@ async fn get_config(st: St) -> Response {
     ok_json(serde_json::to_value(&*st.cfg.read().unwrap()).unwrap_or(Value::Null))
 }
 
+// Reject only an exact UTF-8 -> Latin-1 misread of the same stored label. No
+// character blacklist, automatic guessing, or conversion of existing files.
+fn misread(old: &str, new: &str) -> bool {
+    !old.is_ascii() && old.bytes().map(char::from).eq(new.chars())
+}
+
+fn misread_labels<T>(old: &[T], new: &[T], label: impl Fn(&T) -> (&str, &str)) -> bool {
+    let labels: std::collections::HashMap<_, _> = old.iter().map(&label).collect();
+    new.iter().map(label).any(|(id, name)| labels.get(id).is_some_and(|prior| misread(prior, name)))
+}
+
+fn misread_config(old: &Config, new: &Config) -> bool {
+    old.weather.as_ref().zip(new.weather.as_ref()).is_some_and(|(a, b)| misread(&a.name, &b.name))
+        || misread_labels(&old.servers, &new.servers, |s| (&s.id, &s.name))
+        || misread_labels(&old.phones, &new.phones, |p| (&p.id, &p.name))
+        || misread_labels(&old.apps, &new.apps, |a| (&a.id, &a.title))
+        || misread_labels(&old.actions, &new.actions, |a| (&a.id, &a.title))
+        || old.calendar.as_ref().zip(new.calendar.as_ref()).is_some_and(|(a, b)| {
+            misread_labels(&a.sources, &b.sources, |s| (&s.id, &s.name))
+        })
+}
+
+fn encoding_error() -> Response {
+    (StatusCode::BAD_REQUEST, Json(json!({"error": "badEncoding", "detail": "Read and write JSON as UTF-8"}))).into_response()
+}
+
 async fn put_config(st: St, body: Bytes) -> Response {
-    let text = String::from_utf8_lossy(&body);
-    let mut cfg = match Config::parse(&text) {
+    let Ok(text) = std::str::from_utf8(&body) else { return encoding_error() };
+    let mut cfg = match Config::parse(text) {
         Ok(c) => c,
         Err(e) => return (StatusCode::BAD_REQUEST, Json(json!({"error": "badConfig", "detail": e.to_string()}))).into_response(),
     };
     {
-        let old = st.cfg.read().unwrap().clone();
+        let mut old = st.cfg.write().unwrap();
+        if misread_config(&old, &cfg) {
+            return encoding_error();
+        }
         cfg.merge_secrets_from(&old);
+        *old = cfg;
     }
-    *st.cfg.write().unwrap() = cfg;
     if let Err(e) = st.save_config() {
         return err(StatusCode::INTERNAL_SERVER_ERROR, &e);
     }
@@ -89,7 +118,12 @@ async fn put_layout(st: St, Path(phone): Path<String>, body: Bytes) -> Response 
     if let Err(e) = l.validate() {
         return (StatusCode::BAD_REQUEST, Json(e.payload())).into_response();
     }
-    let prev = st.layouts.read().unwrap().get(&phone).map(|o| o.version).unwrap_or(0);
+    let saved = st.layouts.read().unwrap().get(&phone).cloned();
+    let prev = saved.as_ref().map_or(0, |o| o.version);
+    let old = saved.unwrap_or_else(Layout::classic);
+    if misread_labels(&old.screens, &l.screens, |s| (&s.id, &s.name)) {
+        return encoding_error();
+    }
     l.version = prev.max(l.version) + 1;
     let text = serde_json::to_string_pretty(&l).unwrap();
     if let Err(e) = write_atomic(&st.paths.layout_file(&phone), text.as_bytes()) {

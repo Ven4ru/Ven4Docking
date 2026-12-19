@@ -44,6 +44,88 @@ fn env(name: &str) -> Env {
     Env { st, token, dir }
 }
 
+#[tokio::test]
+async fn admin_and_panel_declare_utf8_for_legacy_clients() {
+    let e = env("config-utf8");
+    let addr: SocketAddr = "127.0.0.1:50000".parse().unwrap();
+    let app = ven4docking_agent::http::router(e.st.clone()).layer(MockConnectInfo(addr));
+    for url in ["/admin/config", "/admin/layouts/p1", "/api/v1/layout", "/api/v1/state"] {
+        let req = Request::get(url)
+            .header("x-admin-key", KEY)
+            .header("authorization", bearer(&e.token))
+            .body(Body::empty()).unwrap();
+        let resp = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::OK, "{url}");
+        assert_eq!(resp.headers()["content-type"], "application/json; charset=utf-8", "{url}");
+        let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+        let doc: Value = serde_json::from_slice(&bytes).unwrap();
+        if url == "/admin/config" {
+            assert_eq!(doc["weather"]["name"], "Москва");
+        }
+    }
+}
+
+#[tokio::test]
+async fn config_rejects_bad_utf8_before_lossy_conversion() {
+    let e = env("invalid-encoding");
+    let addr: SocketAddr = "127.0.0.1:50000".parse().unwrap();
+    let app = ven4docking_agent::http::router(e.st.clone()).layer(MockConnectInfo(addr));
+    let req = Request::put("/admin/config").header("x-admin-key", KEY)
+        .body(Body::from(&b"{\"version\":1,\"theme\":\"\xff\"}"[..])).unwrap();
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+    let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+    assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap()["error"], "badEncoding");
+    assert!(!e.st.paths.config.exists());
+}
+
+#[tokio::test]
+async fn admin_does_not_overwrite_labels_after_latin1_misread() {
+    let e = env("labels");
+    let h = [("x-admin-key", KEY)];
+    e.st.cfg.write().unwrap().servers = serde_json::from_value(json!([
+        {"id":"a","host":"localhost","name":"Сайт"}, {"id":"b","host":"localhost","name":"Каскад"}
+    ])).unwrap();
+    e.st.save_config().unwrap();
+    let original = std::fs::read(&e.st.paths.config).unwrap();
+    for (url, field, name) in [
+        ("/admin/config", "/servers/1/name", "Сайт"),
+        ("/admin/config", "/weather/name", "Москва"),
+        ("/admin/config", "/apps/0/title", "Блокнот"),
+        ("/admin/layouts/p1", "/screens/0/name", "Главный"),
+    ] {
+        let (_, mut doc) = call(&e.st, "127.0.0.1", "GET", url, &h, None).await;
+        if let Some(servers) = doc["servers"].as_array_mut() {
+            servers.reverse();
+        }
+        let label = doc.pointer_mut(field).unwrap();
+        assert_eq!(label.as_str(), Some(name));
+        *label = Value::String(name.bytes().map(char::from).collect());
+        let (s, v) = call(&e.st, "127.0.0.1", "PUT", url, &h, Some(doc)).await;
+        assert_eq!((s, v["error"].as_str()), (StatusCode::BAD_REQUEST, Some("badEncoding")));
+        assert_eq!(std::fs::read(&e.st.paths.config).unwrap(), original);
+    }
+    assert!(!e.st.paths.layout_file("p1").exists());
+    assert_eq!(e.st.cfg.read().unwrap().servers[0].name, "Сайт");
+}
+
+#[tokio::test]
+async fn legitimate_unicode_and_unchanged_legacy_names_round_trip() {
+    let e = env("unicode");
+    let h = [("x-admin-key", KEY)];
+    let url = "/admin/config";
+    let legacy: String = "Москва".bytes().map(char::from).collect();
+    e.st.cfg.write().unwrap().weather.as_mut().unwrap().name = legacy.clone();
+    let (_, mut doc) = call(&e.st, "127.0.0.1", "GET", url, &h, None).await;
+    let title = "Ðorđe · Ñandú · Каскад · 東京 · 🌍";
+    doc["apps"][0]["title"] = json!(title);
+    let (s, _) = call(&e.st, "127.0.0.1", "PUT", url, &h, Some(doc)).await;
+    assert_eq!(s, StatusCode::OK);
+    let cfg = Config::load_or_create(&e.st.paths.config).unwrap();
+    assert_eq!(cfg.apps[0].title, title);
+    assert_eq!(cfg.weather.unwrap().name, legacy);
+}
+
 async fn call(st: &Arc<AppState>, from: &str, method: &str, uri: &str, headers: &[(&str, &str)], body: Option<Value>) -> (StatusCode, Value) {
     let addr: SocketAddr = format!("{from}:50000").parse().unwrap();
     let app = ven4docking_agent::http::router(st.clone()).layer(MockConnectInfo(addr));

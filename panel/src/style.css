@@ -63,6 +63,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -447,7 +448,7 @@ body.theme-paper .lbl { font-style: italic; text-transform: none; letter-spacing
 .body.nosc .obs-scenes { display: none; }
 
 /* notifications */
-.nt-list { flex: 1 1 auto; min-height: 0; overflow: hidden; margin-top: .2em; }
+.nt-list { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; margin-top: .2em; }
 .nt {
   position: relative; display: flex; align-items: flex-start; padding: .4em .3em; border-radius: 8px;
   transition: transform .2s, opacity .2s, background .15s;
@@ -463,8 +464,8 @@ body.theme-paper .lbl { font-style: italic; text-transform: none; letter-spacing
 .nt-hd { display: flex; align-items: baseline; font-size: .82em; color: var(--mute); }
 .nt-hd .an { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nt-hd .tm { flex: none; margin-left: .5em; }
-.nt .ttl { font-weight: 600; font-size: .95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nt .txt { font-size: .9em; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nt .ttl { font-weight: 600; font-size: .95em; word-wrap: break-word; }
+.nt .txt { font-size: .9em; color: var(--mute); word-wrap: break-word; }
 .nt.short { align-items: center; }
 .nt .cnt { flex: none; margin-left: .4em; min-width: 1.6em; padding: .05em .4em; border-radius: 1em; background: var(--acc); color: var(--on-acc); font-size: .8em; font-weight: 700; text-align: center; }
 
@@ -550,25 +551,25 @@ body.paused #flash { animation-play-state: paused; }
 .sys-pend { color: var(--warn); font-size: .9em; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* alerts */
-.al-list { flex: 1 1 auto; min-height: 0; overflow: hidden; margin-top: .2em; }
+.al-list { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; margin-top: .2em; }
 .al { display: flex; align-items: center; padding: .4em .6em; border-radius: 8px; background: var(--raised); border-left: 4px solid var(--warn); }
 .al + .al { margin-top: .35em; }
 .al-bad { border-left-color: var(--hot); }
-.al.acked { opacity: .5; }
+.al.acked { color: var(--mute); background: var(--card); border-left-color: var(--mute); }
 .al-tx { flex: 1 1 auto; min-width: 0; }
-.al .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.al .nm { font-weight: 600; word-wrap: break-word; }
 .al-ack { flex: none; margin-left: .6em; padding: .3em .8em; border-radius: 1em; background: var(--acc); color: var(--on-acc); font-weight: 600; font-size: .9em; }
 .al-ack:active { opacity: .7; }
 .al-ok { padding: .5em .2em; color: var(--ok); font-weight: 600; }
 
 #alertbar {
-  position: fixed; top: 6px; left: 50%; z-index: 7; display: none; align-items: center; max-width: 92%;
-  transform: translateX(-50%); padding: 7px 8px 7px 16px; border-radius: 20px; font-size: 16px;
+  position: fixed; top: 6px; left: 4%; right: 4%; z-index: 7; display: none; align-items: center; max-width: 92%;
+  margin: 0 auto; width: -webkit-fit-content; padding: 7px 8px 7px 16px; border-radius: 20px; font-size: 16px;
   background: #3a2a08; border: 1px solid var(--warn); color: #fff;
 }
 #alertbar.on { display: flex; }
 #alertbar.bad { background: #3b1316; border-color: var(--hot); }
-#alertbar .tx { flex: 0 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#alertbar .tx { flex: 0 1 auto; min-width: 0; font-weight: 600; word-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 #alertbar .more { flex: none; margin-left: 10px; opacity: .8; }
 #alertbar .ok { flex: none; margin-left: 14px; padding: 6px 16px; border-radius: 15px; background: #fff; color: #1a1a1a; font-weight: 600; }
 #alertbar .ok:active { opacity: .7; }
